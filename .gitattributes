@@ -1,0 +1,6 @@
+# The files of this repository are bytes, and a checkout does not change them.
+#
+# regn checks signed text, and a signature is made over bytes. A test that reads a file back
+# must read what was committed, on every system. So the translation of line endings is off
+# for every file, and not file by file: the next file that must stay as it is needs no entry.
+* -text

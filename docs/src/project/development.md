@@ -17,7 +17,8 @@
 | `CONTRIBUTING.md` | How to take part. |
 | `SECURITY.md` | How to report a vulnerability. |
 | `docs/` | This book, in `docs/src/`, and the one page at the root of the site, in `docs/landing/`. |
-| `.github/workflows/docs.yml` | The workflow that publishes the site. |
+| `.github/workflows/` | `ci.yml` runs the gates on every push and pull request. `docs.yml` publishes the site. |
+| `.gitattributes` | A checkout does not change a file: regn checks signed text, and a signature is made over bytes. |
 | `rfcs/` | The RFCs, their index and their templates. |
 | `Cargo.toml`, `Cargo.lock` | The Cargo workspace with the lints that every crate inherits, and its lock file. |
 | `rust-toolchain.toml` | The one compiler for developers, CI and releases. |
@@ -124,7 +125,7 @@ The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the c
 | `rfcs` | the RFC folder follows its policy | A reading of `rfcs/`. See below. |
 | `proof` | every gate above fails on each of its planted faults, and names it | See below. |
 | `prepush` | what is to hold before a push | The gates that the change touches. See below. |
-| `all` | everything | Every gate from `fmt` to `proof`, in this order, without `msrv`. It goes on after a failure, and ends with one line for each gate. CI runs it. |
+| `all` | everything | Every gate from `fmt` to `proof`, in the order of this table. It goes on after a failure, and ends with one line for each gate. CI runs it. |
 
 ### Every gate is proven
 
@@ -205,6 +206,8 @@ python3 -B tools/gate.py prepush
 
 Where the difference cannot be found, everything is checked. The gates `doc`, `deps`, `layers` and `msrv` are left to CI, which runs everything.
 
+`proof` proves the gate `msrv` as well. So it needs the lowest Rust version that the workspace declares, beside the compiler of `rust-toolchain.toml`. Where it is missing, the gate `msrv` says the command that installs it.
+
 ## 7. Heavy runs
 
 A build or a test run can take a whole machine. On a developer's machine such a run goes through the guard:
@@ -242,15 +245,27 @@ A higher value is refused, and so is a first limit that is not above the second.
 
 The rules are for a developer's machine, and do not apply in CI. The guard was built and tried on Linux. Elsewhere it does what the system allows, and says once what it could not do: by its code it finds no sensor on macOS, and on Windows it can neither read the load nor pause a run. That was not tried.
 
-## 8. What RFC 001 will still add
+## 8. CI
 
-RFC 001 is accepted since 2026-12-28, and the architect builds it. With its next units this page gains:
+The workflow `.github/workflows/ci.yml` runs on every push and on every pull request.
 
-- CI: what runs on a push, and on which systems;
-- how a release is prepared.
+| Job | System | What |
+|---|---|---|
+| `all` | Linux | `python3 -B tools/gate.py all`: every gate. |
+| `test` | macOS, Windows | `gate.py test`: the tests, because the tool is to run there. |
 
-The page is brought into its final order when the last of these is built.
+- **CI runs what you can run.** A job is one call of the gate script, with the compiler of `rust-toolchain.toml` and the tools at the versions of `tools/versions`. Nothing is checked in CI only.
+- **How to read a failure.** Go to the end of the job's log. `all` ends with one line for each gate, and the first `FAILED` names the gate. Above it, that gate's own lines say what it found, each with its file and line. Then run the same gate on your machine.
+- **What CI may do** is the list `WORKFLOWS` at the top of the gate script, and the gate `repo` holds it. Every job may read the repository, and nothing more. Every action is pinned by its commit. Neither a secret nor the token of the run is used. Nothing is kept from one run to the next.
+- **A pull request from a fork** runs the same jobs, with a token that can read and nothing more.
+- **A newer push to a branch ends the run of an older one.** On `main` every commit gets its answer.
 
-## 9. Where to ask
+The three tools are built from source on every run, which takes minutes. A cache would be one more thing that CI may do, and needs a decision.
+
+## 9. What RFC 001 will still add
+
+RFC 001 is accepted since 2026-12-28, and the architect builds it. With its last unit this page gains how a release is prepared, and it is then brought into its final order.
+
+## 10. Where to ask
 
 A question about the design is a question to the architect. The answer goes into the RFC or the handoff that it concerns, so that the next reader finds it there.

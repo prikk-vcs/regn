@@ -49,7 +49,7 @@ The guard itself: unit 04. `prepush` calls it only once it exists.
 
 **`prepush`.** Section 7.9. It fails first on changes that are not committed. It finds the changed files from the difference between `origin/main` and the commit that is checked out; where that cannot be found, it checks everything. It prints what it decided to run, and why. It runs `lint`, `test` and `proof` through the guard when the guard exists, when the mark of section 7.10 is not set, and when the environment does not say `CI`.
 
-**`all`.** Each gate from `fmt` to `proof`, without `msrv`. It goes on after a failure, and before its last line it prints one line for each gate.
+**`all`.** Each gate from `fmt` to `proof`, `msrv` among them (corrected with unit 05). It goes on after a failure, and before its last line it prints one line for each gate.
 
 **The cases.**
 

@@ -2,7 +2,7 @@
 
 **Status.** Accepted
 **Tracks.** Roadmap release 0.1.0. Requirements PU-8, SEC-4, SEC-8, SEC-9, OPS-4, UX-5. Decision records 0001, 0015, 0017.
-**Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `.gitignore`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `docs/src/SUMMARY.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
+**Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `.gitignore`, `.gitattributes`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `docs/src/SUMMARY.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
 
 | | |
 |---|---|
@@ -173,7 +173,7 @@ python3 -B tools/gate.py NAME
 | `rfcs` | the RFC folder follows its policy (section 7.8) | one planted fault for each invariant |
 | `proof` | every gate above fails on each of its planted faults and names it, and the tests of the scripts pass (section 12) | a case in which nothing is planted |
 | `prepush` | what a developer runs before a push (section 7.9) | none of its own: it runs other gates |
-| `all` | every gate from `fmt` to `proof`, in this order, without `msrv`, which needs a second compiler and runs as a job of its own. It runs them all, also after one has failed, and says which failed. | none of its own: it runs other gates |
+| `all` | every gate from `fmt` to `proof`, in this order. It runs them all, also after one has failed, and says which failed. It needs the lowest compiler beside the pinned one: `msrv` is among its gates, and `proof` proves `msrv`. | none of its own: it runs other gates |
 
 The last line of every run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the commit and whether the working tree was clean. The exit code is 0 or 1. A gate that needs a tool that is missing, or present in another version than `tools/versions` names, **fails** and says which tool. It never skips. The compiler is such a tool: a gate that builds fails when the compiler is not the one that `rust-toolchain.toml` names.
 
@@ -196,6 +196,7 @@ Cargo.toml            the workspace: shared package data, lints, every dependenc
 Cargo.lock            committed
 rust-toolchain.toml   the compiler for developers, CI and releases
 clippy.toml           the one call that only one function may make
+.gitattributes        a checkout does not change a file
 deny.toml             licences, advisories, sources
 crates/
   regn/               the command
@@ -365,7 +366,7 @@ The house rule: CI is the full matrix, and a developer's machine runs only what 
 | Where | What |
 |---|---|
 | **Before a push:** `gate.py prepush` | `fmt`; `lint` and `test` for the crates that the change touches, which are those that hold a changed file and those that depend on them, found from the difference to the remote `main`, and for the whole workspace when a manifest, the lock file, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `tools/`, `.github/` or `.cargo/` changed; `repo`; `rfcs`; `book` when a Markdown file or anything under `docs/` changed; and `proof` whenever the whole workspace is checked. It runs the steps that build through the guard. **It fails on a working tree with changes that are not committed:** what would be pushed is then not what was checked. |
-| **CI, on every push and pull request** | `all`, on Linux. `test` on macOS and on Windows as well, because the tool is to run there (requirement OPS-4). `msrv` as a job of its own. The job that runs `all` fetches the tags, so that the rule for tags has something to read. |
+| **CI, on every push and pull request** | `all`, on Linux, with `msrv` in it. `test` on macOS and on Windows as well, because the tool is to run there (requirement OPS-4). The job that runs `all` installs both compilers, and fetches the tags, so that the rule for tags has something to read. |
 | **The site** | `docs.yml` builds the book and publishes it. Below. |
 | **A release** | Section 17. |
 
@@ -483,7 +484,7 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 
 1. `python3 -B tools/gate.py all` passes on Linux on a clean checkout, and its last line says so.
 2. For every gate of section 6.2 that checks something of its own, which is every gate but `prepush` and `all`, there is a planted fault on which it fails, and the gate `proof` expects the failure and the words that name the fault. The same holds for every lint of section 7.3 and every rule of section 7.7.
-3. CI runs on a push and shows: `all` on Linux; `test` on macOS and on Windows; `msrv`.
+3. CI runs on a push and shows: `all` on Linux, with `msrv` in it; `test` on macOS and on Windows.
 4. `Cargo.lock` holds the workspace's own crate and nothing else.
 5. `regn --version`, `regn --help`, an unknown argument and an output that cannot be written behave as section 6.1 says. The first three are tested on the three systems, the last on Linux.
 6. The pages `development.md` and `dependencies.md` describe what was built, and `CONTRIBUTING.md` names the gates.
@@ -514,3 +515,4 @@ The changelog says that regn can be built and does nothing yet.
 | 2026-12-28 | Corrected while unit 001/01 was built. The line that test files carry is an attribute of several lines: `rustfmt` breaks it, so the text no longer calls it one line, and shows it as `rustfmt` writes it. `.gitignore` already keeps the build's folder out. It gains one entry, for the files that Python writes when a script is started without `-B`. |
 | 2026-12-28 | Corrected while unit 001/03 was built, each point from writing the check. The gate `repo` reads the name of a file as its text; an entry of the allow list that is no longer needed fails the gate; `panic = "abort"` is refused in a configuration of Cargo as in a manifest; a second configuration of Clippy is refused; the attribute of the one function must stand on a function; the token of a run counts as a secret; a job that the list does not name fails; and `{}` is read as no permission, because the workflow of the site says it so. The gate `book` refuses a reference that starts at the root of the host and a Markdown file of the book that the summary does not name. The gate `rfcs` refuses a folder of a state inside a handoff, as the policy does. `prepush` also checks the crates that depend on a changed crate, and takes `.cargo/` for a change of everything. |
 | 2026-12-28 | Corrected while unit 001/04 was built. The gate `prepush` uses the guard as one session and not as one guarded run for each step: the load that a step leaves behind would hold back the next one. The command of a guarded run gets no input. `ionice` is used where the system allows it, and a system that refuses it does not fail the run. The pause was measured on a build on Linux. |
+| 2026-12-28 | Corrected while unit 001/05 was built. **The gate `all` holds `msrv`, and CI has no job of its own for it.** The text kept `msrv` out of `all` because it needs a second compiler; but `proof`, which `all` runs, proves `msrv` and needs that compiler anyway. A separate job would have installed it a second time for nothing. `.gitattributes` is added: a checkout changes no file, as in Prikk, because regn will test signed text byte for byte on three systems. |

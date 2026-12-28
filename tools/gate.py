@@ -1460,14 +1460,13 @@ def remove_copy(root, copy):
 
 # --- the gates that run others ----------------------------------------------------------
 
-# The gates of `all`, in their order. `msrv` is not among them: it needs a second compiler,
-# and runs as a job of its own.
-SEQUENCE = ["fmt", "lint", "test", "doc", "deps", "layers", "repo", "book", "rfcs", "proof"]
+# The gates of `all`, in their order: every gate that checks something of its own.
+SEQUENCE = ["fmt", "lint", "test", "msrv", "doc", "deps", "layers", "repo", "book", "rfcs", "proof"]
 
 
 
 def gate_all(run):
-    """every gate from fmt to proof, without msrv; it goes on after a failure"""
+    """every gate from fmt to proof; it goes on after a failure"""
     results = [(name, run_gate(name, run.root)) for name in SEQUENCE]
     return summary(run, results)
 

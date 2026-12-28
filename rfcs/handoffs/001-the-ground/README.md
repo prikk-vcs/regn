@@ -78,7 +78,7 @@ In the order of the build.
 Beyond each unit:
 
 - every acceptance criterion of the RFC, section 15, is met, and the last review request says where each is shown;
-- `python3 -B tools/gate.py all` passes on a clean checkout on Linux, and CI is green for `all`, for the tests on macOS and Windows and for `msrv`, on the commit that is to be tagged;
+- `python3 -B tools/gate.py all` passes on a clean checkout on Linux, and CI is green for `all` and for the tests on macOS and Windows, on the commit that is to be tagged;
 - the security review of the release is written: the catch, the paths of output, what the workflows may do, and the patterns of the gate `repo`;
 - the threat model says that control C-21 is built;
 - the changelog has its section, and the pages describe what exists;

@@ -592,8 +592,9 @@ class Prepush(unittest.TestCase):
 
     # holds: PU-8
     def test_the_gates_that_run_others_run_what_the_design_names(self):
-        self.assertEqual(gate.SEQUENCE, ["fmt", "lint", "test", "doc", "deps", "layers", "repo", "book", "rfcs", "proof"])
-        self.assertEqual(set(gate.GATES) - set(gate.SEQUENCE), {"msrv", "prepush", "all"})
+        self.assertEqual(gate.SEQUENCE, ["fmt", "lint", "test", "msrv", "doc", "deps", "layers", "repo", "book", "rfcs", "proof"])
+        self.assertEqual(set(gate.GATES) - set(gate.SEQUENCE), {"prepush", "all"})
+        self.assertEqual(set(gate.expected_cases(gate.REPOSITORY)), set(gate.SEQUENCE) - {"proof"})
 
 
 if __name__ == "__main__":

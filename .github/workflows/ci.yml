@@ -1,0 +1,100 @@
+# Runs the gates on every push and on every pull request.
+#
+#   all    on Linux               every gate: `python3 -B tools/gate.py all`
+#   test   on macOS and Windows   the tests, because the tool is to run there
+#
+# CI runs what a developer can run: a job is one call of the gate script.
+#
+# What this workflow may do, and nothing more:
+#   - every job may read the repository, and may write nothing;
+#   - every action is pinned by its commit, and neither a secret nor the token of the run is used;
+#   - nothing is kept from one run to the next: there is no cache.
+#
+# The compiler comes from `rustup`, at the version that `rust-toolchain.toml` names. The other
+# tools are installed at the versions that `tools/versions` names. A gate fails where a tool is
+# missing or says another version: nothing here is skipped.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Every job may read the repository. No job is given more.
+permissions:
+  contents: read
+
+# A newer push to a branch ends the run of an older one. On `main` every commit gets its answer.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    # Named, so that a failing command in a pipeline fails the step.
+    shell: bash
+
+jobs:
+  all:
+    name: Every gate (Linux)
+    runs-on: ubuntu-24.04
+    # Most of the time goes into building the three tools from source.
+    timeout-minutes: 60
+    steps:
+      - name: Check out the repository, with its history and its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The rule for tags needs the tags.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install the compiler that the repository names, and the lowest one that it declares
+        run: |
+          rustup toolchain install --no-self-update
+          lowest="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["rust-version"])')"
+          rustup toolchain install "$lowest" --profile minimal --no-self-update
+          rustc --version
+          cargo --version
+
+      - name: Install the tools at the versions that the repository names
+        run: |
+          while read -r name _ version; do
+            case "$name" in
+              "" | "#"*) continue ;;
+              mdbook) cargo install --locked "$name" --version "$version" --no-default-features --features search ;;
+              *) cargo install --locked "$name" --version "$version" ;;
+            esac
+          done < tools/versions
+
+      - name: Run every gate
+        run: python3 -B tools/gate.py all
+
+  test:
+    name: The tests (${{ matrix.system }})
+    strategy:
+      # One system that fails does not end the run on the other: both answers are wanted.
+      fail-fast: false
+      matrix:
+        include:
+          - system: macOS
+            image: macos-15
+            python: python3
+          - system: Windows
+            image: windows-2025
+            python: python
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the compiler that the repository names
+        run: |
+          rustup toolchain install --no-self-update
+          rustc --version
+          cargo --version
+
+      - name: Run the tests
+        run: ${{ matrix.python }} -B tools/gate.py test
