@@ -585,11 +585,10 @@ class Prepush(unittest.TestCase):
 
     # holds: PU-8
     def test_when_the_guard_is_used(self):
-        self.assertTrue(gate.guard_wanted({}, True))
-        self.assertFalse(gate.guard_wanted({}, False))
-        self.assertFalse(gate.guard_wanted({gate.GUARD_MARK: "1"}, True))
-        self.assertFalse(gate.guard_wanted({"CI": "true"}, True))
-        self.assertTrue(gate.guard_wanted({"CI": "", gate.GUARD_MARK: ""}, True))
+        self.assertTrue(gate.guard_wanted({}))
+        self.assertFalse(gate.guard_wanted({"REGN_HEAVY": "1"}))
+        self.assertFalse(gate.guard_wanted({"CI": "true"}))
+        self.assertTrue(gate.guard_wanted({"CI": "", "REGN_HEAVY": ""}))
 
     # holds: PU-8
     def test_the_gates_that_run_others_run_what_the_design_names(self):

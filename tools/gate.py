@@ -35,7 +35,10 @@ import time
 import tomllib
 import traceback
 import urllib.parse
+from contextlib import nullcontext
 from pathlib import Path, PurePosixPath
+
+import heavy
 
 SCRIPT = Path(__file__).resolve()
 REPOSITORY = SCRIPT.parent.parent
@@ -155,11 +158,15 @@ class Failed(Exception):
 
 
 class Run:
-    """One run of one gate on one root."""
+    """One run of one gate on one root.
 
-    def __init__(self, name, root):
+    With a session of the guard, the steps that build run through it.
+    """
+
+    def __init__(self, name, root, session=None):
         self.name = name
         self.root = root
+        self.session = session
         self.findings = 0
 
     def say(self, text=""):
@@ -170,9 +177,14 @@ class Run:
         self.findings += 1
         self.say(f"{self.name}: {where}: {what}")
 
-    def command(self, argv, env=None):
-        """Runs a command in the root, with its output going where ours goes."""
+    def command(self, argv, env=None, heavy_step=False):
+        """Runs a command in the root, with its output going where ours goes.
+
+        A heavy step runs through the guard, where this run has a session of it.
+        """
         self.say("$ " + shlex.join(argv))
+        if heavy_step and self.session is not None:
+            return self.session.run(argv, cwd=self.root, env=env)
         try:
             return subprocess.run(argv, cwd=self.root, env=env, check=False).returncode
         except FileNotFoundError:
@@ -281,17 +293,17 @@ def gate_fmt(run):
     return run.command(["cargo", "fmt", "--all", "--check"]) == 0
 
 
-def gate_lint(run, crates=None, guard=None):
+def gate_lint(run, crates=None):
     """no lint fires"""
     need_compiler(run)
     argv = ["cargo", "clippy", *scope(crates), "--all-targets", "--locked", "--", "-D", "warnings"]
-    return run.command([*(guard or []), *argv]) == 0
+    return run.command(argv, heavy_step=True) == 0
 
 
-def gate_test(run, crates=None, guard=None):
+def gate_test(run, crates=None):
     """the tests pass"""
     need_compiler(run)
-    return run.command([*(guard or []), "cargo", "test", *scope(crates), "--locked"]) == 0
+    return run.command(["cargo", "test", *scope(crates), "--locked"], heavy_step=True) == 0
 
 
 def gate_msrv(run):
@@ -1452,10 +1464,6 @@ def remove_copy(root, copy):
 # and runs as a job of its own.
 SEQUENCE = ["fmt", "lint", "test", "doc", "deps", "layers", "repo", "book", "rfcs", "proof"]
 
-# The guard for heavy runs, and the mark that it leaves in the environment of what it
-# starts: RFC 001, section 7.10.
-GUARD = REPOSITORY / "tools" / "heavy.py"
-GUARD_MARK = "REGN_HEAVY"
 
 
 def gate_all(run):
@@ -1525,13 +1533,13 @@ def plan_prepush(changed, packages):
     return crates, page is not None, why
 
 
-def guard_wanted(environment, exists):
-    """Says whether `prepush` runs its heavy steps through the guard.
+def guard_wanted(environment):
+    """Says whether `prepush` runs its heavy steps through the guard: RFC 001, section 7.10.
 
-    Not where the guard is not there; not inside a guarded run, which would wait for its
-    own lock; and not in CI, where the rules for a developer's machine do not apply.
+    Not inside a guarded run, which would wait for its own lock; and not in CI, where the
+    rules for a developer's machine do not apply.
     """
-    return bool(exists) and not environment.get(GUARD_MARK) and not environment.get("CI")
+    return not environment.get(heavy.MARK) and not environment.get("CI")
 
 
 def changed_files(root):
@@ -1591,25 +1599,35 @@ def gate_prepush(run):
     changed = changed_files(run.root)
     everything = changed is None or any(touches_everything(path) for path in changed)
     crates, book, why = plan_prepush(changed, [] if everything else packages_of(run))
-    guard = [sys.executable, "-B", str(GUARD), "--"] if guard_wanted(os.environ, GUARD.is_file()) else None
-    why.append("the steps that build run through the guard" if guard else "the steps that build run without the guard")
+    session = None
+    if guard_wanted(os.environ):
+        try:
+            session = heavy.Session(lambda sentence: run.say(f"heavy: {sentence}"))
+        except heavy.Refused as refusal:
+            raise Failed(f"the guard for heavy runs does not start: {refusal}") from None
+    why.append("the steps that build run through the guard" if session else "the steps that build run without the guard")
     for line in why:
         run.say(f"prepush: {line}")
 
-    results = [("fmt", run_gate("fmt", run.root))]
-    if crates is None or crates:
-        results.append(("lint", run_gate("lint", run.root, crates=crates, guard=guard)))
-        results.append(("test", run_gate("test", run.root, crates=crates, guard=guard)))
-    results.append(("repo", run_gate("repo", run.root)))
-    results.append(("rfcs", run_gate("rfcs", run.root)))
-    if book:
-        results.append(("book", run_gate("book", run.root)))
-    if crates is None and guard:
-        # One guarded run for the whole proof: its many small runs then wait for one lock.
-        proof = [*guard, sys.executable, "-B", str(SCRIPT), "proof", "--root", str(run.root)]
-        results.append(("proof", run.command(proof) == 0))
-    elif crates is None:
-        results.append(("proof", run_gate("proof", run.root)))
+    # One session for the whole of it: one lock, one wait for the machine, and one cost.
+    with session or nullcontext():
+        results = [("fmt", run_gate("fmt", run.root))]
+        if crates is None or crates:
+            results.append(("lint", run_gate("lint", run.root, session=session, crates=crates)))
+            results.append(("test", run_gate("test", run.root, session=session, crates=crates)))
+        results.append(("repo", run_gate("repo", run.root)))
+        results.append(("rfcs", run_gate("rfcs", run.root)))
+        if book:
+            results.append(("book", run_gate("book", run.root)))
+        if crates is None and session:
+            # The proof is one guarded run. Its many small runs find the mark of the guard,
+            # and are not guarded a second time.
+            proof = [sys.executable, "-B", str(SCRIPT), "proof", "--root", str(run.root)]
+            results.append(("proof", run.command(proof, heavy_step=True) == 0))
+        elif crates is None:
+            results.append(("proof", run_gate("proof", run.root)))
+        if session:
+            run.say(f"heavy: {session.cost()}")
     return summary(run, results)
 
 
@@ -1661,9 +1679,9 @@ def last_line(name, passed, state):
     return f"gate {name}: {'PASSED' if passed else 'FAILED'} ({state})"
 
 
-def run_gate(name, root, **options):
+def run_gate(name, root, session=None, **options):
     """Runs one gate, prints its last line, and says whether it passed."""
-    run = Run(name, root)
+    run = Run(name, root, session)
     run.say(f"== gate {name}")
     try:
         passed = bool(GATES[name](run, **options)) and run.findings == 0

@@ -28,7 +28,9 @@ Created: `tools/heavy.py`, `tools/tests/test_heavy.py`. Changed: `tools/gate.py`
 | Which limits hold | the defaults of 85 and 70, and the environment variables `REGN_HEAVY_PAUSE_AT` and `REGN_HEAVY_RESUME_AT`: a lower value is taken, a higher one is refused with a sentence, and so is a pause limit that is not above the limit to go on |
 | Whether the run stalls | the processor time that the run has used, read at two moments, and the time between them |
 
-**The run.** The command starts in a process group of its own. The guard holds a lock for the user for the time of the run, and waits for it with a sentence when another guarded run holds it. It reads the temperature every five seconds. It prints one line when it waits, pauses, goes on, or finds a stall. At the end it prints the cost: the duration, the time paused, and the highest temperature.
+**The run.** The command starts in a process group of its own, and gets no input. The guard holds a lock for the user for the time of the run, and waits for it with a sentence when another guarded run holds it. It reads the temperature every five seconds. It prints one line when it waits, pauses, goes on, or finds a stall. At the end it prints the cost: the duration, the time paused, and the highest temperature.
+
+**The session.** The guard is also a module for the gate script. A session takes the lock and waits for the machine once, runs any number of commands under the rules, and gives the cost of all of them. The command line is a session with one command. `prepush` opens one session for `lint`, `test` and `proof`, so that no step waits for the load that the step before it left behind.
 
 **The mark.** The guard sets `REGN_HEAVY=1` for what it starts. A guard that finds it set runs its command as it is, and says so in one line.
 
@@ -38,7 +40,7 @@ Created: `tools/heavy.py`, `tools/tests/test_heavy.py`. Changed: `tools/gate.py`
 
 ## Tests
 
-`tools/tests/test_heavy.py`, each rule as a function: the cores for 1, 2, 3 and 32, with and without a value that is set; the wait at, below and above half; the pause at 85, the hold between 70 and 85, the going on below 70; a lower limit taken and a higher one refused; a stall after five minutes and none before. One test starts a command through the guard and holds its exit code and the line with the cost. *holds: PU-8.*
+`tools/tests/test_heavy.py`, each rule as a function: the cores for 1, 2, 3 and 32, with and without a value that is set; the wait at, below and above half; the pause at 85, the hold between 70 and 85, the going on below 70; a lower limit taken and a higher one refused; a stall after five minutes and none before. The tests that start a command start a small one, and give the session its own lock, a quiet machine and the temperatures that the test needs: the exit code and the cost; a pause and its end; a start that waits for heat, for the load, and for another guarded run; a stall that is named and not ended. *holds: PU-8.*
 
 The gate `proof` runs them.
 

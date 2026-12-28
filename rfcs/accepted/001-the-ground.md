@@ -185,7 +185,7 @@ With `--root DIRECTORY` a gate reads that directory in place of the repository. 
 python3 -B tools/heavy.py -- COMMAND…
 ```
 
-It runs the command at the lowest priority, on at most half of the cores, one heavy run at a time on the machine, and pauses it when the processor is too hot. At the end it prints how long the run took, how long it was paused, and the highest temperature it saw. Section 7.10 gives the rules.
+It runs the command at the lowest priority, on at most half of the cores, one heavy run at a time on the machine, and pauses it when the processor is too hot. At the end it prints how long the run took, how long it was paused, and the highest temperature it saw. Its exit code is the command's. Section 7.10 gives the rules.
 
 ## 7. Design
 
@@ -390,14 +390,18 @@ The change is one edit of `docs.yml`, made in the commit that 0.1.0 is tagged on
 
 The rules are the house rules for a developer's machine. They do not apply in CI.
 
-1. **Lowest priority:** `nice -n 19`, and `ionice -c 3` where the system has it.
+1. **Lowest priority:** `nice -n 19`, and `ionice -c 3` where the system has it and allows it.
 2. **At most half of the cores,** for builds and for tests: the guard sets `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS`, unless a lower value is already set.
-3. **One heavy run at a time.** Before starting, the guard reads the load average. While it is above half of the cores, the guard waits and says so. It also holds a lock for the time of the run, so that two guarded runs of the same user never overlap.
+3. **One heavy run at a time.** Before starting, the guard reads the load average. While it is above half of the cores, the guard waits and says so. It also holds a lock for the time of the run, so that two guarded runs of the same user never overlap. The lock is the user's and not the folder's: two checkouts wait for each other as well.
 4. **Heat.** The guard reads the processor's temperature before the run and every few seconds during it. At **85 °C** it pauses the run by stopping its process group; under **70 °C** it lets it go on. It never ends a run for heat. Lower limits can be set by an environment variable; higher ones are refused. Where no sensor can be read, it says so once and goes on.
 5. **A run that stalls is reported.** A run that uses no processor time for five minutes is named as stalled, with what the guard knows. The guard does not end it; the person does.
 6. **The cost is printed:** the duration, the time spent paused, and the highest temperature.
 
 On macOS and Windows the guard does what the system allows and says what it could not do.
+
+**The command gets no input.** It runs in a process group of its own, so that the guard can stop and release all of it; the system stops such a group when it reads from the keyboard. An interrupt reaches the command through the guard, which then waits for it to end.
+
+**One session for a pre-push.** The gate `prepush` uses the guard as a part of the same set of scripts: one lock, one wait for the machine and one cost for all its heavy steps. Three guarded runs in a row would each wait for the load that the one before it left behind: measured, a guarded run waited 225 seconds for the load of the machine.
 
 **A guarded run inside a guarded run is not guarded twice.** The guard marks the environment of what it starts. A guard that finds the mark runs its command as it is, and the gate `prepush` does not call the guard when it finds the mark. Without this, the lock of rule 3 would wait for itself.
 
@@ -469,7 +473,7 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 
 | | Who decides | By |
 |---|---|---|
-| Whether the guard's pause by stopping the process group disturbs cargo on macOS or Windows. Not tried. | The architect, from the builder's measurement. | The unit that builds the guard |
+| Whether the guard's pause by stopping the process group disturbs cargo on macOS or Windows. On Linux a build of the workspace was paused in the middle and went on to its end (measured 2026-12-28). On macOS: not tried. On Windows the guard does not pause: the system has no such signal. | The architect, when somebody runs the guard there. | When a developer on such a system asks |
 | Whether the patterns of the gate `repo` are too broad to live with. | The architect, after the first weeks of use. | 0.2.0 |
 | Whether the gates other than `test` run on macOS and on Windows. Not tried: CI runs `all` on Linux only. | The architect, when somebody needs it. | When a developer on such a system asks |
 | At the tag of 0.1.0 the environment of the site should stop allowing `main`, so that the setting itself refuses a publication from a branch (section 17). | The owner, in the repository's settings | With the tag of 0.1.0 |
@@ -509,3 +513,4 @@ The changelog says that regn can be built and does nothing yet.
 | 2026-12-28 | **Accepted**, by the owner's word to build it (ADR 0017), and revised with the acceptance from measurements of the same day. Two lints are added, for the printing macros, because `println!` panics when the output cannot be written; an output that cannot be written ends with exit code 1. The texts of the command are fixed, and an argument is shown with its hidden characters escaped. The catch says what it cannot see. A gate `proof` is added: the RFC asked for a test of every planted fault and named no gate that runs it; a proof now runs on a copy of the repository as it is and must name the fault. The gate `repo` refuses every `allow` and `expect` of a lint but the two that this RFC names, and holds a tag to three numbers. `prepush` fails on changes that are not committed. A guard inside a guard does not wait for itself. The planted address comes from a private range: the first text planted one that the gate allows. The site's environment allows release tags since this day. |
 | 2026-12-28 | Corrected while unit 001/01 was built. The line that test files carry is an attribute of several lines: `rustfmt` breaks it, so the text no longer calls it one line, and shows it as `rustfmt` writes it. `.gitignore` already keeps the build's folder out. It gains one entry, for the files that Python writes when a script is started without `-B`. |
 | 2026-12-28 | Corrected while unit 001/03 was built, each point from writing the check. The gate `repo` reads the name of a file as its text; an entry of the allow list that is no longer needed fails the gate; `panic = "abort"` is refused in a configuration of Cargo as in a manifest; a second configuration of Clippy is refused; the attribute of the one function must stand on a function; the token of a run counts as a secret; a job that the list does not name fails; and `{}` is read as no permission, because the workflow of the site says it so. The gate `book` refuses a reference that starts at the root of the host and a Markdown file of the book that the summary does not name. The gate `rfcs` refuses a folder of a state inside a handoff, as the policy does. `prepush` also checks the crates that depend on a changed crate, and takes `.cargo/` for a change of everything. |
+| 2026-12-28 | Corrected while unit 001/04 was built. The gate `prepush` uses the guard as one session and not as one guarded run for each step: the load that a step leaves behind would hold back the next one. The command of a guarded run gets no input. `ionice` is used where the system allows it, and a system that refuses it does not fail the run. The pause was measured on a build on Linux. |

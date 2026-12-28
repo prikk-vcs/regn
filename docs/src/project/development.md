@@ -24,7 +24,7 @@
 | `clippy.toml` | The one call that only one function may make. |
 | `crates/regn/` | The command. |
 | `deny.toml` | What a dependency must satisfy. |
-| `tools/` | The script of the gates, the versions of the tools that it needs, the planted faults that prove the gates, and the tests of the script. |
+| `tools/` | The script of the gates, the guard for heavy runs, the versions of the tools that the gates need, the planted faults that prove the gates, and the tests of the scripts. |
 
 ## 2. How a change is made
 
@@ -148,7 +148,7 @@ Three things follow for whoever changes a rule:
 - **A new check needs its case, and the script must know it:** the list `CASES` at the top of `tools/gate.py`.
 - **A copy that did not prove its case stays**, under `target/proof/`, and the gate says where. Read it, then run `proof` again.
 
-The gate also runs the tests of the script, under `tools/tests/`.
+The gate also runs the tests of the scripts, under `tools/tests/`.
 
 ### The rules of the repository
 
@@ -205,16 +205,52 @@ python3 -B tools/gate.py prepush
 
 Where the difference cannot be found, everything is checked. The gates `doc`, `deps`, `layers` and `msrv` are left to CI, which runs everything.
 
-## 7. What RFC 001 will still add
+## 7. Heavy runs
+
+A build or a test run can take a whole machine. On a developer's machine such a run goes through the guard:
+
+```text
+python3 -B tools/heavy.py -- COMMAND…
+```
+
+| The guard | How |
+|---|---|
+| runs the command at the lowest priority | `nice -n 19`, and `ionice -c 3` where the system has it and allows it. |
+| on at most half of the cores | It sets `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` to half of the cores, and keeps a lower number that is already set. |
+| one guarded run at a time | It holds a lock of the user for the time of the run, and waits while another guarded run holds it, in whatever folder that one runs. Before the start it also waits while the load of the machine is above half of its cores. |
+| pauses the run while the processor is too hot | It reads the temperature before the start and every five seconds. At 85 °C it stops the processes of the run, and under 70 °C it lets them go on. **It never ends a run for heat.** |
+| names a run that stalls | A run that uses no processor time for five minutes is named. The guard does not end it: that is yours to decide. |
+| prints the cost | The duration, the time paused, and the highest temperature. |
+
+Its exit code is the command's. The command gets no input from the keyboard. An interrupt reaches the command, and the guard waits for it to end.
+
+**The gate `prepush` uses the guard by itself**, as one session for `lint`, `test` and `proof`: one lock, one wait for the machine, one cost. Any other heavy run is yours to guard, for example:
+
+```text
+python3 -B tools/heavy.py -- python3 -B tools/gate.py all
+```
+
+**The limits can be lowered, and never raised:**
+
+```text
+REGN_HEAVY_PAUSE_AT=80 REGN_HEAVY_RESUME_AT=65 python3 -B tools/heavy.py -- COMMAND…
+```
+
+A higher value is refused, and so is a first limit that is not above the second.
+
+**A guard inside a guard does not guard again.** The guard sets `REGN_HEAVY=1` for what it starts, and a guard or a gate that finds it runs its command as it is. The inner one would otherwise wait for the lock that the outer one holds.
+
+The rules are for a developer's machine, and do not apply in CI. The guard was built and tried on Linux. Elsewhere it does what the system allows, and says once what it could not do: by its code it finds no sensor on macOS, and on Windows it can neither read the load nor pause a run. That was not tried.
+
+## 8. What RFC 001 will still add
 
 RFC 001 is accepted since 2026-12-28, and the architect builds it. With its next units this page gains:
 
-- how a heavy run is started so that it does not take the whole machine;
 - CI: what runs on a push, and on which systems;
 - how a release is prepared.
 
 The page is brought into its final order when the last of these is built.
 
-## 8. Where to ask
+## 9. Where to ask
 
 A question about the design is a question to the architect. The answer goes into the RFC or the handoff that it concerns, so that the next reader finds it there.
