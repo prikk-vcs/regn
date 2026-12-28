@@ -1,0 +1,14 @@
+[book]
+title = "regn"
+authors = ["nabbisen"]
+language = "en"
+src = "src"
+
+[build]
+# A page that SUMMARY.md names and that does not exist is an error, not a file to create.
+create-missing = false
+
+[output.html]
+git-repository-url = "https://github.com/prikk-vcs/regn"
+# `site-url` is not set here on purpose. The workflow that publishes the book gives it to mdBook
+# from the Pages setting, so that the build takes the address of the site from one place only.
