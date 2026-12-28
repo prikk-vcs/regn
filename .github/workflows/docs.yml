@@ -1,0 +1,111 @@
+# Builds the book and publishes it as the project's site.
+#
+#   <the site>/        one page that leads to docs/    from docs/landing/
+#   <the site>/docs/   the book                        from docs/src/
+#
+# The book has an address of its own below the root, so that the root can become
+# something else one day without any address of the book changing.
+#
+# What this workflow may do, and nothing more:
+#   - the job `build` reads the repository and the Pages setting, and may write nothing;
+#   - the job `deploy` alone may publish, and it publishes `main` only;
+#   - every action is pinned by its commit, and no secret is used.
+#
+# While regn has no release, the site shows `main`. RFC 001 says what changes with the
+# first release.
+
+name: Docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - ".github/workflows/docs.yml"
+  # A manual run publishes `main`. Started on any other ref, it builds and publishes nothing.
+  workflow_dispatch:
+
+# No permission by default. Each job names what it needs.
+permissions: {}
+
+# One publication at a time. A publication that has started is allowed to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  MDBOOK_VERSION: "0.5.4"
+
+defaults:
+  run:
+    # Named, so that a failing command in a pipeline fails the step.
+    shell: bash
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the address of the site
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - name: Install mdBook
+        run: cargo install mdbook --version "$MDBOOK_VERSION" --locked --no-default-features --features search
+
+      - name: Build the book
+        env:
+          # mdBook writes this into its page for "not found", as the base of that page's links.
+          # Without it, that page loses its style wherever it is served below the root of the host.
+          # It comes from the Pages setting, so that the build does not hold the address a second time.
+          MDBOOK_OUTPUT__HTML__SITE_URL: ${{ steps.pages.outputs.base_path }}/docs/
+        run: |
+          mdbook build docs 2>&1 | tee "$RUNNER_TEMP/mdbook.log"
+          # mdBook ends with success after a warning, for example for an HTML tag that is never
+          # closed: the reader then does not see the text. A warning stops the publication.
+          if grep -E -w 'WARN|ERROR' "$RUNNER_TEMP/mdbook.log"; then
+            echo "::error::mdBook printed a warning or an error. The site is not published."
+            exit 1
+          fi
+
+      - name: Put the site together
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/docs"
+          cp -R docs/landing/. "$RUNNER_TEMP/site/"
+          cp -R docs/book/. "$RUNNER_TEMP/site/docs/"
+          # The page for "not found" of the whole site is the book's: its base address makes it
+          # work from anywhere.
+          cp docs/book/404.html "$RUNNER_TEMP/site/404.html"
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    name: Publish the site
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Longer than the action's own limit of ten minutes, so that the action ends with its own message.
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
