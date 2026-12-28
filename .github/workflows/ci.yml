@@ -7,8 +7,10 @@
 #
 # What this workflow may do, and nothing more:
 #   - every job may read the repository, and may write nothing;
-#   - every action is pinned by its commit, and neither a secret nor the token of the run is used;
-#   - nothing is kept from one run to the next: there is no cache.
+#   - the one action is pinned by its commit. It checks out the repository with the token that
+#     every run has, which here can read and nothing more, and does not leave it behind;
+#   - no step names a secret or that token, and nothing is kept from one run to the next: the
+#     workflow uses no action that could keep anything.
 #
 # The compiler comes from `rustup`, at the version that `rust-toolchain.toml` names. The other
 # tools are installed at the versions that `tools/versions` names. A gate fails where a tool is

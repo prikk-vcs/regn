@@ -1,1 +1,2 @@
-test result: FAILED
+test planted ... FAILED
+assertion `left == right` failed: planted

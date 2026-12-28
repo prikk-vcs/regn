@@ -1,0 +1,3 @@
+
+      # Planted: an action that is named by a tag.
+      - uses: actions/checkout@v7

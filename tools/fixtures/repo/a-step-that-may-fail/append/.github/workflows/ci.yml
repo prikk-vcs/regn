@@ -1,0 +1,4 @@
+
+      # Planted: a step whose failure does not fail the run.
+      - run: exit 1
+        continue-on-error: true

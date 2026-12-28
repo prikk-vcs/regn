@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -32,13 +33,25 @@ WAITING = (
     "    time.sleep(0.01)\n"
 )
 
-# A command that an interrupt ends without a word. It makes the file of its first argument
-# when it is ready for one. Left alone, it ends by itself after a minute.
+# A command that an interrupt ends without a word. It says which process it is, in the file
+# of its first argument, when it is ready for one. Left alone, it ends by itself after a minute.
 READY = (
-    "import pathlib, signal, sys, time\n"
+    "import os, pathlib, signal, sys, time\n"
     "signal.signal(signal.SIGINT, signal.SIG_DFL)\n"
-    "pathlib.Path(sys.argv[1]).write_text('')\n"
+    "pathlib.Path(sys.argv[1]).write_text(str(os.getpid()))\n"
     "time.sleep(60)\n"
+)
+
+# A command that says which process it is, in the file of its first argument, and then ends
+# when the file of its second argument exists. Left alone, it gives up after a minute.
+STEADY = (
+    "import os, pathlib, sys, time\n"
+    "pathlib.Path(sys.argv[1]).write_text(str(os.getpid()))\n"
+    "end = time.monotonic() + 60\n"
+    "while not os.path.exists(sys.argv[2]):\n"
+    "    if time.monotonic() > end:\n"
+    "        sys.exit(9)\n"
+    "    time.sleep(0.01)\n"
 )
 
 
@@ -85,9 +98,9 @@ class Decisions(unittest.TestCase):
         self.assertIsNone(heavy.heat(69.9, False, 85, 70))
 
     # holds: PU-8
-    def test_without_a_sensor_nothing_is_paused_and_a_paused_run_goes_on(self):
+    def test_without_a_reading_nothing_changes(self):
         self.assertIsNone(heavy.heat(None, False, 85, 70))
-        self.assertEqual(heavy.heat(None, True, 85, 70), "go on")
+        self.assertIsNone(heavy.heat(None, True, 85, 70))
 
     # holds: PU-8
     def test_a_limit_can_be_lowered_and_never_raised(self):
@@ -131,9 +144,39 @@ class Decisions(unittest.TestCase):
         self.assertEqual(heavy.cost_of(1.0, 0.0, None), "the run took 1 s, of which 0 s paused; no temperature could be read")
 
     # holds: PU-8
-    def test_the_mark_is_the_one_that_the_gates_look_for(self):
+    def test_the_mark_is_believed_only_while_a_guarded_run_holds_the_lock(self):
         self.assertEqual(heavy.MARK, "REGN_HEAVY")
-        self.assertFalse(gate.guard_wanted({heavy.MARK: "1"}))
+        with scratch() as folder:
+            lock = Path(folder) / "lock"
+            self.assertFalse(heavy.inside_a_guarded_run({}, lock))
+            self.assertFalse(heavy.inside_a_guarded_run({heavy.MARK: "1"}, lock))
+            held, why = heavy.try_lock(lock)
+            self.assertIsNone(why)
+            try:
+                self.assertTrue(heavy.inside_a_guarded_run({heavy.MARK: "1"}, lock))
+                self.assertFalse(heavy.inside_a_guarded_run({heavy.MARK: ""}, lock))
+                self.assertFalse(heavy.inside_a_guarded_run({}, lock))
+                self.assertFalse(gate.guard_wanted({heavy.MARK: "1"}, lock))
+            finally:
+                os.close(held)
+            self.assertFalse(heavy.inside_a_guarded_run({heavy.MARK: "1"}, lock))
+            # A lock that cannot be asked: the mark is all there is, and it is believed.
+            self.assertTrue(heavy.inside_a_guarded_run({heavy.MARK: "1"}, Path(folder) / "no-such-folder" / "lock"))
+
+    # holds: PU-8
+    def test_a_lock_that_is_held_is_told_from_one_that_cannot_be_taken(self):
+        with scratch() as folder:
+            lock = Path(folder) / "lock"
+            first, why = heavy.try_lock(lock)
+            self.assertEqual((first is not None, why), (True, None))
+            self.assertEqual(heavy.try_lock(lock), (None, "held"))
+            os.close(first)
+            again, why = heavy.try_lock(lock)
+            self.assertEqual((again is not None, why), (True, None))
+            os.close(again)
+            nothing, why = heavy.try_lock(Path(folder) / "no-such-folder" / "lock")
+            self.assertIsNone(nothing)
+            self.assertNotIn(why, (None, "held"))
 
 
 class Machine(unittest.TestCase):
@@ -207,21 +250,24 @@ def plain_environment():
 
 
 class Interrupting:
-    """Temperatures that interrupt the guard, once, when the command says that it is ready.
+    """Temperatures that send the guard a signal, once, when the command says that it is ready.
 
-    With `hot`, the processor is hot from then on, and the interrupt comes one reading
-    later: it finds a run that is paused.
+    With `hot`, the processor is hot from then on, and the signal comes one reading later:
+    it finds a run that is paused. A run that has not ended after many readings is ended,
+    so that a fault of the guard fails a test and does not hold it for ever.
     """
 
-    def __init__(self, ready, hot=False):
-        self.ready, self.hot, self.readings = ready, hot, 0
+    def __init__(self, ready, hot=False, number=signal.SIGINT):
+        self.ready, self.hot, self.number, self.readings = ready, hot, number, 0
 
     def __call__(self):
-        if not self.ready.exists():
+        if not self.ready.exists() or not self.ready.read_text():
             return 50.0
         self.readings += 1
         if self.readings == (2 if self.hot else 1):
-            os.kill(os.getpid(), signal.SIGINT)
+            os.kill(os.getpid(), self.number)
+        if self.readings == 600:
+            os.killpg(int(self.ready.read_text()), signal.SIGKILL)
         return 90.0 if self.hot else 50.0
 
 
@@ -333,6 +379,7 @@ class Runs(unittest.TestCase):
     def test_an_interrupt_reaches_the_command_and_the_session_starts_nothing_more(self):
         with scratch() as folder:
             lines, ready, later = [], Path(folder) / "ready", Path(folder) / "later"
+            before = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT, signal.SIGTSTP)}
             with session(folder, lines, read_temperature=Interrupting(ready)) as guard:
                 code = guard.run([*PYTHON, READY, str(ready)])
                 after = guard.run([*PYTHON, "import pathlib, sys; pathlib.Path(sys.argv[1]).write_text('')", str(later)])
@@ -342,7 +389,89 @@ class Runs(unittest.TestCase):
         self.assertEqual(after, 130)
         self.assertFalse(started_later)
         self.assertEqual(guard.started, 1)
-        self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler)
+        self.assertEqual([signal.getsignal(number) for number in before], list(before.values()))
+
+    # holds: PU-8
+    def test_a_hang_up_and_a_quit_reach_the_command_as_an_interrupt_does(self):
+        for number in (signal.SIGHUP, signal.SIGQUIT, signal.SIGTERM):
+            with scratch() as folder:
+                lines, ready = [], Path(folder) / "ready"
+                with session(folder, lines, read_temperature=Interrupting(ready, number=number)) as guard:
+                    code = guard.run([*PYTHON, READY, str(ready)])
+            self.assertEqual((code, guard.interrupted), (128 + number, number), number)
+
+    # holds: PU-8
+    def test_a_signal_that_was_ignored_stays_ignored(self):
+        before = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        try:
+            with scratch() as folder:
+                lines, ready, free = [], Path(folder) / "ready", Path(folder) / "free"
+
+                def readings():
+                    if ready.exists() and ready.read_text() and not free.exists():
+                        os.kill(os.getpid(), signal.SIGHUP)
+                        free.write_text("", encoding="utf-8")
+                    return 50.0
+
+                with session(folder, lines, read_temperature=readings) as guard:
+                    code = guard.run([*PYTHON, STEADY, str(ready), str(free)])
+                self.assertEqual(signal.getsignal(signal.SIGHUP), signal.SIG_IGN)
+        finally:
+            signal.signal(signal.SIGHUP, before)
+        self.assertEqual((code, guard.interrupted), (0, None))
+
+    # holds: PU-8
+    @unittest.skipUnless(Path("/proc/self/stat").exists(), "the test reads the state of a process as Linux gives it")
+    @unittest.skipIf(signal.getsignal(signal.SIGTSTP) == signal.SIG_IGN, "a stop from the keyboard is ignored here")
+    def test_a_stop_from_the_keyboard_stops_the_run_with_the_guard_and_both_go_on(self):
+        with scratch() as folder:
+            lines, ready, free, seen = [], Path(folder) / "ready", Path(folder) / "free", []
+
+            def stop():
+                # Stands for the time in which the guard is stopped: the run must be stopped by then.
+                process, state, end = ready.read_text(), "", time.monotonic() + 10
+                while state != "T" and time.monotonic() < end:
+                    state = Path(f"/proc/{process}/stat").read_text().rpartition(")")[2].split()[0]
+                    time.sleep(0.01)
+                seen.append(state)
+                free.write_text("", encoding="utf-8")
+
+            before = signal.getsignal(signal.SIGTSTP)
+            with session(folder, lines, read_temperature=Interrupting(ready, number=signal.SIGTSTP), stop=stop) as guard:
+                code = guard.run([*PYTHON, STEADY, str(ready), str(free)])
+            self.assertEqual(signal.getsignal(signal.SIGTSTP), before)
+        self.assertEqual(seen, ["T"])
+        self.assertEqual((code, guard.interrupted), (0, None))
+
+    # holds: PU-8
+    def test_a_reading_that_fails_during_a_pause_changes_nothing(self):
+        with scratch() as folder:
+            lines, free = [], Path(folder) / "free"
+            readings = Readings(50.0, 90.0, None, None, 90.0, 60.0)
+            say = letting_go(lines, "the run goes on after", free)
+            with session(folder, lines, say, read_temperature=readings) as guard:
+                code = guard.run([*PYTHON, WAITING, str(free)])
+        said = "\n".join(lines)
+        self.assertEqual(code, 0)
+        self.assertEqual(said.count("the run is paused until it is under 70 °C"), 1)
+        self.assertEqual(said.count("the temperature cannot be read just now: the run waits until it can be"), 1)
+        self.assertEqual(said.count("the run goes on after"), 1)
+        self.assertNotIn("no sensor of the processor can be read here", said)
+
+    # holds: PU-8
+    def test_a_long_pause_is_said_again(self):
+        kept, heavy.REPEAT = heavy.REPEAT, 0.0
+        try:
+            with scratch() as folder:
+                lines, free = [], Path(folder) / "free"
+                readings = Readings(50.0, 90.0, 80.0, 60.0)
+                say = letting_go(lines, "the run goes on after", free)
+                with session(folder, lines, say, read_temperature=readings) as guard:
+                    code = guard.run([*PYTHON, WAITING, str(free)])
+        finally:
+            heavy.REPEAT = kept
+        self.assertEqual(code, 0)
+        self.assertIn("the processor is at 80 °C: the run stays paused until it is under 70 °C", lines)
 
     # holds: PU-8
     def test_an_interrupt_lets_a_paused_run_go_so_that_it_can_end(self):
@@ -396,7 +525,14 @@ class Command(unittest.TestCase):
 
     # holds: PU-8
     def test_a_guard_inside_a_guard_does_not_guard_again(self):
-        code, out, err = self.guard(["--", *PYTHON, "import sys; print('done'); sys.exit(4)"], **{heavy.MARK: "1"})
+        with scratch() as folder:
+            # The guard looks for its lock here. The test holds it, as an outer guard would.
+            held, why = heavy.try_lock(heavy.lock_path({"XDG_RUNTIME_DIR": folder}))
+            self.assertIsNone(why)
+            try:
+                code, out, err = self.guard(["--", *PYTHON, "import sys; print('done'); sys.exit(4)"], **{heavy.MARK: "1", "XDG_RUNTIME_DIR": folder})
+            finally:
+                os.close(held)
         self.assertEqual((code, out), (4, "done\n"))
         self.assertEqual(err, "heavy: this is inside a guarded run: the command runs as it is\n")
 

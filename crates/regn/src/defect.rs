@@ -7,9 +7,9 @@
 //! So everything that the program does runs inside [`guarded`]. A panic there ends with one
 //! fixed message and the exit code [`exit::DOES_NOT_HOLD`].
 //!
-//! What the catch cannot see: a stack that overflows and memory that runs out end the program
-//! by a signal, and a panic in a second thread does not reach it. This version starts no
-//! thread.
+//! What the catch cannot see: a stack that overflows, memory that runs out, and a panic while
+//! another panic unwinds end the program by a signal, and a panic in a second thread does not
+//! reach it. This version starts no thread.
 
 use std::cell::Cell;
 use std::io::Write;

@@ -1,0 +1,3 @@
+
+      # Planted: a text from outside, put into a script before the shell reads it.
+      - run: echo ${{ github.ref }}

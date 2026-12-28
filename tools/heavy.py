@@ -7,6 +7,7 @@ It runs a command so that it does not take the whole machine: at the lowest prio
 most half of the cores, one guarded run at a time, and paused while the processor is too
 hot. At the end it prints what the run cost. Its exit code is the command's. An interrupt
 reaches the command; the guard waits for it to end, and then ends as an interrupted program.
+A stop from the keyboard stops the command and the guard, and both go on together.
 
 The rules are for a developer's machine. They do not apply in CI.
 
@@ -23,6 +24,7 @@ if sys.version_info < (3, 11):
     )
     sys.exit(2)
 
+import errno
 import math
 import os
 import shutil
@@ -40,11 +42,13 @@ PAUSE_VARIABLE = "REGN_HEAVY_PAUSE_AT"
 RESUME_VARIABLE = "REGN_HEAVY_RESUME_AT"
 
 # The guard sets this for what it starts. A guard that finds it set does not guard again:
-# the lock of the outer run would otherwise wait for itself.
+# the lock of the outer run would otherwise wait for itself. The mark is believed only
+# while a guarded run holds the lock: a shell can keep the mark after its run has ended.
 MARK = "REGN_HEAVY"
 
 EVERY = 5.0  # seconds between two readings of the temperature
 STALL_AFTER = 300.0  # seconds without processor time after which a run is named as stalled
+REPEAT = 300.0  # seconds after which the guard says again what it waits for
 LIMITED = ("CARGO_BUILD_JOBS", "RUST_TEST_THREADS")
 
 # The names under which Linux gives the temperature of a processor.
@@ -110,10 +114,11 @@ def limits(environment):
 def heat(temperature, paused, pause_at, resume_at):
     """What the temperature asks for: "pause", "go on", or None for no change.
 
-    Where no temperature can be read, nothing is paused, and a paused run goes on.
+    Where no temperature can be read, nothing changes: a run is not paused, and a paused
+    run stays paused until a reading says that it may go on.
     """
     if temperature is None:
-        return "go on" if paused else None
+        return None
     if not paused and temperature >= pause_at:
         return "pause"
     if paused and temperature < resume_at:
@@ -213,6 +218,54 @@ def lock_path(environment):
     return folder / f"regn-heavy-{user}.lock"
 
 
+def try_lock(path):
+    """Tries to take a lock without waiting: the descriptor that holds it, or None and why not.
+
+    The reason is "held" where another process holds the lock, and otherwise what the
+    system said: a lock that cannot be asked is not taken for a lock that is held.
+    """
+    try:
+        descriptor = os.open(path, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except OSError as error:
+        return None, str(error)
+    try:
+        if POSIX:
+            import fcntl
+
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        else:
+            import msvcrt
+
+            msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+    except OSError as error:
+        os.close(descriptor)
+        held = isinstance(error, BlockingIOError) if POSIX else error.errno in (errno.EACCES, errno.EDEADLK)
+        return None, "held" if held else str(error)
+    return descriptor, None
+
+
+def inside_a_guarded_run(environment, lock=None):
+    """Says whether this process runs inside a guarded run: the mark is set, and a guarded run holds the lock.
+
+    The mark alone is not believed. A shell that was started inside a guarded run keeps the
+    mark after that run has ended, and nothing that it starts would ever be guarded.
+    """
+    if not environment.get(MARK):
+        return False
+    descriptor, _ = try_lock(lock_path(environment) if lock is None else lock)
+    if descriptor is None:
+        return True  # Held, as the mark says. Or the lock cannot be asked, and the mark is all there is.
+    os.close(descriptor)
+    return False
+
+
+def stop_self():
+    """Stops this process as a stop from the keyboard does, and returns when it goes on."""
+    before = signal.signal(signal.SIGTSTP, signal.SIG_DFL)
+    os.kill(os.getpid(), signal.SIGTSTP)
+    signal.signal(signal.SIGTSTP, before)
+
+
 def priority():
     """How a command is started at the lowest priority: what stands before it, and what could not be done."""
     before, missing = [], []
@@ -264,13 +317,14 @@ class Session:
         sleep=time.sleep,
         every=EVERY,
         stall_after=STALL_AFTER,
+        stop=stop_self,
     ):
         self.say = say
         self.environment = dict(os.environ if environment is None else environment)
         self.pause_at, self.resume_at = limits(self.environment)
         self.lock = lock_path(self.environment) if lock is None else lock
         self.read_load, self.read_temperature, self.read_processor_time = read_load, read_temperature, read_processor_time
-        self.sleep, self.every, self.stall_after = sleep, every, stall_after
+        self.sleep, self.every, self.stall_after, self.stop = sleep, every, stall_after, stop
         self.cores = cores()
         self.before, missing = priority()
         self.said = set()
@@ -306,28 +360,18 @@ class Session:
 
     def take_lock(self):
         """Holds the lock of the user, and waits for it while another guarded run holds it."""
-        try:
-            self.held = os.open(self.lock, os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
-        except OSError as error:
-            self.once(f"the lock cannot be opened ({error}): this run does not wait for another guarded run")
-            return
         waiting = False
         while True:
-            try:
-                if POSIX:
-                    import fcntl
-
-                    fcntl.flock(self.held, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                else:
-                    import msvcrt
-
-                    msvcrt.locking(self.held, msvcrt.LK_NBLCK, 1)
+            self.held, why = try_lock(self.lock)
+            if self.held is not None:
                 return
-            except OSError:
-                if not waiting:
-                    waiting = True
-                    self.say("another guarded run holds the lock: waiting for it to end")
-                self.sleep(self.every)
+            if why != "held":
+                self.once(f"the lock cannot be taken ({why}): this run does not wait for another guarded run")
+                return
+            if not waiting:
+                waiting = True
+                self.say("another guarded run holds the lock: waiting for it to end")
+            self.sleep(self.every)
 
     def wait_for_the_load(self):
         """Waits while the machine is too busy."""
@@ -341,15 +385,17 @@ class Session:
                 if told is not None:
                     self.say(f"the load is {now:.1f}: the run starts after {time.monotonic() - began:.0f} s of waiting")
                 return
-            if told is None or time.monotonic() - told >= 300:
+            if told is None or time.monotonic() - told >= REPEAT:
                 told = time.monotonic()
                 self.say(f"the load is {now:.1f}, above half of the {self.cores} cores: waiting for it to fall")
             self.sleep(self.every)
 
-    def degrees(self):
+    def degrees(self, paused=False):
         """Reads the temperature, and keeps the highest."""
         now = self.read_temperature()
-        if now is None:
+        if now is None and paused:
+            self.once("the temperature cannot be read just now: the run waits until it can be")
+        elif now is None:
             self.once("no sensor of the processor can be read here: the run is not paused for heat")
         elif self.highest is None or now > self.highest:
             self.highest = now
@@ -358,9 +404,10 @@ class Session:
     def run(self, command, cwd=None, env=None):
         """Runs one command under the rules of the guard, and returns its exit code.
 
-        An interrupt, and a request to end, reach the command, and the guard waits for the
-        command to end. `interrupted` then holds the signal, and the session starts nothing
-        more: what follows is for the caller to decide.
+        An interrupt, a request to end, a hang-up and a quit reach the command, and the
+        guard waits for the command to end. `interrupted` then holds the signal, and the
+        session starts nothing more: what follows is for the caller to decide. A stop from
+        the keyboard stops the command and then the guard, and both go on together.
         """
         if self.interrupted is not None:
             return 128 + self.interrupted
@@ -369,15 +416,18 @@ class Session:
         for variable in LIMITED:
             environment[variable] = str(jobs(self.cores, environment.get(variable)))
 
-        waiting = False
+        waiting, told = False, 0.0
         while True:
-            now = self.degrees()
+            now = self.degrees(waiting)
             asked = heat(now, waiting, self.pause_at, self.resume_at)
             if asked == "pause":
-                waiting = True
+                waiting, told = True, time.monotonic()
                 self.say(f"the processor is at {now:.0f} °C: the run starts when it is under {self.resume_at:.0f} °C")
             elif asked == "go on" or not waiting:
                 break
+            elif now is not None and time.monotonic() - told >= REPEAT:
+                told = time.monotonic()
+                self.say(f"the processor is at {now:.0f} °C: the run still waits for it to be under {self.resume_at:.0f} °C")
             began = time.monotonic()
             self.sleep(self.every)
             self.paused += time.monotonic() - began
@@ -386,7 +436,7 @@ class Session:
             self.say(f"`{command[0]}` cannot be started: no such program is on the path")
             return 127
         options = {"process_group": 0} if POSIX else {"creationflags": subprocess.IDLE_PRIORITY_CLASS}
-        state = {"group": None, "paused_since": None}
+        state = {"group": None, "paused_since": None, "passed": False, "quiet_since": time.monotonic(), "told": 0.0}
         kept = self.pass_signals_on(state)
         try:
             try:
@@ -397,7 +447,7 @@ class Session:
             self.started += 1
             if POSIX:
                 state["group"] = process.pid
-                if self.interrupted is not None:
+                if self.interrupted is not None and not state["passed"]:
                     # The signal came while the command was being started.
                     self.pass_on(state, self.interrupted)
             return exit_code(self.watch(process, state))
@@ -406,9 +456,11 @@ class Session:
                 signal.signal(number, handler)
 
     def pass_signals_on(self, state):
-        """Lets an interrupt, and a request to end, reach the run in place of the guard.
+        """Lets the signals that end or stop a program reach the run in place of the guard.
 
-        Returns what the two signals did before, to be put back when the run has ended.
+        A signal that was ignored where the guard was started stays ignored, for the guard
+        and so for the command. Returns what the signals did before, to be put back when
+        the run has ended.
         """
         kept = {}
         if not POSIX:
@@ -418,9 +470,15 @@ class Session:
             self.interrupted = number
             self.pass_on(state, number)
 
-        for number in (signal.SIGINT, signal.SIGTERM):
+        def stopped(_number, _frame):
+            self.stop_with(state)
+
+        ending = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT)
+        for number, handler in (*((number, signalled) for number in ending), (signal.SIGTSTP, stopped)):
             try:
-                kept[number] = signal.signal(number, signalled)
+                if signal.getsignal(number) == signal.SIG_IGN:
+                    continue
+                kept[number] = signal.signal(number, handler)
             except ValueError:
                 pass  # Not in the main thread: the signal keeps what it does.
         return kept
@@ -434,11 +492,33 @@ class Session:
         """
         if state["group"] is None:
             return
+        state["passed"] = True
         try:
             os.killpg(state["group"], number)
             os.killpg(state["group"], signal.SIGCONT)
         except OSError:
             pass  # The run has ended.
+
+    def stop_with(self, state):
+        """Answers a stop from the keyboard: the run is stopped, then the guard, and both go on together.
+
+        Without this the guard alone would stop, and the run would go on with nobody
+        reading the temperature.
+        """
+        group = state["group"]
+        if group is not None:
+            try:
+                os.killpg(group, signal.SIGSTOP)
+            except OSError:
+                pass  # The run has ended.
+        self.stop()
+        # Here the guard goes on. The time it stood still was no stall of the run.
+        state["quiet_since"] = time.monotonic()
+        if group is not None and state["paused_since"] is None:
+            try:
+                os.killpg(group, signal.SIGCONT)
+            except OSError:
+                pass  # The run has ended.
 
     def let_go(self, state, now):
         """Ends a pause: the processes of the run go on, and the time of the pause is kept."""
@@ -454,7 +534,10 @@ class Session:
     def watch(self, process, state):
         """Waits for a run to end; pauses it for heat, and names it when it stalls."""
         group = state["group"]
-        quiet_since, used, named, reading = time.monotonic(), None, False, 0
+        if group is None:
+            self.once("this system gives the guard no way to pause a run or to see a stall: the run goes on as it is")
+        used, named, reading = None, False, 0
+        state["quiet_since"] = time.monotonic()
         try:
             while True:
                 try:
@@ -471,34 +554,40 @@ class Session:
                     # The run is ending: it is not held back any more, and not measured.
                     self.let_go(state, now)
                     continue
-                asked = heat(self.degrees(), state["paused_since"] is not None, self.pause_at, self.resume_at)
-                if asked == "pause" and group is None:
-                    self.once("a run cannot be paused on this system: it goes on, hot as the processor is")
-                elif asked == "pause":
+                paused = state["paused_since"] is not None
+                degrees = self.degrees(paused)
+                if group is None:
+                    continue
+                asked = heat(degrees, paused, self.pause_at, self.resume_at)
+                if asked == "pause":
                     try:
                         os.killpg(group, signal.SIGSTOP)
                     except OSError:
                         continue  # The run has ended.
-                    state["paused_since"] = now
+                    state["paused_since"], state["told"] = now, now
                     self.say(f"the processor is at {self.pause_at:.0f} °C or above: the run is paused until it is under {self.resume_at:.0f} °C")
                     if self.interrupted is not None:
                         self.let_go(state, time.monotonic())  # An interrupt came in between.
-                elif asked == "go on" and state["paused_since"] is not None:
+                elif asked == "go on":
                     self.say(f"the run goes on after {now - state['paused_since']:.0f} s of pause")
                     self.let_go(state, now)
-                    quiet_since = now
+                    state["quiet_since"] = now
+                elif paused and degrees is not None and now - state["told"] >= REPEAT:
+                    state["told"] = now
+                    self.say(f"the processor is at {degrees:.0f} °C: the run stays paused until it is under {self.resume_at:.0f} °C")
                 reading += 1
-                if state["paused_since"] is not None or group is None or reading % 6:
+                if state["paused_since"] is not None or reading % 6:
                     continue
                 now_used = self.read_processor_time(group)
                 if now_used is None:
                     self.once("the processor time of the run cannot be read here: a stall would not be seen")
                 elif now_used != used:
-                    used, quiet_since, named = now_used, now, False
-                elif not named and stalls(used, now_used, now - quiet_since, self.stall_after):
+                    used, named = now_used, False
+                    state["quiet_since"] = now
+                elif not named and stalls(used, now_used, now - state["quiet_since"], self.stall_after):
                     named = True
                     self.say(
-                        f"the run has used no processor time for {now - quiet_since:.0f} s, and may have stalled. "
+                        f"the run has used no processor time for {now - state['quiet_since']:.0f} s, and may have stalled. "
                         f"Its process group is {group}. The guard does not end it: that is yours to decide"
                     )
         finally:
@@ -511,7 +600,10 @@ class Session:
 
 def say(sentence):
     """One line of the guard, apart from what the command prints."""
-    print(f"heavy: {sentence}", file=sys.stderr, flush=True)
+    try:
+        print(f"heavy: {sentence}", file=sys.stderr, flush=True)
+    except OSError:
+        pass  # Nobody is there to read it, as after a hang-up. The run is what matters.
 
 
 def usage():
@@ -527,7 +619,7 @@ def main(arguments):
     if arguments[:1] != ["--"] or len(arguments) < 2:
         return usage()
     command = arguments[1:]
-    if os.environ.get(MARK):
+    if inside_a_guarded_run(os.environ):
         say("this is inside a guarded run: the command runs as it is")
         try:
             return exit_code(subprocess.run(command, check=False).returncode)
@@ -536,6 +628,8 @@ def main(arguments):
             return 127
         except KeyboardInterrupt:
             end_by(signal.SIGINT)
+    if os.environ.get(MARK):
+        say("the mark of a guarded run is set, and no guarded run holds the lock: the mark is a leftover, and this run is guarded")
     try:
         session = Session(say)
     except Refused as refusal:

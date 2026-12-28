@@ -1,0 +1,1 @@
+crates/regn/src/main.rs: it holds a NUL byte: the gates read plain files of text, and nothing else

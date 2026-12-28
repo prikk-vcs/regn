@@ -1,1 +1,1 @@
-.github/workflows/ci.yml:6: the gate reads `permissions:` only as a block of lines
+.github/workflows/ci.yml:8: the gate reads `permissions:` only as a block of lines

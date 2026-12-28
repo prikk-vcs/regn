@@ -13,7 +13,8 @@ rust-version = "1.85"
 license = "Apache-2.0"
 authors = ["nabbisen"]
 repository = "https://github.com/prikk-vcs/regn"
-# The address of the documentation. The help text of the command shows it.
+# The address of the documentation. The help text of the command shows it. It stands under this
+# key because Cargo gives a program its homepage, and not the address of its documentation.
 homepage = "https://prikk-vcs.github.io/regn/docs/"
 # Nothing is published until the owner decides about the names on the registry.
 publish = false

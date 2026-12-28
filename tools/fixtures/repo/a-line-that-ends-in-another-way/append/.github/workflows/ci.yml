@@ -1,0 +1,3 @@
+
+      # Planted: the next line holds a carriage return (U+000D) before `permissions`.
+      - run: echo planted # a note    permissions: write-all

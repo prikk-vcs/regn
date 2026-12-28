@@ -157,6 +157,28 @@ class Proof(unittest.TestCase):
             (case / "expect").write_text("\n", encoding="utf-8")
             self.assertIn("is empty", gate.prove(gate.REPOSITORY, "layers", case))
 
+    # holds: PU-8
+    def test_a_request_to_end_is_answered_as_an_interrupt_is(self):
+        with self.assertRaises(gate.Interrupted) as raised:
+            gate.asked_to_end(15, None)
+        self.assertEqual(raised.exception.number, 15)
+        self.assertNotIsInstance(raised.exception, Exception)
+
+    # holds: SEC-9
+    def test_the_gate_must_say_every_line_of_the_words(self):
+        with scratch() as folder:
+            case = Path(folder) / "two-lines"
+            (case / "add" / "rfcs").mkdir(parents=True)
+            (case / "add" / "rfcs" / "notes.md").write_text("Planted.\n", encoding="utf-8")
+            copy = gate.REPOSITORY / "target" / "proof" / "rfcs" / case.name
+            (case / "expect").write_text("rfcs/notes.md: the RFC folder has no place for this file\n\n  gate rfcs: FAILED\n", encoding="utf-8")
+            self.assertIsNone(gate.prove(gate.REPOSITORY, "rfcs", case))
+            self.assertFalse(copy.exists())
+            (case / "expect").write_text("rfcs/notes.md: the RFC folder has no place for this file\nwords that no gate says\n", encoding="utf-8")
+            reason = gate.prove(gate.REPOSITORY, "rfcs", case)
+            gate.remove_copy(gate.REPOSITORY, copy)
+        self.assertIn("the gate failed without the words `words that no gate says`", reason)
+
     # holds: SEC-9
     def test_every_lint_of_the_workspace_needs_its_planted_fault(self):
         wanted = gate.expected_cases(gate.REPOSITORY)["lint"]

@@ -1,0 +1,5 @@
+
+      # Planted: a secret, read into the environment of a step.
+      - run: echo planted
+        env:
+          PLANTED: ${{ secrets.PLANTED }}

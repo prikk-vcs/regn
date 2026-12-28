@@ -1,0 +1,8 @@
+# Planted: a crate that the workspace does not name, so that no gate that builds reads it.
+[package]
+name = "planted"
+version = "0.0.0"
+edition = "2024"
+
+[lints]
+workspace = true

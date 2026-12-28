@@ -9,7 +9,8 @@
 # What this workflow may do, and nothing more:
 #   - the job `build` reads the repository and the Pages setting, and may write nothing;
 #   - the job `deploy` alone may publish, and it publishes `main` only;
-#   - every action is pinned by its commit, and no secret is used.
+#   - every action is pinned by its commit. The actions use the token that every run has, with
+#     the permissions of their job and no other. No step names a secret or that token.
 #
 # While regn has no release, the site shows `main`. RFC 001 says what changes with the
 # first release.
@@ -23,6 +24,8 @@ on:
     paths:
       - "docs/**"
       - ".github/workflows/docs.yml"
+      # The version of mdBook stands there.
+      - "tools/versions"
   # A manual run publishes `main`. Started on any other ref, it builds and publishes nothing.
   workflow_dispatch:
 
@@ -33,9 +36,6 @@ permissions: {}
 concurrency:
   group: pages
   cancel-in-progress: false
-
-env:
-  MDBOOK_VERSION: "0.5.4"
 
 defaults:
   run:
@@ -60,8 +60,15 @@ jobs:
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Install mdBook
-        run: cargo install mdbook --version "$MDBOOK_VERSION" --locked --no-default-features --features search
+      - name: Install mdBook at the version that the repository names
+        run: |
+          while read -r name _ version; do
+            if [ "$name" = mdbook ]; then
+              cargo install --locked mdbook --version "$version" --no-default-features --features search
+            fi
+          done < tools/versions
+          # Fails here, and says so, where the file names no version.
+          mdbook --version
 
       - name: Build the book
         env:

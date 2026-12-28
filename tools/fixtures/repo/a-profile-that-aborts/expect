@@ -1,1 +1,1 @@
-Cargo.toml: `panic` is set to `abort`
+Cargo.toml: `panic` is set to something other than `unwind`

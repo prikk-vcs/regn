@@ -1,1 +1,1 @@
-E0658
+error[E0658]: use of unstable library feature `vec_pop_if`

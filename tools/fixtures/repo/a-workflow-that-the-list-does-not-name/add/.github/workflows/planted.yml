@@ -1,7 +1,9 @@
-# Planted.
+# Planted: a workflow of which the list knows nothing.
 name: Planted
 
-on: push
+on:
+  push:
+  pull_request:
 
 permissions:
   contents: read

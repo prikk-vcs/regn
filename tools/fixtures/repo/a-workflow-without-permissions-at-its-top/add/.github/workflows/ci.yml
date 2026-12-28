@@ -1,10 +1,12 @@
-# Planted.
+# Planted: a workflow that says nothing about permissions at its top.
 name: Planted
 
-on: push
+on:
+  push:
+  pull_request:
 
 jobs:
-  planted:
+  all:
     runs-on: ubuntu-24.04
     permissions:
       contents: read

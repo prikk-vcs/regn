@@ -68,14 +68,44 @@ TOOLS = {
     "cargo-audit": ["cargo", "audit", "--version"],
 }
 
-# What each workflow may do, by job. `*` stands for every job of the file.
-# Source: RFC 001, section 7.9. A workflow file that this list does not name fails the gate.
+# What each workflow may do. Source: RFC 001, section 7.9. A workflow file that this list
+# does not name fails the gate, and so does whatever a file does beyond its entry.
+#   on        the events that start it: these, and no other
+#   actions   the actions that it may use, each named by a commit
+#   jobs      what each job may do with the token of the run; `*` stands for every job
 WORKFLOWS = {
-    "ci.yml": {"*": {"contents": "read"}},
-    "docs.yml": {
-        "build": {"contents": "read", "pages": "read"},
-        "deploy": {"pages": "write", "id-token": "write"},
+    "ci.yml": {
+        "on": {"push", "pull_request"},
+        "actions": {"actions/checkout"},
+        "jobs": {"*": {"contents": "read"}},
     },
+    "docs.yml": {
+        "on": {"push", "workflow_dispatch"},
+        "actions": {"actions/checkout", "actions/configure-pages", "actions/upload-pages-artifact", "actions/deploy-pages"},
+        "jobs": {
+            "build": {"contents": "read", "pages": "read"},
+            "deploy": {"pages": "write", "id-token": "write"},
+        },
+    },
+}
+
+# What an expression of a workflow may read: RFC 001, section 7.9. Neither list holds a
+# secret, the token of the run, or anything that somebody outside the project writes. A
+# script reads the matrix alone: what stands in a script is run as it is.
+READABLE = {
+    "anywhere": [r"matrix\.[a-z][a-z0-9_]*"],
+    "outside scripts": [r"github\.ref", r"runner\.temp", r"steps\.[a-z][a-z0-9_-]*\.outputs\.[a-z][a-z0-9_]*"],
+}
+
+# What `deny.toml` holds: RFC 001, section 7.11. The list of licences is the one part that
+# grows, by decision, and is not written here. Anything else in the file is an exception
+# to the policy, and fails the gate `deps`.
+DENY = {
+    "graph": {"all-features": True},
+    "advisories": {"ignore": [], "yanked": "deny"},
+    "licenses": {"unused-allowed-license": "allow"},
+    "bans": {"multiple-versions": "deny", "wildcards": "deny", "allow-wildcard-paths": True},
+    "sources": {"unknown-registry": "deny", "unknown-git": "deny"},
 }
 
 # The attribute that every test file carries, and no other file: RFC 001, section 7.3.
@@ -104,33 +134,51 @@ CASES = {
     "test": {"a-test-that-fails"},
     "msrv": {"a-call-newer-than-the-lowest-version"},
     "doc": {"a-link-that-leads-nowhere"},
-    "deps": {"a-licence-that-is-not-allowed", "a-tool-in-another-version"},
+    "deps": {"a-licence-that-is-not-allowed", "a-tool-in-another-version", "an-exception-in-the-policy-file"},
     "layers": {"a-dependency-that-its-row-forbids", "a-crate-that-the-table-does-not-name"},
     "repo": {
         "a-home-directory-path",
+        "a-private-thing-in-a-file-name",
         "the-name-of-the-private-folder",
         "an-e-mail-address",
         "an-ipv4-address",
         "an-ipv6-address",
         "a-hardware-address",
         "the-first-line-of-a-key",
+        "a-file-that-is-not-text",
         "a-file-named-mod-rs",
         "a-test-outside-a-test-file",
+        "a-test-file-that-is-shipped",
+        "a-crate-that-the-workspace-does-not-name",
         "a-crate-that-does-not-inherit-the-lints",
         "a-test-file-without-the-attribute",
         "the-attribute-in-another-file",
         "another-allow",
+        "an-allow-behind-a-comment",
         "an-expect",
+        "a-cfg-in-shipped-code",
+        "an-include",
         "a-second-key-in-clippy-toml",
+        "a-second-configuration-of-clippy",
         "a-profile-that-aborts",
+        "a-folder-of-cargo",
         "an-allow-outside-the-one-crate",
         "a-second-allow-inside-the-one-crate",
+        "the-attribute-not-on-a-function",
         "an-action-that-is-not-pinned",
+        "an-action-that-the-list-does-not-name",
+        "an-event-that-the-list-does-not-name",
+        "an-expression-that-reads-more",
+        "an-expression-in-a-script",
+        "a-step-that-may-fail",
+        "a-line-that-ends-in-another-way",
         "a-workflow-that-the-list-does-not-name",
         "a-workflow-without-permissions-at-its-top",
         "a-permission-that-the-list-does-not-give",
+        "a-job-that-the-list-does-not-name",
         "permissions-that-the-gate-cannot-read",
         "a-secret",
+        "the-token-of-the-run",
         "a-tag-with-a-prefix",
         "a-dependency-that-is-not-declared-once",
     },
@@ -151,6 +199,7 @@ CASES = {
         "a-path-in-the-index-that-does-not-exist",
         "a-handoff-without-its-rfc",
         "a-handoff-with-a-folder-of-a-state",
+        "a-file-outside-the-places",
     },
 }
 
@@ -173,7 +222,7 @@ class Interrupted(BaseException):
 class Run:
     """One run of one gate on one root.
 
-    With a session of the guard, the steps that build run through it.
+    With a session of the guard, the heavy steps run through it.
     """
 
     def __init__(self, name, root, session=None):
@@ -239,7 +288,7 @@ def read_versions(root):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        found = re.fullmatch(r"([a-z][a-z0-9-]*) = (\d+\.\d+\.\d+)", line)
+        found = re.fullmatch(r"([a-z][a-z0-9-]*) = ([0-9]+\.[0-9]+\.[0-9]+)", line)
         if not found:
             raise Failed(f"tools/versions:{number}: not of the form `name = 1.2.3`")
         if found.group(1) in versions:
@@ -257,7 +306,7 @@ def need_tool(run, name):
         code, text = run.output(TOOLS[name])
     except Failed:
         code, text = 1, ""
-    found = re.search(r"\d+\.\d+\.\d+", text)
+    found = re.search(r"[0-9]+\.[0-9]+\.[0-9]+", text)
     if code != 0 or not found:
         raise Failed(f"`{name}` is not installed. tools/versions names {wanted}")
     if found.group(0) != wanted:
@@ -364,7 +413,43 @@ def gate_deps(run):
         raise Failed("`cargo metadata` failed")
     for name, where in paths_outside(json.loads(text)):
         run.finding(name, f"it comes from the path {where}, which leads out of the workspace")
+    try:
+        policy = (run.root / "deny.toml").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise Failed(f"deny.toml cannot be read: {error}") from None
+    for what in check_deny(policy):
+        run.finding("deny.toml", what)
     return passed
+
+
+def check_deny(text):
+    """Compares `deny.toml` with the policy: each thing that differs, as a sentence."""
+    try:
+        held = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        return [f"the file cannot be read: {error}"]
+    findings = []
+    for table in sorted({*held, *DENY}):
+        wanted, found = DENY.get(table), held.get(table)
+        if wanted is None:
+            findings.append(f"the table `{table}` is not part of the policy: the file holds the policy, and no exception to it")
+            continue
+        if not isinstance(found, dict):
+            findings.append(f"the table `{table}` of the policy is missing")
+            continue
+        if table == "licenses":
+            licences = found.get("allow")
+            if not (isinstance(licences, list) and licences and all(isinstance(name, str) for name in licences)):
+                findings.append("`licenses.allow` is not a list of licences")
+            found = {key: value for key, value in found.items() if key != "allow"}
+        for key in sorted({*found, *wanted}):
+            if key not in wanted:
+                findings.append(f"`{table}.{key}` is not part of the policy: the file holds the policy, and no exception to it")
+            elif key not in found:
+                findings.append(f"`{table}.{key}` is missing: the policy says {json.dumps(wanted[key])}")
+            elif found[key] != wanted[key] or type(found[key]) is not type(wanted[key]):
+                findings.append(f"`{table}.{key}` is {json.dumps(found[key])}, and the policy says {json.dumps(wanted[key])}")
+    return findings
 
 
 def paths_outside(metadata):
@@ -415,26 +500,41 @@ def check_layers(packages, layers):
 # --- the files that Git tracks ----------------------------------------------------------
 
 
+def not_text(data):
+    """Why some bytes are no text that a gate can read; None for a text."""
+    if b"\0" in data:
+        return "it holds a NUL byte"
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return "it is not UTF-8"
+    return None
+
+
 class Tree:
     """The files that Git tracks in a root, as far as a gate reads them.
 
-    The planted faults under tools/fixtures/ are tracked and are not read: they must look
+    The planted faults under tools/fixtures/ are tracked and are kept apart: they must look
     like what the gates forbid.
     """
 
     SKIPPED = "tools/fixtures/"
 
-    def __init__(self, files, tracked=None):
+    def __init__(self, files, tracked=None, planted=None, odd=None):
         self.files = {path: data.encode("utf-8") if isinstance(data, str) else data for path, data in files.items()}
-        self.tracked = set(self.files) if tracked is None else set(tracked)
+        self.planted = {path: data.encode("utf-8") if isinstance(data, str) else data for path, data in (planted or {}).items()}
+        self.tracked = {*self.files, *self.planted} if tracked is None else set(tracked)
+        self.odd = dict(odd or {})  # A tracked path that is no plain file with a readable name: what it is.
         self.texts = {}
+        self.sources = {}
+        self.unread = {}  # A source file that cannot be read as Rust: the line, and why.
 
     @classmethod
     def of(cls, root):
         """Reads the files that Git tracks in a root."""
         try:
             listed = subprocess.run(
-                ["git", "-C", str(root), "ls-files", "-z"],
+                ["git", "-C", str(root), "ls-files", "-s", "-z"],
                 check=False,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
@@ -443,16 +543,31 @@ class Tree:
             raise Failed("`git` is not installed, or is not on the path") from None
         if listed.returncode != 0:
             raise Failed("Git cannot list the files of this directory")
-        tracked = [raw.decode("utf-8", errors="replace") for raw in listed.stdout.split(b"\0") if raw]
-        files = {}
-        for path in tracked:
-            if path.startswith(cls.SKIPPED):
+        files, planted, tracked, odd = {}, {}, [], {}
+        for raw in listed.stdout.split(b"\0"):
+            if not raw:
                 continue
-            try:
-                files[path] = (root / path).read_bytes()
-            except OSError:
-                continue  # Tracked, and not in the working tree.
-        return cls(files, tracked)
+            # Before the tab: the kind of the entry, its object and its stage. Behind it: the name.
+            head, _, name = raw.partition(b"\t")
+            path = name.decode("utf-8", errors="replace")
+            tracked.append(path)
+            kind = head.split()[0]
+            if not_text(name):
+                odd[path] = "its name is not UTF-8"
+            elif kind == b"120000":
+                odd[path] = "it is a link"
+            elif kind == b"160000":
+                odd[path] = "it is a repository inside the repository"
+            else:
+                try:
+                    file = root / path
+                    if stat.S_ISREG(file.lstat().st_mode):
+                        (planted if path.startswith(cls.SKIPPED) else files)[path] = file.read_bytes()
+                    else:
+                        odd[path] = "it is no plain file"
+                except OSError:
+                    continue  # Tracked, and not in the working tree: the last line says that the tree has changes.
+        return cls(files, tracked, planted, odd)
 
     def paths(self, suffix=""):
         """The files that are read, in order; with a suffix, those whose name ends with it."""
@@ -462,8 +577,21 @@ class Tree:
         """The text of a file; None for a file that is not there, and for one that is not text."""
         if path not in self.texts:
             data = self.files.get(path)
-            self.texts[path] = None if data is None or b"\0" in data else data.decode("utf-8", errors="replace")
+            self.texts[path] = None if data is None or not_text(data) else data.decode("utf-8")
         return self.texts[path]
+
+    def rust(self, path):
+        """A source file as Rust: its tokens and its attributes. None where it cannot be read."""
+        if path not in self.sources:
+            self.sources[path] = None
+            text = self.text(path)
+            if text is not None:
+                try:
+                    tokens = rust_tokens(text)
+                    self.sources[path] = (tokens, attributes_of(tokens))
+                except Unread as unread:
+                    self.unread[path] = unread.args
+        return self.sources[path]
 
     def holds(self, path):
         """Says whether Git tracks this file, or a file below this folder."""
@@ -476,23 +604,48 @@ def numbered(text):
 
 
 def is_test_file(path):
-    """A test file is named `tests.rs`, or is a `.rs` file below a folder named `tests`."""
+    """Says whether a file is a test file: RFC 001, section 7.3.
+
+    It is a `.rs` file of a crate in one of two places. Below the crate's folder `tests/`,
+    which Cargo builds for tests only. Or below `src/`, named `tests.rs` or below a folder
+    named `tests`: the rule for `mod tests` holds that such a file is built for tests only.
+    """
     parts = PurePosixPath(path).parts
-    return path.endswith(".rs") and (parts[-1] == "tests.rs" or "tests" in parts[:-1])
+    if not path.endswith(".rs") or len(parts) < 4 or parts[0] != "crates":
+        return False
+    place, below = parts[2], parts[3:]
+    if place == "src" and below[0] == "bin":
+        below = below[2:]  # `src/bin/NAME.rs` and `src/bin/NAME/` are a program, whatever its name is.
+    return place == "tests" or (place == "src" and bool(below) and (below[-1] == "tests.rs" or "tests" in below[:-1]))
+
+
+def rule_plain_text(tree):
+    """Every tracked file is a plain file of text: the gates can read nothing else."""
+    found = dict(tree.odd)
+    for path, data in {**tree.files, **tree.planted}.items():
+        why = not_text(data)
+        if why:
+            found[path] = why
+    return [(path, f"{what}: the gates read plain files of text, and nothing else") for path, what in sorted(found.items())]
 
 
 # --- the gate `repo`: nothing private ---------------------------------------------------
 
 # The patterns are broad on purpose. Each is written so that it does not find itself in this
 # file, and this file holds no example of what they find.
-HOME = re.compile(r"/(?:home|Users)/[^\s\"'`)>\]]*|[A-Za-z]:\\+Users\\[^\s\"'`)>\]]*")
+HOME = re.compile(r"/(?:home|Users|root)/[^\s\"'`)>\]]*|(?:[A-Za-z]:)?\\+Users\\[^\s\"'`)>\]]*")
 FOLDER = re.compile(r"\.git-e[x]clude")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 # An address may end a sentence: a full stop behind it does not hide it, a further number does.
 IPV4 = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)")
 IPV6 = re.compile(r"(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:]|\.\d)")
-HARDWARE = re.compile(r"(?<![\w:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![\w:-])")
-KEY = re.compile(r"-{5}BEGIN [A-Z0-9 ]*PRIVATE KEY-{5}")
+# Six pairs with colons or hyphens between them, or three groups of four with full stops.
+HARDWARE = re.compile(
+    r"(?<![\w:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![\w:-])"
+    r"|(?<![\w.])(?:[0-9A-Fa-f]{4}\.){2}[0-9A-Fa-f]{4}(?![\w.])"
+)
+# The first line of a key in the form that most programs write, and the two other forms.
+KEY = re.compile(r"-{5}BEGIN [A-Z0-9 ]*PRIVATE KEY[A-Z0-9 ]*-{5}|PuTTY-User-Key-File-\d|AGE-SECRET-KEY-[1]")
 
 # The shapes of the tokens of the large hosts.
 TOKENS = [
@@ -534,17 +687,20 @@ def address_of(text):
     return address
 
 
+def tokens_in(line):
+    """The hosts whose tokens a line holds a text in the shape of."""
+    return [host for host, pattern in TOKENS if pattern.search(line)]
+
+
 def private_in(line, path=""):
     """Finds what looks private in one line: what it is, the text, and whether to show the text."""
-    name = PurePosixPath(path).name
     for found in HOME.finditer(line):
         yield "a home directory path", found.group(0), True
     if path != ".gitignore":
         for found in FOLDER.finditer(line):
             yield "the name of the folder that Git never sees", found.group(0), True
-    if name not in ("LICENSE", "NOTICE"):
-        for found in EMAIL.finditer(line):
-            yield "an e-mail address", found.group(0), True
+    for found in EMAIL.finditer(line):
+        yield "an e-mail address", found.group(0), True
     for pattern, what in ((IPV4, "an IPv4 address"), (IPV6, "an IPv6 address")):
         for found in pattern.finditer(line):
             if address_of(found.group(0)) is not None:
@@ -552,31 +708,200 @@ def private_in(line, path=""):
     for found in HARDWARE.finditer(line):
         yield "a hardware address", found.group(0), True
     if KEY.search(line):
-        yield "the first line of a private key", "", False
-    for host, pattern in TOKENS:
-        if pattern.search(line):
-            yield f"a text with the shape of a token of {host}", "", False
+        yield "a line of a private key", "", False
+    for host in tokens_in(line):
+        yield f"a text with the shape of a token of {host}", "", False
 
 
 def rule_private(tree, allowed=None):
     """Nothing private is committed: neither in the text of a file, nor in its name."""
     allowed = ALLOWED if allowed is None else allowed
-    listed = {(path, text) for path, text, _ in allowed}
-    own = {text for _, text, _ in allowed}
-    findings, used = [], set()
+    findings = [(path, "the list of allowed texts holds an entry without a text: it would allow nothing that can be named") for path, text, _ in allowed if not text]
+    listed = {(path, text) for path, text, _ in allowed if text}
+    own = {text for _, text in listed}
+    used = set()
     for path in tree.paths():
         lines = [(0, path), *numbered(tree.text(path) or "")]
         for number, line in lines:
             for what, text, shown in private_in(line, path):
-                if (path, text) in listed:
+                # No entry allows a key or a token: such a finding shows no text that an entry could name.
+                if shown and (path, text) in listed:
                     used.add((path, text))
-                elif not (path == OWN and text in own):  # The list itself holds each text that it allows.
+                elif not (shown and path == OWN and text in own):  # The list itself holds each text that it allows.
                     where = f"{path}:{number}" if number else f"{path}: its name"
                     findings.append((where, f"{what}: {text}" if shown else what))
-    for path, text, _ in allowed:
-        if (path, text) not in used:
-            findings.append((path, f"the list of allowed texts names `{text}` here, and the gate no longer finds it"))
+    # The planted faults must look private, so they are not read as the rest is. What has
+    # the shape of a token is still never written there: a test puts it together when it runs.
+    for path in sorted(tree.planted):
+        for number, line in numbered(tree.planted[path].decode("utf-8", errors="replace")):
+            for host in tokens_in(line):
+                findings.append((f"{path}:{number}", f"a text with the shape of a token of {host}: none is written into a file, a planted fault included"))
+    for path, text in sorted(listed - used):
+        findings.append((path, f"the list of allowed texts names `{text}` here, and the gate no longer finds it"))
     return findings
+
+
+# --- reading Rust source ----------------------------------------------------------------
+
+# What Rust takes for white space between two tokens.
+RUST_SPACE = "\t\n\x0b\x0c\r \x85\u200e\u200f\u2028\u2029"
+
+
+class Unread(Exception):
+    """A source file cannot be read as Rust: the line, and why."""
+
+
+def in_a_word(char):
+    """Says whether a character can stand inside a word of Rust."""
+    return ("a" + char).isidentifier()
+
+
+def rust_tokens(text):
+    """Reads a Rust source text as the compiler's first step does: a list of (kind, text, line).
+
+    The kinds are "word", "number", "text" for whatever stands in quotes, "life" for a
+    lifetime, and "mark" for any other character. Comments are dropped, and what a text
+    holds is not kept: neither can hide an attribute, and neither can look like one. A raw
+    identifier is the word that it names.
+
+    Macros are not expanded and no `cfg` is decided: the rules that read these tokens say
+    what follows from that.
+    """
+    tokens, index, line, end = [], 0, 1, len(text)
+    if text.startswith("#!") and text[2:].lstrip(RUST_SPACE)[:1] != "[":
+        raise Unread(1, "the file begins with a line for a shell")
+    while index < end:
+        char = text[index]
+        if char in RUST_SPACE:
+            line += char == "\n"
+            index += 1
+        elif text.startswith("//", index):
+            stop = text.find("\n", index)
+            index = end if stop < 0 else stop
+        elif text.startswith("/*", index):
+            depth, start = 1, line
+            index += 2
+            while depth:
+                if index >= end:
+                    raise Unread(start, "a comment does not end")
+                if text.startswith("/*", index):
+                    depth, index = depth + 1, index + 2
+                elif text.startswith("*/", index):
+                    depth, index = depth - 1, index + 2
+                else:
+                    line += text[index] == "\n"
+                    index += 1
+        elif char == '"':
+            start = line
+            index += 1
+            while text[index : index + 1] != '"':
+                if index >= end:
+                    raise Unread(start, "a text does not end")
+                if text[index] == "\\":
+                    line += text[index + 1 : index + 2] == "\n"
+                    index += 2
+                else:
+                    line += text[index] == "\n"
+                    index += 1
+            index += 1
+            tokens.append(("text", "", start))
+        elif char == "'":
+            if text.startswith("\\", index + 1):
+                stop = text.find("'", index + 3)
+                if stop < 0 or "\n" in text[index:stop]:
+                    raise Unread(line, "a character in quotes does not end")
+                tokens.append(("text", "", line))
+                index = stop + 1
+            elif text[index + 2 : index + 3] == "'" and text[index + 1] != "'":
+                tokens.append(("text", "", line))
+                index += 3
+            else:
+                stop = index + 1
+                while stop < end and in_a_word(text[stop]):
+                    stop += 1
+                tokens.append(("life", text[index + 1 : stop], line))
+                index = stop
+        elif char.isidentifier():
+            stop = index + 1
+            while stop < end and in_a_word(text[stop]):
+                stop += 1
+            word = text[index:stop]
+            hashes = 0
+            while text[stop + hashes : stop + hashes + 1] == "#":
+                hashes += 1
+            if word in ("r", "br", "cr") and text[stop + hashes : stop + hashes + 1] == '"':
+                close = text.find('"' + "#" * hashes, stop + hashes + 1)
+                if close < 0:
+                    raise Unread(line, "a raw text does not end")
+                tokens.append(("text", "", line))
+                line += text.count("\n", index, close)
+                index = close + 1 + hashes
+            elif word == "r" and hashes == 1 and text[stop + 1 : stop + 2].isidentifier():
+                index = stop + 1  # A raw identifier: the word behind the mark is read next.
+            elif word in ("b", "c") and text[stop : stop + 1] in ('"', "'"):
+                index = stop  # What stands in the quotes is read next.
+            else:
+                tokens.append(("word", word, line))
+                index = stop
+        elif "0" <= char <= "9":
+            stop = index + 1
+            while stop < end and (text[stop].isascii() and (text[stop].isalnum() or text[stop] == "_")):
+                stop += 1
+            tokens.append(("number", text[index:stop], line))
+            index = stop
+        else:
+            tokens.append(("mark", char, line))
+            index += 1
+    return tokens
+
+
+def attributes_of(tokens):
+    """The attributes among the tokens of a source text: where each begins, where it ends, whether it is an inner one.
+
+    The first place is that of `#`, and the last that of the closing bracket.
+    """
+    found, index, end = [], 0, len(tokens)
+    while index < end:
+        first = index
+        index += 1
+        if tokens[first][:2] != ("mark", "#"):
+            continue
+        inner = tokens[index][:2] == ("mark", "!") if index < end else False
+        index += inner
+        if index >= end or tokens[index][:2] != ("mark", "["):
+            continue
+        depth = 1
+        index += 1
+        while depth and index < end:
+            depth += (tokens[index][:2] == ("mark", "[")) - (tokens[index][:2] == ("mark", "]"))
+            index += 1
+        if depth:
+            raise Unread(tokens[first][2], "an attribute does not end")
+        found.append((first, index - 1, inner))
+    return found
+
+
+def sources(tree):
+    """Every Rust source file that can be read: its path, whether it is a test file, its tokens without their lines, its tokens, its attributes."""
+    for path in tree.paths(".rs"):
+        read = tree.rust(path)
+        if read is not None:
+            tokens, attributes = read
+            yield path, is_test_file(path), [token[:2] for token in tokens], tokens, attributes
+
+
+def word(text):
+    """A word, as the tokens hold it."""
+    return ("word", text)
+
+
+def marks(text):
+    """Some marks, as the tokens hold them."""
+    return [("mark", char) for char in text]
+
+
+CFG_TEST = [*marks("#["), word("cfg"), *marks("("), word("test"), *marks(")]")]
+MOD_TESTS = [word("mod"), word("tests"), *marks(";")]
 
 
 # --- the gate `repo`: the code ----------------------------------------------------------
@@ -585,18 +910,6 @@ def rule_private(tree, allowed=None):
 def rule_mod_rs(tree):
     """No file is named `mod.rs`."""
     return [(path, "a file is named `mod.rs`") for path in tree.paths() if PurePosixPath(path).name == "mod.rs"]
-
-
-def rule_tests_in_test_files(tree):
-    """A test stands in a test file."""
-    findings = []
-    for path in tree.paths(".rs"):
-        if is_test_file(path):
-            continue
-        for number, line in numbered(tree.text(path) or ""):
-            if re.search(r"#\s*\[\s*test\s*\]", line):
-                findings.append((f"{path}:{number}", "a test stands in a file that is not a test file"))
-    return findings
 
 
 def manifests(tree, findings=None):
@@ -611,6 +924,33 @@ def manifests(tree, findings=None):
                 findings.append((path, f"the manifest cannot be read: {error}"))
 
 
+def rule_tests_in_test_files(tree):
+    """A test stands in a test file, and a test file is built for tests only."""
+    findings = []
+    for path, test_file, plain, tokens, attributes in sources(tree):
+        if test_file:
+            continue
+        for first, last, _ in attributes:
+            if word("test") in plain[first:last] and plain[first : last + 1] != CFG_TEST:
+                findings.append((f"{path}:{tokens[first][2]}", "a test stands in a file that is not a test file"))
+        for index, token in enumerate(plain):
+            if token != word("mod") or plain[index + 1 : index + 2] != [word("tests")]:
+                continue
+            if plain[max(0, index - len(CFG_TEST)) : index] != CFG_TEST or plain[index + 2 : index + 3] != marks(";"):
+                findings.append((f"{path}:{tokens[index][2]}", "`mod tests` is not written as `#[cfg(test)] mod tests;`: a test file is built for tests only"))
+    # A target that a manifest moves could be a test file that is shipped.
+    for path, manifest in manifests(tree):
+        for kind in ("lib", "bin", "test", "example", "bench"):
+            held = manifest.get(kind)
+            for target in held if isinstance(held, list) else [held]:
+                if isinstance(target, dict) and "path" in target:
+                    findings.append((path, f"`{kind}` names the file of a target: the gate knows a test file by its place"))
+        package = manifest.get("package")
+        if isinstance(package, dict) and isinstance(package.get("build"), str):
+            findings.append((path, "`build` names the file of the build script: the gate knows a test file by its place"))
+    return findings
+
+
 def rule_lints_inherited(tree):
     """Every crate inherits the lints of the workspace."""
     findings = []
@@ -618,6 +958,34 @@ def rule_lints_inherited(tree):
         lints = manifest.get("lints")
         if "package" in manifest and not (isinstance(lints, dict) and lints.get("workspace") is True):
             findings.append((path, "the crate does not inherit the lints of the workspace: it lacks `[lints] workspace = true`"))
+    return findings
+
+
+def rule_one_workspace(tree):
+    """One workspace holds every crate, and names each."""
+    held = dict(manifests(tree))
+    root = held.get("Cargo.toml")
+    if root is None:
+        return [("Cargo.toml", "the manifest of the workspace is missing, or cannot be read")]
+    findings = []
+    workspace = root.get("workspace") if isinstance(root.get("workspace"), dict) else {}
+    members = workspace.get("members") if isinstance(workspace.get("members"), list) else []
+    if "package" in root:
+        findings.append(("Cargo.toml", "the manifest at the root holds a package: every crate has a folder of its own under `crates/`"))
+    if "exclude" in workspace:
+        findings.append(("Cargo.toml", "the workspace leaves a folder out: it names every crate, and leaves none out"))
+    for member in members:
+        if not isinstance(member, str) or not re.fullmatch(r"crates/[a-z0-9]+(?:-[a-z0-9]+)*", member):
+            findings.append(("Cargo.toml", f"the member `{member}` is not the folder of one crate under `crates/`: the workspace names each crate, and holds no pattern"))
+        elif f"{member}/Cargo.toml" not in tree.files:
+            findings.append(("Cargo.toml", f"the workspace names `{member}`, and no manifest is there"))
+    for path, manifest in sorted(held.items()):
+        if path == "Cargo.toml":
+            continue
+        if "workspace" in manifest:
+            findings.append((path, "a second manifest holds a workspace: one workspace holds every crate"))
+        if "package" in manifest and path[: -len("/Cargo.toml")] not in members:
+            findings.append((path, "the workspace does not name this crate: no gate that builds would read it"))
     return findings
 
 
@@ -647,85 +1015,40 @@ def rule_declared_once(tree):
     return findings
 
 
-def aborts(value):
-    """Says whether something read from a TOML file makes a panic end the program at once."""
-    if isinstance(value, dict):
-        return any((key == "panic" and held == "abort") or aborts(held) for key, held in value.items())
-    if isinstance(value, list):
-        return any(aborts(held) for held in value)
-    return isinstance(value, str) and re.search(r"panic\s*=\s*abort", value) is not None
-
-
 def rule_panic_caught(tree):
-    """A panic can be caught: no manifest and no configuration of Cargo makes it end the program at once."""
+    """A panic can be caught: no profile sets `panic` to anything but `unwind`."""
     findings = []
-    for path in tree.paths():
-        if not path.endswith(".toml") and path != ".cargo/config":
-            continue
-        try:
-            held = tomllib.loads(tree.text(path) or "")
-        except tomllib.TOMLDecodeError:
-            continue
-        if aborts(held):
-            findings.append((path, "`panic` is set to `abort`: a defect of regn could then end without its sentence"))
+    for path, manifest in manifests(tree):
+        profiles = manifest.get("profile")
+        profiles = list(profiles.values()) if isinstance(profiles, dict) else []
+        if any(isinstance(profile, dict) and profile.get("panic", "unwind") != "unwind" for profile in profiles):
+            findings.append((path, "`panic` is set to something other than `unwind`: a defect of regn could then end without its sentence"))
     return findings
 
 
-ATTRIBUTE = re.compile(r"#\s*(!?)\s*\[")
-
-
-def attribute_at(text, index):
-    """Reads an attribute from behind its opening bracket: what it says, and where it ends.
-
-    What it says is given without spaces, and without the texts that it holds in quotes.
-    """
-    depth, quoted, said = 1, False, []
-    while index < len(text) and depth:
-        char = text[index]
-        if quoted:
-            if char == "\\":
-                index += 1
-            elif char == '"':
-                quoted = False
-        elif char == '"':
-            quoted = True
-        elif char == "]" and depth == 1:
-            depth = 0
-        else:
-            depth += (char == "[") - (char == "]")
-            if not char.isspace():
-                said.append(char)
-        index += 1
-    return "".join(said), index
-
-
-def attributes(text):
-    """Finds the attributes of a Rust source text: line, whether inner, what it says, where it ends.
-
-    The text is not parsed. An attribute in a comment or in a text is found as well: the
-    rules that read attributes are strict, and a false alarm is answered by other words.
-    """
-    for found in ATTRIBUTE.finditer(text):
-        said, end = attribute_at(text, found.end())
-        yield text.count("\n", 0, found.start()) + 1, bool(found.group(1)), said, end
-
-
-def switched(said):
-    """The word by which an attribute switches a lint off or expects it: `allow`, `expect`, or None."""
-    found = re.search(r"(?<![A-Za-z0-9_])(allow|expect)\(", said)
-    return found.group(1) if found else None
+def rule_no_cargo_folder(tree):
+    """No folder `.cargo` is tracked: what stands in one changes every build, and no gate reads it."""
+    return [
+        (path, "a file in a folder `.cargo`: such a file can change what every build and every check of the dependencies does, and the repository holds none")
+        for path in tree.paths()
+        if ".cargo" in PurePosixPath(path).parts[:-1]
+    ]
 
 
 def rule_one_attribute(tree):
     """The attribute of test files is where it belongs, and no lint is switched off in passing."""
     findings = []
-    for path in tree.paths(".rs"):
-        test_file, carried = is_test_file(path), 0
-        for line, inner, said, _ in attributes(tree.text(path) or ""):
-            word = switched(said)
-            if not word:
+    for path, test_file, plain, tokens, attributes in sources(tree):
+        carried = 0
+        for first, last, inner in attributes:
+            where = f"{path}:{tokens[first][2]}"
+            held = plain[first + 2 + inner : last]
+            said = "".join(text for _, text in held)
+            if ("mark", "$") in held:
+                findings.append((where, "the attribute holds a variable of a macro: an attribute is written out, so that it can be read"))
+            switch = next((name for name in ("allow", "expect") if word(name) in held), None)
+            if not switch:
                 continue
-            where = f"{path}:{line}"
             if inner and said == TEST_ATTRIBUTE:
                 carried += 1
                 if not test_file:
@@ -735,7 +1058,7 @@ def rule_one_attribute(tree):
             elif not inner and said == PROCESS_ATTRIBUTE and not test_file:
                 continue  # The rule for the one function that starts a process judges it.
             else:
-                findings.append((where, f"an `{word}` of a lint stands here: no source file switches a lint off in passing"))
+                findings.append((where, f"an `{switch}` of a lint stands here: no source file switches a lint off in passing"))
         if test_file and not carried:
             findings.append((path, "this test file does not hold the attribute of test files"))
     for path in tree.paths():
@@ -756,35 +1079,61 @@ def rule_one_attribute(tree):
     return findings
 
 
-def on_a_function(text, end):
-    """Says whether the attribute that ends here stands on a function."""
-    rest = text[end:]
-    while True:
-        rest = rest.lstrip()
-        found = ATTRIBUTE.match(rest)
-        if rest.startswith("//"):
-            rest = rest.partition("\n")[2]
-        elif found:
-            rest = rest[attribute_at(rest, found.end())[1] :]
-        else:
-            break
-    return re.match(r"(?:pub(?:\s*\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?fn\b", rest) is not None
+def rule_shipped_code(tree):
+    """Shipped code is the same on every system and in every build, and the gate reads all of it."""
+    findings = []
+    for path in tree.paths(".rs"):
+        if tree.rust(path) is None and path in tree.unread:
+            line, why = tree.unread[path]
+            findings.append((f"{path}:{line}", f"{why}: the gate cannot read this file as Rust source"))
+    for path, test_file, plain, tokens, attributes in sources(tree):
+        if test_file:
+            continue
+        for index, token in enumerate(plain):
+            where = f"{path}:{tokens[index][2]}"
+            if token == word("cfg_attr"):
+                findings.append((where, "`cfg_attr` stands in shipped code: an attribute there is the same in every build"))
+            elif token == word("cfg") and not (index >= 2 and plain[index - 2 : index + 5] == CFG_TEST and plain[index + 5 : index + 8] == MOD_TESTS):
+                findings.append((where, "a `cfg` stands in shipped code: the lints read one system and one build, so shipped code is the same in all of them. The one `cfg` is `#[cfg(test)]` before `mod tests;`"))
+            elif token == word("include") and plain[index + 1 : index + 2] == marks("!"):
+                findings.append((where, "`include!` brings in code from a file that the gate does not read"))
+        for first, last, _ in attributes:
+            for index in range(first, last):
+                if plain[index] == word("path") and plain[index + 1 : index + 2] == marks("="):
+                    findings.append((f"{path}:{tokens[index][2]}", "an attribute `path` names the file of a module: the gate knows a file by its place"))
+    return findings
+
+
+def on_a_function(plain, attributes, after):
+    """Says whether a function follows the place `after`: further attributes are passed over."""
+    ends = {first: last for first, last, _ in attributes}
+    index = after
+    while index in ends:
+        index = ends[index] + 1
+    if plain[index : index + 1] == [word("pub")]:
+        index += 1
+        if plain[index : index + 1] == marks("("):
+            while plain[index : index + 1] not in ([], marks(")")):
+                index += 1
+            index += 1
+    while plain[index : index + 1] in ([word("const")], [word("async")]):
+        index += 1
+    return plain[index : index + 1] == [word("fn")]
 
 
 def rule_one_process_function(tree):
     """One function starts a process: the lint for it is switched off once, in one crate, on a function."""
     findings, seen = [], 0
-    for path in tree.paths(".rs"):
-        if is_test_file(path):
+    for path, test_file, plain, tokens, attributes in sources(tree):
+        if test_file:
             continue
-        text = tree.text(path) or ""
-        for line, inner, said, end in attributes(text):
-            if inner or said != PROCESS_ATTRIBUTE:
+        for first, last, inner in attributes:
+            if inner or "".join(text for _, text in plain[first + 2 : last]) != PROCESS_ATTRIBUTE:
                 continue
-            where = f"{path}:{line}"
+            where = f"{path}:{tokens[first][2]}"
             if not path.startswith(PROCESS_CRATE):
                 findings.append((where, "only the one function of `regn-prikk` that starts `prikk` may switch this lint off"))
-            elif not on_a_function(text, end):
+            elif not on_a_function(plain, attributes, last + 1):
                 findings.append((where, "the attribute does not stand on a function"))
             else:
                 seen += 1
@@ -797,10 +1146,26 @@ def rule_one_process_function(tree):
 
 LEVELS = {"none": 0, "read": 1, "write": 2}
 PLAIN_KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_-]*)\s*:(?:\s+(.*))?$")
+PAIR = re.compile(r"([^\s:#\"'\[{&*!|>?][^:]*?)\s*:(?:\s+(.*))?$")
 QUOTED = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')"""
 FORM = "the gate reads `permissions:` only as a block of lines `name: level`, or as `{}` for none"
-SECRET = re.compile(r"secrets\s*[.\[]|github\s*\.\s*token", re.IGNORECASE)
-USES = re.compile(r"\s*(?:-\s+)*uses\s*:\s*(.*?)\s*(?:#.*)?$")
+EVENTS = "the gate reads `on:` only as a block of lines, one for each event"
+EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_*][A-Za-z0-9_-]*)*")
+SECRET = re.compile(r"(?<![\w.-])secrets(?![\w-])|(?<![\w.-])github\s*(?:\.\s*token(?![\w-])|\[)", re.IGNORECASE)
+
+
+class Workflow:
+    """What the gate reads of one workflow file."""
+
+    def __init__(self):
+        self.top = None  # The permissions at the top of the file: None where there are none.
+        self.jobs = {}  # Each job with its own permissions: None where it has none of its own.
+        self.events = None  # The events that start the workflow: None where the file names none.
+        self.keys = []  # (line, key) of every line that is a key with a plain name.
+        self.uses = []  # (line, what a `uses:` names)
+        self.expressions = []  # (line, the text of an expression, whether it stands in a script)
+        self.refused = []  # (line, what the reader refuses)
 
 
 def workflows(tree):
@@ -811,121 +1176,158 @@ def workflows(tree):
             yield path, path[len(folder) :], tree.text(path) or ""
 
 
-def rule_actions_pinned(tree):
-    """Every action of a workflow is named by a commit."""
-    findings = []
-    for path, _, text in workflows(tree):
-        for number, line in numbered(text):
-            found = USES.match(line)
-            if found and not re.fullmatch(r"[^@\s]+@[0-9a-f]{40}", found.group(1).strip("\"'")):
-                findings.append((f"{path}:{number}", f"`uses: {found.group(1)}` does not name a commit by its forty characters"))
-    return findings
-
-
 def read_workflow(text):
-    """Reads who may do what in a workflow, as far as it can be read with certainty.
+    """Reads what a workflow may do, as far as it can be read with certainty.
 
-    Returns three things. The permissions at the top of the file: None where there are
-    none. The jobs, each with its own permissions: None where it has none of its own. And
-    what the reader refuses, as (line, what): Python's standard library reads no YAML, so
-    this reader knows plain block structure only, and refuses whatever could give a
-    permission in a way that it does not see.
+    Python's standard library reads no YAML, so this reader knows plain block structure
+    only. Whatever could say something in a way that it does not see is refused: a
+    character that another reader takes for the end of a line or for a space, a list or a
+    mapping in brackets or braces, a tag, an anchor, a key in quotes or in its long form, a
+    text in quotes that goes on or that holds an escape, a text on a line of its own, a
+    block of text that states its own indentation, and a second document.
     """
-    refused = []
+    read = Workflow()
+    refused = read.refused
     structure = []  # (line, indentation, text) of every line that is structure
-    block = None  # Inside a text block: the column of what holds it.
-    for number, raw in numbered(text):
-        line = raw.rstrip("\r")
+    block, script = None, False  # Inside a text block: the column of what holds it, and whether it is a script.
+    for number, line in numbered(text):
+        # A line ends with a line feed alone. No checkout adds a carriage return: `.gitattributes`.
+        odd = sorted({f"U+{ord(char):04X}" for char in line if char != " " and (char.isspace() or ord(char) < 32 or 127 <= ord(char) < 160 or char in "\u2028\u2029\ufeff")})
+        if odd:
+            refused.append((number, f"the line holds {', '.join(odd)}: a workflow holds no control character and no space other than U+0020, so that every reader sees the same lines"))
         bare = line.strip()
         if not bare:
             continue
-        lead = line[: len(line) - len(line.lstrip())]
-        if "\t" in lead:
-            refused.append((number, "a tab stands in the indentation"))
+        indentation = len(line) - len(line.lstrip())
+        inside = block is not None and indentation > block
+        if not inside and bare.startswith("#"):
+            block = None
             continue
-        indentation = len(lead)
-        if block is not None and indentation > block:
+        # The host puts the value of an expression into the text before anything reads it,
+        # also inside a script and inside a comment of a script. So every line is looked at.
+        found = EXPRESSION.findall(line)
+        if "${{" in EXPRESSION.sub("", line):
+            refused.append((number, "an expression does not end on its line"))
+        if inside:
+            read.expressions += [(number, expression.strip(), script) for expression in found]
             continue
         block = None
-        if bare.startswith("#"):
-            continue
         token, offset, dash = bare, 0, None
         while token.startswith("- ") or token == "-":
             dash = indentation + offset
             rest = token[1:].lstrip()
             offset += len(token) - len(rest)
             token = rest
-        pair = re.match(r"[^\s:#\"'\[{&*!|>?][^:]*?\s*:(?:\s+(.*))?$", token)
-        scalar = (pair.group(1) or "") if pair else token
+        pair = PAIR.match(token)
+        key = pair.group(1) if pair else None
+        scalar = (pair.group(2) or "") if pair else token
+        if key is not None:
+            read.keys.append((number, key))
         if bare in ("---", "...") or bare.startswith(("--- ", "... ")):
             refused.append((number, "the file holds more than one document"))
         elif token == "?" or token.startswith("? "):
             refused.append((number, "a key is written in its long form"))
         elif re.match(QUOTED + r"\s*:", token):
             refused.append((number, "a key stands in quotes"))
-        elif re.match(r"<<\s*:", token) or any(
-            re.match(r"[&*][A-Za-z0-9_]", part) or (part.startswith("[") and re.search(r"[\[,]\s*[&*][A-Za-z0-9_]", part))
-            for part in (token, scalar)
-        ):
+        elif re.match(r"<<\s*:", token) or any(re.match(r"[&*][A-Za-z0-9_]", part) for part in (token, scalar)):
             refused.append((number, "an anchor, or a reference to one"))
-        elif not re.fullmatch(r"permissions\s*:\s*\{\s*\}\s*(?:#.*)?", token) and any(
-            part.startswith("{") or (part.startswith("[") and "{" in part.replace("${{", ""))
-            for part in (token, scalar)
-        ):
-            refused.append((number, "a mapping is written in braces"))
+        elif token.startswith("!") or scalar.startswith("!"):
+            refused.append((number, "a tag"))
+        elif not re.fullmatch(r"permissions\s*:\s*\{\s*\}\s*(?:#.*)?", token) and (token.startswith(("[", "{")) or scalar.startswith(("[", "{"))):
+            refused.append((number, "a list or a mapping is written in brackets or braces: the gate reads blocks only"))
         elif scalar[:1] in ('"', "'") and not re.fullmatch(QUOTED + r"\s*(?:#.*)?", scalar):
             refused.append((number, "a text in quotes does not end on its line"))
+        elif scalar[:1] == '"' and "\\" in re.match(QUOTED, scalar).group(0):
+            # An escape could spell what the gate looks for, such as the beginning of an expression.
+            refused.append((number, "a text in double quotes holds an escape: the gate reads a text as it stands"))
+        elif pair is None and dash is None:
+            refused.append((number, "a text stands on a line of its own: the gate reads a text on the line of its key, or as a block"))
         elif re.fullmatch(r"[|>][-+0-9]*\s*(?:#.*)?", scalar):
-            block = indentation + offset if pair else (indentation if dash is None else dash)
+            if re.search(r"[0-9]", scalar.split("#")[0]):
+                refused.append((number, "a block of text states its own indentation"))
+            block = indentation + offset if pair else dash
+            script = key == "run"
         structure.append((number, indentation, bare))
+        read.expressions += [(number, expression.strip(), key == "run") for expression in found]
+        if key == "if" and not found:
+            read.expressions.append((number, scalar.strip(), False))  # A condition is an expression, written with or without the braces.
+        if key == "uses":
+            read.uses.append((number, re.sub(r"\s+#.*$", "", scalar).strip().strip("\"'")))
 
-    top, jobs, read = None, {}, set()
-    index = 0
+    seen, index = set(), 0  # The lines on which a `permissions:` was read.
     while index < len(structure):
         number, indentation, bare = structure[index]
         key = PLAIN_KEY.match(bare) if indentation == 0 else None
         if key and key.group(1) == "permissions":
-            if top is not None:
+            if read.top is not None:
                 refused.append((number, "`permissions:` stands twice at the top"))
-            read.add(number)
-            top, index = read_permissions(structure, index, refused)
+            seen.add(number)
+            read.top, index = read_permissions(structure, index, refused)
+        elif key and key.group(1) == "on":
+            if read.events is not None:
+                refused.append((number, "`on:` stands twice"))
+            read.events, index = read_events(structure, index, refused)
         elif key and key.group(1) == "jobs":
             if (key.group(2) or "").split("#")[0].strip():
                 refused.append((number, "the jobs are not written as a block"))
-            index = read_jobs(structure, index + 1, jobs, read, refused)
+            index = read_jobs(structure, index + 1, read.jobs, seen, refused)
         else:
             index += 1
     for number, _, bare in structure:
-        if number not in read and re.search("permissions", bare, re.IGNORECASE):
+        if number not in seen and re.search("permissions", bare, re.IGNORECASE):
             refused.append((number, "`permissions` stands where the gate does not read it"))
-    return top, jobs, sorted(set(refused))
+    read.refused = sorted(set(refused))
+    return read
+
+
+def below(structure, index):
+    """The lines that stand below a line of the structure, and the place of the line that follows them."""
+    after = index + 1
+    while after < len(structure) and structure[after][1] > structure[index][1]:
+        after += 1
+    return structure[index + 1 : after], after
 
 
 def read_permissions(structure, index, refused):
     """Reads one `permissions:` and what stands below it: what it gives, and where the reading goes on."""
-    number, indentation, bare = structure[index]
+    number, _, bare = structure[index]
     value = re.sub(r"\s*#.*$", "", bare.split(":", 1)[1]).strip()
-    after = index + 1
-    while after < len(structure) and structure[after][1] > indentation:
-        after += 1
-    below = structure[index + 1 : after]
+    held, after = below(structure, index)
     given = {}
     if re.fullmatch(r"\{\s*\}", value):
-        if below:
-            refused.append((below[0][0], FORM))
-    elif value or not below:
+        if held:
+            refused.append((held[0][0], FORM))
+    elif value or not held:
         refused.append((number, FORM))
     else:
-        for line, deep, text in below:
+        for line, deep, text in held:
             found = re.fullmatch(r"([a-z][a-z-]*)\s*:\s+(none|read|write)\s*(?:#.*)?", text)
-            if deep != below[0][1] or not found or found.group(1) in given:
+            if deep != held[0][1] or not found or found.group(1) in given:
                 refused.append((line, FORM))
             else:
                 given[found.group(1)] = found.group(2)
     return given, after
 
 
-def read_jobs(structure, index, jobs, read, refused):
+def read_events(structure, index, refused):
+    """Reads `on:` and what stands below it: the events that start the workflow, and where the reading goes on."""
+    number, _, bare = structure[index]
+    held, after = below(structure, index)
+    events = set()
+    if re.sub(r"\s*#.*$", "", bare.split(":", 1)[1]).strip() or not held:
+        refused.append((number, EVENTS))
+    for line, deep, text in held:
+        if deep != held[0][1]:
+            continue  # What narrows an event stands below it.
+        found = re.fullmatch(r"([a-z][a-z_]*)\s*:.*", text)
+        if not found or found.group(1) in events:
+            refused.append((line, EVENTS))
+        else:
+            events.add(found.group(1))
+    return events, after
+
+
+def read_jobs(structure, index, jobs, seen, refused):
     """Reads the jobs of a workflow, each with its own `permissions:` where it has one."""
     names = structure[index][1] if index < len(structure) else 0
     while index < len(structure) and structure[index][1] > 0:
@@ -947,42 +1349,88 @@ def read_jobs(structure, index, jobs, read, refused):
             elif key and key.group(1) == "permissions":
                 if jobs[job] is not None:
                     refused.append((line, "`permissions:` stands twice in a job"))
-                read.add(line)
+                seen.add(line)
                 jobs[job], index = read_permissions(structure, index, refused)
             else:
                 index += 1
     return index
 
 
-def rule_workflows(tree, allowed=None):
+def names_read(expression):
+    """The names that an expression of a workflow reads.
+
+    None where it holds more than names, texts in quotes and comparisons: a call, an index
+    or a number. What such an expression reads cannot be said with certainty.
+    """
+    rest = re.sub(r"'(?:[^']|'')*'", " ", expression)
+    names = NAME.findall(rest)
+    if re.sub(r"==|!=|&&|\|\||!|\s", "", NAME.sub(" ", rest)):
+        return None
+    return names
+
+
+def rule_actions_pinned(tree):
+    """Every action of a workflow is named by a commit."""
+    findings = []
+    for path, _, text in workflows(tree):
+        for number, named in read_workflow(text).uses:
+            if not re.fullmatch(r"[^@\s]+@[0-9a-f]{40}", named):
+                findings.append((f"{path}:{number}", f"`uses: {named}` does not name a commit by its forty characters"))
+    return findings
+
+
+def rule_workflows(tree, allowed=None, readable=None):
     """A workflow may do what the list gives it, and nothing more."""
     allowed = WORKFLOWS if allowed is None else allowed
+    readable = READABLE if readable is None else readable
     findings = []
     for path, name, text in workflows(tree):
-        for number, line in numbered(text):
-            if SECRET.search(line):
-                findings.append((f"{path}:{number}", "a secret is used, or the token of the run: no workflow of regn uses one"))
+        read = read_workflow(text)
+        for number, key in read.keys:
+            if key == "secrets":
+                findings.append((f"{path}:{number}", "a secret is used, or the token of the run: no workflow of regn names one"))
+            elif key == "continue-on-error":
+                findings.append((f"{path}:{number}", "`continue-on-error`: a step or a job that fails must fail the run"))
+        for number, expression, script in read.expressions:
+            where = f"{path}:{number}"
+            names = names_read(expression)
+            if SECRET.search(expression):
+                findings.append((where, "a secret is used, or the token of the run: no workflow of regn names one"))
+            elif names is None:
+                findings.append((where, f"the expression `{expression}` holds more than names, texts in quotes and comparisons: the gate cannot say what it reads"))
+            else:
+                for read_name in names:
+                    if not any(re.fullmatch(pattern, read_name) for pattern in (readable["anywhere"] if script else readable["anywhere"] + readable["outside scripts"])):
+                        place = " in a script" if script else ""
+                        findings.append((where, f"an expression reads `{read_name}`{place}, which the list of what a workflow may read does not hold"))
         if name not in allowed:
             findings.append((path, "the list of what a workflow may do does not name this file"))
             continue
-        top, jobs, refused = read_workflow(text)
-        findings += [(f"{path}:{number}", what) for number, what in refused]
-        if refused:
+        findings += [(f"{path}:{number}", what) for number, what in read.refused]
+        if read.refused:
             continue  # What cannot be read is not judged.
-        if top is None:
+        may = allowed[name]
+        if read.events is None:
+            findings.append((path, "the gate finds no `on:` in this workflow"))
+        elif read.events != may["on"]:
+            findings.append((path, f"the workflow starts on {', '.join(sorted(read.events))}, and the list names {', '.join(sorted(may['on']))}"))
+        for number, named in read.uses:
+            if named.split("@")[0] not in may["actions"]:
+                findings.append((f"{path}:{number}", f"the action `{named.split('@')[0]}` is not on the list of what this workflow may use"))
+        if read.top is None:
             findings.append((path, "the workflow has no `permissions:` at its top"))
-        if not jobs:
+        if not read.jobs:
             findings.append((path, "the gate finds no job in this workflow"))
-        for job, own in jobs.items():
-            may = allowed[name].get(job, allowed[name].get("*"))
-            if may is None:
+        for job, own in read.jobs.items():
+            given = may["jobs"].get(job, may["jobs"].get("*"))
+            if given is None:
                 findings.append((path, f"the list of what a workflow may do does not name the job `{job}`"))
                 continue
-            for permission, level in (top or {}).items():
-                if LEVELS[level] > LEVELS[may.get(permission, "none")]:
+            for permission, level in (read.top or {}).items():
+                if LEVELS[level] > LEVELS[given.get(permission, "none")]:
                     findings.append((path, f"the top of the file gives `{permission}: {level}`, which is more than the job `{job}` may have"))
             for permission, level in (own or {}).items():
-                if LEVELS[level] > LEVELS[may.get(permission, "none")]:
+                if LEVELS[level] > LEVELS[given.get(permission, "none")]:
                     findings.append((path, f"the job `{job}` has `{permission}: {level}`, which the list does not give it"))
     return findings
 
@@ -995,7 +1443,7 @@ def rule_tags(tags):
     return [
         (f"the tag `{tag}`", "it is not a bare version: three numbers with dots between them")
         for tag in sorted(tags)
-        if not re.fullmatch(r"\d+\.\d+\.\d+", tag)
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", tag)
     ]
 
 
@@ -1017,12 +1465,16 @@ def tags_of(root):
 # Each rule of RFC 001, section 7.7, is one function that returns what it found. The rule
 # for tags reads no file, and is called by the gate itself.
 RULES = [
+    rule_plain_text,
     rule_private,
     rule_mod_rs,
     rule_tests_in_test_files,
     rule_lints_inherited,
+    rule_one_workspace,
     rule_one_attribute,
+    rule_shipped_code,
     rule_panic_caught,
+    rule_no_cargo_folder,
     rule_one_process_function,
     rule_actions_pinned,
     rule_workflows,
@@ -1151,15 +1603,33 @@ INLINE_LINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?[^)]*\)")
 LINK_DEFINITION = re.compile(r" {0,3}\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)>?")
 
 
-def links_of(text):
-    """The links of a Markdown text: line, and where the link leads. Code is not read."""
-    fenced = False
+FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)$")
+
+
+def outside_code(text):
+    """The lines of a Markdown text that stand outside its fenced blocks of code: number, and line.
+
+    A block ends at a fence of the same character that is at least as long as the one that
+    began it, and that nothing follows.
+    """
+    fence = None
     for number, line in numbered(text):
-        if line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
+        found = FENCE.match(line)
+        if fence is None:
+            if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
+                fence = found.group(1)
+            else:
+                yield number, line
+        elif found and found.group(1)[0] == fence[0] and len(found.group(1)) >= len(fence) and not found.group(2).strip():
+            fence = None
+
+
+def links_of(text):
+    """The links of a Markdown text: line, and where the link leads. Code is not read.
+
+    A link is read in its plain forms: `[words](aim)` on one line, and `[name]: aim`.
+    """
+    for number, line in outside_code(text):
         line = re.sub(r"`[^`]*`", "", line)
         for found in INLINE_LINK.finditer(line):
             yield number, found.group(1)
@@ -1198,7 +1668,8 @@ def gate_book(run):
     run.say("$ " + shlex.join(argv))
     # mdBook writes this address into its page for "not found", as the base of that page's
     # links. The site of the check has the book at docs/ below its root.
-    code, text = run.output(argv, env=dict(os.environ, MDBOOK_OUTPUT__HTML__SITE_URL="/docs/"))
+    code, text = run.output(argv, env=dict(os.environ, MDBOOK_OUTPUT__HTML__SITE_URL="/docs/", NO_COLOR="1"))
+    text = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", text)  # The words are read, whatever colours a terminal would give them.
     run.say(text.rstrip())
     if code != 0:
         raise Failed("mdBook did not build the book")
@@ -1237,22 +1708,27 @@ def check_rfcs(tree):
     findings, numbers, stems, present = [], {}, set(), set()
     for path in tree.paths():
         parts = PurePosixPath(path).parts
-        if len(parts) < 3 or parts[0] != "rfcs" or parts[1] not in STATES or parts[2:] == (".gitkeep",):
+        if parts[0] != "rfcs" or parts[1:] == ("README.md",) or parts[2:] == (".gitkeep",) and parts[1] in (*STATES, "handoffs"):
+            continue
+        if len(parts) < 3 or parts[1] not in STATES:
+            if not (len(parts) > 3 and parts[1] == "handoffs") and not (len(parts) == 3 and parts[1] == "templates"):
+                findings.append((path, "the RFC folder has no place for this file: an RFC stands in the folder of its state, a handoff in a folder of its own under `handoffs/`, and a template in `templates/`"))
             continue
         name = "/".join(parts[2:])
-        found = re.fullmatch(r"(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md", name)
+        found = re.fullmatch(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md", name)
         if not found:
             findings.append((path, "the name is not of the form `NNN-slug.md`"))
             continue
         present.add(path)
         stems.add(name[: -len(".md")])
         numbers.setdefault(found.group(1), []).append(path)
-        status = re.search(r"^\*\*Status\.\*\*[ \t]*(.*)$", tree.text(path) or "", re.MULTILINE)
+        lines = (re.match(r"\*\*Status\.\*\*[ \t]*(.*)$", line) for _, line in outside_code(tree.text(path) or ""))
+        status = next((found.group(1).strip() for found in lines if found), None)
         words = STATES[parts[1]]
-        if not status:
+        if status is None:
             findings.append((path, "the file has no line `**Status.**`"))
-        elif not status.group(1).startswith(words):
-            findings.append((path, f"the status `{status.group(1).strip()}` does not match the folder `{parts[1]}/`: there it begins with {' or '.join(words)}"))
+        elif not re.match(r"(?:" + "|".join(words) + r")(?![A-Za-z0-9])", status):
+            findings.append((path, f"the status `{status}` does not match the folder `{parts[1]}/`: there it begins with {' or '.join(words)}"))
     for number, paths in sorted(numbers.items()):
         for path in paths[1:]:
             findings.append((path, f"the number {number} appears twice: {paths[0]} has it as well"))
@@ -1296,9 +1772,24 @@ def gate_rfcs(run):
 def gate_proof(run):
     """every gate fails on each of its planted faults and names it"""
     started = time.monotonic()
+    (run.root / "target").mkdir(exist_ok=True)
+    held, why = heavy.try_lock(run.root / "target" / "proof.lock")
+    if why == "held":
+        raise Failed("another proof runs in this folder: the two would remove each other's copies")
+    try:
+        return prove_all(run, started)
+    finally:
+        if held is not None:
+            os.close(held)
+
+
+def prove_all(run, started):
+    """Runs the tests of the scripts, and every gate on each of its planted faults."""
     passed = run.command([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tools/tests"]) == 0
 
     fixtures = run.root / "tools" / "fixtures"
+    for path in strays(fixtures):
+        run.finding(f"tools/fixtures/{path}", "this file is no part of a planted fault: nothing reads it")
     wanted = expected_cases(run.root)
     found = {}
     if fixtures.is_dir():
@@ -1328,6 +1819,17 @@ def gate_proof(run):
     return passed
 
 
+def strays(fixtures):
+    """The files under the folder of planted faults that are no part of one: nothing would read them."""
+    found = []
+    for file in sorted(path for path in fixtures.rglob("*") if path.is_file()) if fixtures.is_dir() else []:
+        parts = file.relative_to(fixtures).parts
+        whole = len(parts) == 3 and parts[2] in ("expect", "tags", "relock", "not-text")
+        if not whole and not (len(parts) > 3 and parts[2] in ("add", "append")):
+            found.append("/".join(parts))
+    return found
+
+
 def expected_cases(root):
     """The planted faults that must exist: those of CASES, and one for each lint."""
     wanted = {gate: set(cases) for gate, cases in CASES.items()}
@@ -1340,10 +1842,11 @@ def prove(root, gate, case):
     """Runs a gate on a copy of the repository with one planted fault.
 
     Returns None when the gate failed and named the fault, and otherwise the reason why the
-    fault proves nothing. A copy that proved its case is removed; another one stays.
+    fault proves nothing. The file `expect` holds the words that name the fault, and the
+    gate must say every line of it. A copy that proved its case is removed; another one stays.
     """
     try:
-        expect = (case / "expect").read_text(encoding="utf-8").strip()
+        expect = [line.strip() for line in (case / "expect").read_text(encoding="utf-8").splitlines() if line.strip()]
     except OSError:
         return "the case has no file `expect`"
     if not expect:
@@ -1377,9 +1880,10 @@ def prove(root, gate, case):
         return f"the gate passed. {kept}"
     if done.returncode != 1 or not last.startswith(f"gate {gate}: FAILED"):
         return f"the gate ended with exit code {done.returncode} and the last line `{last}`. {kept}"
-    if expect not in done.stdout:
+    missing = next((words for words in expect if words not in done.stdout), None)
+    if missing is not None:
         tail = "\n".join("    " + line for line in lines[-12:])
-        return f"the gate failed without the words `{expect}`. {kept}. Its last lines:\n{tail}"
+        return f"the gate failed without the words `{missing}`. {kept}. Its last lines:\n{tail}"
     remove_copy(root, copy)
     return None
 
@@ -1416,11 +1920,18 @@ def plant(case, copy):
     append = case / "append"
     if append.is_dir():
         for source in sorted(path for path in append.rglob("*") if path.is_file()):
+            # Byte for byte: a planted fault may be a character that reading as text would change.
             target = copy / source.relative_to(append)
-            before = target.read_text(encoding="utf-8")
-            if before and not before.endswith("\n"):
-                before += "\n"
-            target.write_text(before + source.read_text(encoding="utf-8"), encoding="utf-8")
+            before = target.read_bytes()
+            if before and not before.endswith(b"\n"):
+                before += b"\n"
+            target.write_bytes(before + source.read_bytes())
+    if (case / "not-text").is_file():
+        # A file that is not text cannot be kept among the planted faults: the gate `repo`
+        # would find it there. So the case names the files, and a NUL byte is put at the end of each.
+        for name in (case / "not-text").read_text(encoding="utf-8").split():
+            with open(copy / name, "ab") as file:
+                file.write(b"\0")
     if (case / "relock").is_file():
         subprocess.run(
             ["cargo", "generate-lockfile", "--offline"],
@@ -1525,12 +2036,13 @@ def touched_crates(changed, packages):
     return touched
 
 
-def plan_prepush(changed, packages):
+def plan_prepush(changed, packages, gone=()):
     """Decides what `prepush` runs, from the files that differ from the remote `main`.
 
-    `changed` is None where the difference cannot be found. Returns three things: the
-    crates to lint and to test, which is None for the whole workspace; whether the book is
-    checked; and the lines that say what was decided, and why.
+    `changed` is None where the difference cannot be found, and `gone` holds the files
+    among them that are no longer at their place. Returns three things: the crates to lint
+    and to test, which is None for the whole workspace; whether the book is checked; and
+    the lines that say what was decided, and why.
     """
     if changed is None:
         return None, True, ["the difference to the remote `main` cannot be found: everything is checked"]
@@ -1544,33 +2056,47 @@ def plan_prepush(changed, packages):
         why.append("lint, test: " + (", ".join(sorted(crates)) if crates else "not run, because the change touches no crate"))
         why.append("proof: not run, because the whole workspace is not checked")
     page = next((path for path in changed if path.endswith(".md") or path.startswith("docs/")), None)
-    why.append(f"book: because `{page}` changed" if page else "book: not run, because no Markdown file and nothing under `docs/` changed")
-    return crates, page is not None, why
+    removed = min(gone, default=None)
+    if page:
+        why.append(f"book: because `{page}` changed")
+    elif removed:
+        why.append(f"book: because `{removed}` is gone from its place, and a page may lead there")
+    else:
+        why.append("book: not run, because no Markdown file and nothing under `docs/` changed, and no file is gone from its place")
+    return crates, page is not None or removed is not None, why
 
 
-def guard_wanted(environment):
+def guard_wanted(environment, lock=None):
     """Says whether `prepush` runs its heavy steps through the guard: RFC 001, section 7.10.
 
     Not inside a guarded run, which would wait for its own lock; and not in CI, where the
     rules for a developer's machine do not apply.
     """
-    return not environment.get(heavy.MARK) and not environment.get("CI")
+    return not heavy.inside_a_guarded_run(environment, lock) and not environment.get("CI")
 
 
 def changed_files(root):
-    """The files that differ between the remote `main` and the commit that is checked out.
+    """The files that differ between the remote `main` and the commit that is checked out, and those of them that are gone.
 
-    None where that cannot be found.
+    A file that was moved is gone from one place and new in another: both places are named.
+    None where the difference cannot be found.
     """
     done = subprocess.run(
-        ["git", "-C", str(root), "diff", "--name-only", "-z", "origin/main", "HEAD"],
+        ["git", "-C", str(root), "diff", "--name-status", "--no-renames", "-z", "origin/main", "HEAD"],
         check=False,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
     )
     if done.returncode != 0:
         return None
-    return [raw.decode("utf-8", errors="replace") for raw in done.stdout.split(b"\0") if raw]
+    # What Git prints: for each file what happened to it, and then its name.
+    fields = iter(raw.decode("utf-8", errors="replace") for raw in done.stdout.split(b"\0") if raw)
+    changed, gone = [], set()
+    for kind, path in zip(fields, fields):
+        changed.append(path)
+        if kind == "D":
+            gone.add(path)
+    return changed, gone
 
 
 def packages_of(run):
@@ -1611,39 +2137,49 @@ def gate_prepush(run):
             run.say(f"    and {len(lines) - 10} more")
         raise Failed("the working tree holds changes that are not committed: what would be pushed is not what was checked")
 
-    changed = changed_files(run.root)
+    changed, gone = changed_files(run.root) or (None, set())
     everything = changed is None or any(touches_everything(path) for path in changed)
-    crates, book, why = plan_prepush(changed, [] if everything else packages_of(run))
+    crates, book, why = plan_prepush(changed, [] if everything else packages_of(run), gone)
     session = None
     if guard_wanted(os.environ):
         try:
             session = heavy.Session(lambda sentence: run.say(f"heavy: {sentence}"))
         except heavy.Refused as refusal:
             raise Failed(f"the guard for heavy runs does not start: {refusal}") from None
-    why.append("the steps that build run through the guard" if session else "the steps that build run without the guard")
+    why.append("the heavy steps run through the guard" if session else "the heavy steps run without the guard: this is CI, or it is inside a guarded run")
     for line in why:
         run.say(f"prepush: {line}")
 
     # One session for the whole of it: one lock, one wait for the machine, and one cost.
+    # This run holds it as well, so that its own heavy step, the proof, goes through it.
+    run.session = session
     with session or nullcontext():
-        results = [("fmt", run_gate("fmt", run.root))]
-        if crates is None or crates:
-            results.append(("lint", run_gate("lint", run.root, session=session, crates=crates)))
-            results.append(("test", run_gate("test", run.root, session=session, crates=crates)))
-        results.append(("repo", run_gate("repo", run.root)))
-        results.append(("rfcs", run_gate("rfcs", run.root)))
-        if book:
-            results.append(("book", run_gate("book", run.root)))
-        if crates is None and session:
-            # The proof is one guarded run. Its many small runs find the mark of the guard,
-            # and are not guarded a second time.
-            proof = [sys.executable, "-B", str(SCRIPT), "proof", "--root", str(run.root)]
-            results.append(("proof", run.command(proof, heavy_step=True) == 0))
-        elif crates is None:
-            results.append(("proof", run_gate("proof", run.root)))
-        if session:
-            run.say(f"heavy: {session.cost()}")
+        try:
+            results = prepush_steps(run, session, crates, book)
+        finally:
+            if session:
+                run.say(f"heavy: {session.cost()}")  # Also after an interrupt: the cost was paid.
     return summary(run, results)
+
+
+def prepush_steps(run, session, crates, book):
+    """Runs the gates that `prepush` decided on, and returns what each said."""
+    results = [("fmt", run_gate("fmt", run.root))]
+    if crates is None or crates:
+        results.append(("lint", run_gate("lint", run.root, session=session, crates=crates)))
+        results.append(("test", run_gate("test", run.root, session=session, crates=crates)))
+    results.append(("repo", run_gate("repo", run.root)))
+    results.append(("rfcs", run_gate("rfcs", run.root)))
+    if book:
+        results.append(("book", run_gate("book", run.root)))
+    if crates is None and session:
+        # The proof is one guarded run. Its many small runs find the mark of the guard and
+        # the lock that this session holds, and are not guarded a second time.
+        proof = [sys.executable, "-B", str(SCRIPT), "proof", "--root", str(run.root)]
+        results.append(("proof", run.command(proof, heavy_step=True) == 0))
+    elif crates is None:
+        results.append(("proof", run_gate("proof", run.root)))
+    return results
 
 
 # --- running a gate ---------------------------------------------------------------------
@@ -1737,9 +2273,16 @@ def main(arguments):
     return 0 if run_gate(names[0], root) else 1
 
 
+def asked_to_end(number, _frame):
+    """A request to end is answered as an interrupt is: no gate says anything."""
+    raise Interrupted(number)
+
+
 if __name__ == "__main__":
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(errors="backslashreplace")  # No character ends a gate for want of an encoding.
+    if hasattr(signal, "SIGTERM") and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL:
+        signal.signal(signal.SIGTERM, asked_to_end)
     try:
         code = main(sys.argv[1:])
     except (KeyboardInterrupt, Interrupted) as interrupt:

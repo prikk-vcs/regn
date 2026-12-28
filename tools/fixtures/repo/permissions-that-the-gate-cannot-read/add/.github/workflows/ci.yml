@@ -1,12 +1,14 @@
-# Planted.
+# Planted: permissions in a short form, which gives everything that can be read.
 name: Planted
 
-on: push
+on:
+  push:
+  pull_request:
 
 permissions: read-all
 
 jobs:
-  planted:
+  all:
     runs-on: ubuntu-24.04
     steps:
       - run: echo planted

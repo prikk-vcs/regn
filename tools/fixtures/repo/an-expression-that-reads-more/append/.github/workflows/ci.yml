@@ -1,0 +1,5 @@
+
+      # Planted: a text that anybody can write, read into the environment of a step.
+      - run: echo planted
+        env:
+          PLANTED: ${{ github.event.pull_request.title }}

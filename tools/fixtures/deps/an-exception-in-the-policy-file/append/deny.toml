@@ -1,0 +1,5 @@
+
+# Planted: one crate for which the list of licences does not hold.
+[[licenses.exceptions]]
+allow = ["GPL-3.0-only"]
+crate = "planted"

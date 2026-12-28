@@ -1,0 +1,6 @@
+
+  # Planted: a job of which the list knows nothing.
+  planted:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo planted

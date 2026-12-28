@@ -1,0 +1,1 @@
+an expression reads `github.ref` in a script, which the list of what a workflow may read does not hold

@@ -1,0 +1,2 @@
+# Planted: a configuration of Clippy for one crate.
+disallowed-methods = []
