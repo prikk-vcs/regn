@@ -14,7 +14,7 @@ A rule that a check holds names its gate, in brackets. The gates are described i
 1. **A dependency is a decision.** It is proposed in an RFC, or in a unit that an RFC names, with what was measured: the crates it adds to the lock file, their licences, their `unsafe` code, their build scripts and procedural macros, whether they start a process or open a connection, who maintains them, and what regn would have to write without it.
 2. **Every dependency is declared once**, in the workspace, and a crate inherits it. *(gate `repo`)*
 3. **The lock file is committed**, and every command of a gate that resolves dependencies says `--locked`: none of them can change the file, or build with other versions than it names.
-4. **No standing exception to an advisory.** The list of ignored advisories in `deny.toml` is empty and stays empty. A new advisory is the first work of whoever sees it. *(gate `deps`)*
+4. **No standing exception to an advisory.** The list of ignored advisories in `deny.toml` is empty and stays empty. A new advisory is the first work of whoever sees it. The file holds the policy and nothing else: the gate compares it with the policy key by key, and fails on anything more or less, such as an exception for one crate. No file of exceptions for `cargo audit` is tracked either. *(gates `deps` and `repo`)*
 5. **Licences** come from an allow list in `deny.toml`. It starts with Apache-2.0 and MIT, and grows by decision. *(gate `deps`)*
 6. **Sources:** the public registry only. No dependency on a Git repository or a path outside the workspace. *(gate `deps`)*
 7. **What was turned down is written down**, so that it is not proposed again without new facts.

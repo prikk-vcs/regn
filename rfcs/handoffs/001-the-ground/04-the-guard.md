@@ -66,3 +66,14 @@ Pausing by stopping the process group was not tried with cargo on macOS or Windo
 ## Evidence to bring back
 
 The run of criterion 2 with its three numbers; the run of criterion 3.
+
+## Corrected after the reading of the whole
+
+On 2026-12-29 RFC 001 was changed after the reading of units 01 to 06 (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its section 7.10:
+
+- **A hang-up and a quit reach the command** as an interrupt does. A signal that was ignored where the guard was started stays ignored.
+- **A stop from the keyboard stops the run with the guard**, and both go on together.
+- **The mark is believed only while a guarded run holds the lock.**
+- **A lock that cannot be taken for another reason than being held is not waited for:** the guard says so and runs.
+- **A reading that fails during a pause changes nothing**, and a pause or a wait that lasts is said again every five minutes.
+- **What a guard that is killed outright leaves behind** is stated, and was measured on Linux.

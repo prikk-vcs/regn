@@ -129,3 +129,12 @@ Linux, macOS and Windows: no call to a shell, no path with a fixed separator, an
 ## Evidence to bring back
 
 The last line of each gate; the output of `proof`; the two demonstrations of criteria 3 and 4; the time that `proof` takes.
+
+## Corrected after the reading of the whole
+
+On 2026-12-29 RFC 001 was changed after the reading of units 01 to 06 (the handoff's section 7). Where this unit says otherwise, the RFC holds:
+
+- **The file `expect` may hold several lines**, and the failing run must print each. The words name the planted thing, and not only the kind of failure.
+- **A further instruction of a case, `not-text`:** names of files to each of which a NUL byte is added. `append/` adds byte for byte.
+- **A file under `tools/fixtures/` that belongs to no case fails the proof**, and so does a second proof in the same folder.
+- **The gate `deps` also compares `deny.toml` with the policy**, key by key, and has a planted exception for it.

@@ -35,8 +35,8 @@ and the checks below.
 
 ## The checks that a change must pass
 
-Every rule of the project that a check can hold is held by a **gate**. One script runs them, from anywhere
-in the repository:
+Every rule of the project that a check can hold is held by a **gate**. One script runs them, from the root
+of the repository:
 
 ```text
 python3 -B tools/gate.py NAME
@@ -63,14 +63,15 @@ python3 -B tools/gate.py NAME
 python3 -B tools/gate.py prepush
 ```
 
-It runs the gates that your change touches, and says which and why. It runs the steps that build through
+It runs the gates that your change touches, and says which and why. It runs its heavy steps through
 a guard, so that they do not take your whole machine: the guard waits while the machine is busy, pauses
 the run while the processor is hot, and says so when it does.
 
 The last line of a gate says `PASSED` or `FAILED`. **A gate never skips:** where a tool is missing, it
-fails and says which. The gates need Python 3.11 or newer, `rustup`, and three tools at the versions that
-`tools/versions` names. [Working on regn](docs/src/project/development.md) describes each gate, what it
-needs, and how to read a failure.
+fails and says which. The gates need Python 3.11 or newer, Git, `rustup`, the lowest Rust version that
+the workspace declares beside the pinned one, and three tools at the versions that `tools/versions`
+names. [Working on regn](docs/src/project/development.md) describes each gate, what it needs, and how
+to read a failure.
 
 CI runs every gate on Linux, and the tests on macOS and Windows as well, on every push and pull request.
 

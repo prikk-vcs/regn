@@ -18,7 +18,7 @@ Changed: `.github/workflows/docs.yml`, `CHANGELOG.md`, `ROADMAP.md`, `rfcs/READM
 
 In one commit, the one that is tagged:
 
-1. **`docs.yml`.** It runs on a tag that is a bare version, and by hand. It no longer runs on a push to `main`. The job `deploy` publishes when the run is on such a tag, and not otherwise. mdBook's version comes from `tools/versions`.
+1. **`docs.yml`.** It runs on a tag that is a bare version, and by hand. It no longer runs on a push to `main`. The job `deploy` publishes when the run is on such a tag, and not otherwise. (mdBook's version already comes from `tools/versions`, since the correction of 2026-12-29.)
 2. **The changelog.** The section for 0.1.0, with its date. It says that regn can be built and does nothing yet.
 3. **The RFC** moves to `rfcs/done/`, its status names the release, and the index and every link follow in the same commit.
 4. **The roadmap** says that 0.1.0 is released.

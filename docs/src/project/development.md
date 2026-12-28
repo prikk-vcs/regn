@@ -97,7 +97,9 @@ The workspace's manifest holds the lints, and every crate inherits them with `[l
 
 **Shipped code never panics on input** (requirement SEC-4). The lints take away the common ways, and not every way: `assert!` is not among them, and many calls of the standard library panic on a wrong index or length. So three things hold the rule together: these lints; from RFC 002 on, tests that run every reader over mutated and truncated input; and the catch of section 6.
 
-**No lint is switched off in passing.** No `allow` and no `expect` of a lint stands in a source file, with two exceptions: the one attribute of test files (section 7), and the one function that starts a process. `clippy.toml` holds one key and no exemption. Where a lint stands in the way, that is a question for an RFC. *(gate `repo`)*
+**No lint is switched off in passing.** No `allow` and no `expect` of a lint stands in a source file, with two exceptions: the one attribute of test files (section 7), and the one function that starts a process. `clippy.toml` holds one key and no exemption. Where a lint stands in the way, that is a question for an RFC. The form in which an attribute is written does not matter: the gate reads a source file as the compiler's first step does (section 8). *(gate `repo`)*
+
+**Shipped code is the same in every build.** The lints read one build on one system: the one that CI makes on Linux. Code that another build holds, or another system, is code that no lint has read. So a source file that is not a test file holds no `cfg` and no `cfg_attr`, but for the one `#[cfg(test)]` before `mod tests;`; no `include!`; and no attribute `path`. Code for one system needs an RFC first, which extends the lints to that system. *(gate `repo`)*
 
 ### The layers
 
@@ -115,9 +117,9 @@ A panic in shipped code is a defect of regn. Everything that the program does ru
 
 - **Nothing of Rust's own message is printed.** That message can hold a piece of the input, and a path of the machine that built the program.
 - **The exit code is 1.** A check that could not finish is never a pass.
-- **No profile sets `panic = "abort"`.** Under it the program ends by a signal and says nothing. *(gate `repo`)*
+- **No profile sets `panic` to anything but `unwind`.** Under `abort` the program ends by a signal and says nothing. *(gate `repo`)*
 
-The catch cannot see a stack that overflows, memory that runs out, or a panic in a second thread. The first two end the program by a signal, which is no pass either. The program starts no thread, and the first RFC that starts one says how its panics reach the catch.
+The catch cannot see a stack that overflows, memory that runs out, a panic while another panic is still unwinding, or a panic in a second thread. The first three end the program by a signal, which is no pass either. The program starts no thread, and the first RFC that starts one says how its panics reach the catch.
 
 **The exit codes** are three, and a program that calls regn sees no other (requirement UX-5):
 
@@ -129,12 +131,12 @@ The catch cannot see a stack that overflows, memory that runs out, or a panic in
 
 ## 7. Tests
 
-- **A module's tests are in a file of their own:** `foo.rs` has `foo/tests.rs`, declared as `#[cfg(test)] mod tests;`. No `#[test]` stands in any other file. *(gate `repo`)*
+- **A module's tests are in a file of their own:** `foo.rs` has `foo/tests.rs`, declared as `#[cfg(test)] mod tests;`, in exactly this form: no build but a test build then holds a test file. No `#[test]` stands in any other file, and no other attribute that names `test`. *(gate `repo`)*
 - **No file is named `mod.rs`.** *(gate `repo`)*
 - **Tests of the built program** are under `crates/regn/tests/`.
 - **A test names the requirement that it holds**, in a comment of one fixed form on the line before it: `// holds: UX-5`. A later RFC adds the check that lists the requirements which no test names.
 - **A test holds the design.** Where an RFC fixes a text or a number, the test holds it word for word.
-- **Test code may panic, and says so in one attribute.** A *test file* is a file named `tests.rs`, or any `.rs` file under a folder named `tests`. Every test file holds this attribute before its first item, and no other file holds it. *(gate `repo`)*
+- **Test code may panic, and says so in one attribute.** A *test file* is a `.rs` file of a crate at one of two places: under the crate's folder `tests/`; or under its folder `src/`, where it is named `tests.rs` or stands below a folder named `tests`. A program under `src/bin/` is a program, whatever its name is, and nothing outside a crate is a test file. Every test file holds this attribute before its first item, and no other file holds it. *(gate `repo`)*
 
   ```rust
   #![allow(
@@ -155,7 +157,7 @@ The catch cannot see a stack that overflows, memory that runs out, or a panic in
 
 ## 8. The gates
 
-A gate holds one rule of the project. One script runs them, from anywhere in the repository:
+A gate holds one rule of the project. One script runs them, from the root of the repository:
 
 ```text
 python3 -B tools/gate.py NAME
@@ -174,7 +176,7 @@ The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the c
 | `test` | the tests pass | `cargo test --workspace --locked` |
 | `msrv` | the workspace builds with the lowest Rust version that it declares | `cargo check` with that version, which `rustup` must have installed |
 | `doc` | the API documentation builds without a warning | `cargo doc --workspace --no-deps --locked`, with warnings as errors |
-| `deps` | no dependency breaks the [policy](dependencies.md) | `cargo deny check`, then `cargo audit`, then a look at where every package comes from. It needs the network. |
+| `deps` | no dependency breaks the [policy](dependencies.md) | `cargo deny check`, then `cargo audit`, then a look at where every package comes from, and a comparison of `deny.toml` with the policy. It needs the network. |
 | `layers` | no crate depends on a crate that the table of layers forbids | `cargo metadata`, compared with the table at the top of the script |
 | `repo` | the rules of the repository hold | A reading of every file that Git tracks, and of the tags. See below. |
 | `book` | the book builds without a warning, and no link of the site or of a page beside it leads nowhere | mdBook, then a reading of every built page. See section 11. |
@@ -193,64 +195,78 @@ The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the c
 | The lowest Rust version | the one that `Cargo.toml` declares as `rust-version` | `msrv`, `proof` |
 | mdBook, `cargo-deny`, `cargo-audit` | each as `tools/versions` names it | `book`; `deps`; and `proof`, which proves both |
 
-A gate that lacks its tool says so, and `msrv` says the command that installs the lowest Rust version. The three tools of the last row are installed with `cargo install --locked NAME --version VERSION`.
+A gate that lacks its tool says so, and `msrv` says the command that installs the lowest Rust version. The three tools of the last row are installed with `cargo install --locked NAME --version VERSION`. CI builds mdBook without the parts that serve and watch, with `--no-default-features --features search`: the pages that it builds are the same.
 
 ### Every gate is proven
 
 A check that was never seen to fail may check nothing. So each gate comes with planted faults, under `tools/fixtures/GATE/`, one folder for each.
 
-The gate `proof` copies the repository **as it is**, plants one fault in the copy, runs the gate on the copy, and is content only with three things together: exit code 1, the last line `gate GATE: FAILED`, and the words of the file `expect` somewhere in the output. A gate that fails for another reason proves nothing.
+The gate `proof` copies the repository **as it is**, plants one fault in the copy, runs the gate on the copy, and is content only with three things together: exit code 1, the last line `gate GATE: FAILED`, and every line of the file `expect` somewhere in the output. A gate that fails for another reason proves nothing.
 
 Because the copy holds the workspace as it is, a rule that is taken out of the workspace is found by its own proof. Switch a lint off in `Cargo.toml`, and `proof` says that the lint's case is not proven.
 
 | In the folder of a case | Meaning |
 |---|---|
 | `add/` | Files that are copied over the copy of the repository. |
-| `append/` | Files whose text is added to the end of the file of the same path. Prefer it: a file that is replaced whole goes stale when the real one changes. |
+| `append/` | Files that are added, byte for byte, to the end of the file of the same path. Prefer it: the fault is then the one difference to the real file, and a file that is replaced whole goes stale when the real one changes. |
+| `not-text` | Names of files, one on a line, to each of which a NUL byte is added. A file that is not text cannot be kept among the planted faults: the gate `repo` would find it there. |
 | `tags` | Names of tags that are made in the copy, one on a line. |
 | `relock` | If the file is there, the lock file of the copy is made again after planting. A case that plants a crate needs it. |
-| `expect` | One line: the words that the failing run must print. |
+| `expect` | The words that the failing run must print: every line of the file. They name the planted thing, and not only the kind of failure. |
 
 Three things follow for whoever changes a rule:
 
 - **A new lint needs its planted fault.** `proof` fails while the workspace names a lint that has no case, and while a case names a lint that the workspace does not have.
 - **A new check needs its case, and the script must know it:** the list `CASES` at the top of `tools/gate.py`.
 - **A copy that did not prove its case stays**, under `target/proof/`, and the gate says where. Read it, then run `proof` again.
+- **A file under `tools/fixtures/` belongs to a case.** One that no case reads fails the gate.
+- **One proof at a time in one folder.** A second one would remove the copies of the first, so it fails and says so.
 
 The gate also runs the tests of the scripts, under `tools/tests/`.
 
 ### The rules of the repository
 
-The gate `repo` reads every file that Git tracks, but for the planted faults under `tools/fixtures/`, which must look like what it forbids.
+The gate `repo` reads every file that Git tracks. The planted faults under `tools/fixtures/` must look like what it forbids, so they are held to two things only: each is a plain file of text, and none holds a text with the shape of a token.
 
 | Rule | It fails on |
 |---|---|
-| **Nothing private is committed.** | In the text of a file or in its name: a home directory path; the name of the folder that the project keeps out of Git, anywhere but in `.gitignore`; an e-mail address, anywhere but in `LICENSE` and `NOTICE`; an IPv4 or IPv6 address, unless it is a loopback address or of a range that is kept for documentation; a hardware address; the first line of a private key; a text with the shape of a token of a large host. |
+| **Every tracked file is a plain file of text.** | A link; a repository inside the repository; a name that is not UTF-8; a file that holds a NUL byte, or that is not UTF-8. The gates read nothing else: a file of another kind would pass every other rule unread. |
+| **Nothing private is committed.** | In the text of a file or in its name: a home directory path; the name of the folder that the project keeps out of Git, anywhere but in `.gitignore`; an e-mail address; an IPv4 or IPv6 address, unless it is a loopback address or of a range that is kept for documentation; a hardware address; a line of a private key, in the forms that programs write; a text with the shape of a token of a large host. |
 | No file is named `mod.rs`. | Such a file. |
-| A test stands in a test file. | `#[test]` in a file that is neither named `tests.rs` nor below a folder named `tests`. |
-| Every crate inherits the lints. | A crate's manifest without `[lints] workspace = true`. |
-| No lint is switched off in passing. | A test file without the attribute of test files, or with it twice; that attribute in any other file; any other attribute that holds `allow` or `expect`, also inside `cfg_attr`; a key in `clippy.toml` other than `disallowed-methods`; a second configuration of Clippy. |
-| A panic can be caught. | `panic = "abort"` in a manifest or in a configuration of Cargo. |
+| A test stands in a test file, and a test file in a test build only. | In a source file that is not a test file: an attribute that names `test`, but for `#[cfg(test)]` before `mod tests;`; a `mod tests` in any other form than `#[cfg(test)] mod tests;`. A manifest that names the file of a target or of the build script. |
+| Every crate inherits the lints. | A crate's manifest without `[lints] workspace = true`; a manifest that cannot be read. |
+| One workspace holds every crate, and names each. | A package in the manifest at the root; a member that is not the folder of one crate under `crates/`, such as a pattern; a folder that the workspace leaves out; a second workspace; a crate that the workspace does not name. |
+| No lint is switched off in passing. | A test file without the attribute of test files, or with it twice; that attribute in any other file; any other attribute that holds `allow` or `expect`, in whatever form it is written; an attribute that holds a variable of a macro; a key in `clippy.toml` other than `disallowed-methods`; a second configuration of Clippy. |
+| Shipped code is the same in every build, and the gate reads all of it. | In a source file that is not a test file: `cfg_attr`; a `cfg` other than the one before `mod tests;`; `include!`; an attribute `path`. A source file that cannot be read as Rust. |
+| A panic can be caught. | `panic` set to anything but `unwind` in a profile. |
+| No configuration of Cargo is tracked. | A file in a folder `.cargo`. Such a file can change what every build does, and what `cargo audit` passes over. |
 | One function starts a process. | `#[allow(clippy::disallowed_methods)]` outside the crate `regn-prikk`; a second one inside it; one that does not stand on a function. |
 | Every action is pinned. | A `uses:` in a workflow that does not name a commit by its forty characters. |
-| A workflow may do what its list gives it. | A workflow file that the list `WORKFLOWS` at the top of the script does not name; one without `permissions:` at its top; a job that the list does not name; a permission that the list does not give to that job; a use of a secret, or of the token of the run; and whatever the gate cannot read with certainty. |
+| A workflow may do what its list gives it. | A workflow file that the list `WORKFLOWS` at the top of the script does not name; one that starts on other events than its list names; an action that its list does not name; a workflow without `permissions:` at its top; a job that the list does not name, where it names the jobs; a permission that the list does not give to that job; a use of a secret, or of the token of the run; an expression that reads what the list `READABLE` does not hold; `continue-on-error`; and whatever the gate cannot read with certainty. |
 | A tag is a bare version. | A tag that is not three numbers with dots between them. |
 | Every dependency is declared once. | A dependency in a crate's manifest that does not say `workspace = true`. |
 
-**The gate is a net, not a proof.** Its patterns are broad on purpose, and a reviewer still reads every change.
+**The rule for private things is a net, not a proof.** Its patterns are broad on purpose, and a reviewer still reads every change.
 
-**A false alarm of the first rule** is answered by an entry in the list `ALLOWED` at the top of `tools/gate.py`: the file, the text that was found, and the reason why that text is not private. A review reads the entry. An entry that the gate no longer needs fails the gate, so that none outlives its reason. No entry can allow a key or a token. **Never narrow a pattern until the repository passes.**
+**A false alarm of the rule for private things** is answered by an entry in the list `ALLOWED` at the top of `tools/gate.py`: the file, the text that was found, and the reason why that text is not private. A review reads the entry. An entry that the gate no longer needs fails the gate, so that none outlives its reason. No entry can allow a key or a token, and an entry without a text fails the gate. **Never narrow a pattern until the repository passes.**
 
-**A false alarm of another rule** is answered by other words. The gate does not parse Rust: it also finds an attribute that stands in a comment.
+**How a source file is read.** The gate does not search the text. It reads the file as the compiler's first step does: comments are dropped, what stands in quotes is not read, a raw identifier is the word that it names, and white space is what Rust takes for white space. So an attribute in a comment or in a text is not found, and an attribute that is written in an unusual form is. A source file that cannot be read in this way fails the gate. Macros are not expanded: what a macro of another crate adds is not seen, and the [policy on dependencies](dependencies.md) is what stands against that.
 
-**How a workflow is read.** Python's standard library reads no YAML, so the gate knows plain block structure only, and **fails on what it cannot read with certainty**: `permissions:` in any form but a block of lines `name: level`, or `{}` for none; the word `permissions` anywhere but at the top of the file and at the top of a job; a mapping in braces; an anchor; a key in quotes; a tab in the indentation; a second document. Write a workflow plainly. To give a workflow more, change the list first: that is a change of RFC 001, section 7.9.
+**How a workflow is read.** Python's standard library reads no YAML, so the gate knows plain block structure only, and **fails on what it cannot read with certainty**: a control character, and any space other than U+0020; a list or a mapping in brackets or braces, but for `permissions: {}`; a tag; an anchor; a key in quotes or in its long form; a text in quotes that goes on in the next line, or that holds an escape; a text on a line of its own; a block of text that states its own indentation; an expression that does not end on its line; a second document; `on:` or `permissions:` in a short form; the word `permissions` anywhere but at the top of the file and at the top of a job. Write a workflow plainly.
+
+**What an expression of a workflow may read** is the list `READABLE`: the workflow's own `matrix` anywhere; `github.ref`, `runner.temp` and the output of a step outside a script only. The host puts the value into the file before anything else reads it, so inside a script it becomes a part of the script. An expression holds names, texts in quotes and comparisons, and nothing else.
+
+**To give a workflow more, change the list first:** that is a change of RFC 001, section 7.9.
+
+**What the gate does not hold** is what a workflow does: which commands its scripts run, on which machine, and whether a job runs the gates at all. A review reads that.
 
 ### The RFC folder
 
 The gate `rfcs` holds what the lifecycle policy names as invariants. It fails on:
 
+- a file under `rfcs/` at a place that the policy does not name: the places are the index, an RFC in the folder of its state, a file of a handoff in the folder of its RFC, and a template;
 - a file in a folder of a state that is not named `NNN-slug.md`;
-- a status that does not begin with the word of its folder: `Proposed` in `proposed/`, `Accepted` in `accepted/`, `Implemented` in `done/`, `Withdrawn` or `Superseded` in `archive/`;
+- a status that does not begin with the word of its folder: `Proposed` in `proposed/`, `Accepted` in `accepted/`, `Implemented` in `done/`, `Withdrawn` or `Superseded` in `archive/`. The status is the first line `**Status.**` outside a block of code;
 - a number that appears twice;
 - an RFC that `rfcs/README.md` does not list at its path, and a path in that index that does not exist;
 - a folder under `rfcs/handoffs/` that does not carry the name of an RFC, and a folder of a state inside a handoff.
@@ -269,12 +285,12 @@ python3 -B tools/gate.py prepush
 |---|---|
 | `fmt`, `repo`, `rfcs` | Always. |
 | `lint`, `test` | For the crates that hold a changed file, and for the crates that depend on them. For the whole workspace when a manifest, the lock file, `rust-toolchain.toml`, `clippy.toml` or `deny.toml` changed, or anything under `tools/`, `.github/` or `.cargo/`. |
-| `book` | When a Markdown file or anything under `docs/` changed. |
+| `book` | When a Markdown file or anything under `docs/` changed, or when a file is gone from its place: a page may lead there. |
 | `proof` | Whenever the whole workspace is checked. |
 
-Where the difference cannot be found, everything is checked. The gates `doc`, `deps`, `layers` and `msrv` are left to CI, which runs everything.
+Where the difference cannot be found, everything is checked. A file that was moved counts at both of its places. The gates `doc`, `deps`, `layers` and `msrv` are left to CI, which runs everything.
 
-Its heavy steps run through the guard of section 9, without your doing.
+Its heavy steps, which are `lint`, `test` and `proof`, run through the guard of section 9, without your doing. A `prepush` that you interrupt still says what the guarded part cost.
 
 ## 9. Heavy runs
 
@@ -288,14 +304,22 @@ python3 -B tools/heavy.py -- COMMAND…
 |---|---|
 | runs the command at the lowest priority | `nice -n 19`, and `ionice -c 3` where the system has it and allows it. |
 | on at most half of the cores | It sets `CARGO_BUILD_JOBS` and `RUST_TEST_THREADS` to half of the cores, and keeps a lower number that is already set. |
-| one guarded run at a time | It holds a lock of the user for the time of the run, and waits while another guarded run holds it, in whatever folder that one runs. Before the start it also waits while the load of the machine is above half of its cores. |
-| pauses the run while the processor is too hot | It reads the temperature before the start and every five seconds. At 85 °C it stops the processes of the run, and under 70 °C it lets them go on. **It never ends a run for heat.** |
+| one guarded run at a time | It holds a lock of the user for the time of the run, and waits while another guarded run holds it, in whatever folder that one runs. The lock is a file in the user's runtime folder, or in the system's folder for temporary files. Before the start it also waits while the load of the machine is above half of its cores. |
+| pauses the run while the processor is too hot | It reads the temperature before the start and every five seconds. At 85 °C it stops the processes of the run, and under 70 °C it lets them go on. **It never ends a run for heat.** A reading that fails during a pause changes nothing. A pause that lasts is said again every five minutes. |
 | names a run that stalls | A run that uses no processor time for five minutes is named. The guard does not end it: that is yours to decide. |
 | prints the cost | The duration, the time paused, and the highest temperature. |
 
-Every line of the guard starts with `heavy:`. Its exit code is the command's. The command gets no input from the keyboard.
+Every line of the guard starts with `heavy:`. The command gets no input from the keyboard.
 
-**An interrupt reaches the command through the guard.** The guard lets a paused run go first, waits for the command to end, prints the cost, and then ends as an interrupted program does. A request to end the guard is passed on in the same way.
+**Its exit code is the command's.** A command that a signal ended gives 128 and the number of the signal. Two codes can be the guard's own: 2 where it does not start, for a wrong call or a limit that is not allowed, and 127 where the command cannot be started.
+
+**An interrupt reaches the command through the guard.** The guard lets a paused run go first, waits for the command to end, prints the cost, and then ends as an interrupted program does. A request to end, a hang-up and a quit are passed on in the same way. A signal that was ignored where the guard was started stays ignored.
+
+**A stop from the keyboard stops the run with the guard**, and when you let the guard go on, the run goes on.
+
+**A guard that is killed outright can pass nothing on.** A run that was going on then goes on at its low priority, with nobody watching it. A run that was paused is ended by the system (seen on Linux, 2026-12-29).
+
+**On a machine that other work keeps hot, a guarded run can wait for a long time.** A step of ten seconds was seen to stay paused for 56 minutes (2026-12-28). The guard says every five minutes that it still waits, and never gives up. Plan heavy runs to be few: the light gates by themselves, and the heavy ones once, in `prepush`.
 
 **The gate `prepush` uses the guard by itself**, as one session for `lint`, `test` and `proof`: one lock, one wait for the machine, one cost. Any other heavy run is yours to guard, for example:
 
@@ -311,9 +335,9 @@ REGN_HEAVY_PAUSE_AT=80 REGN_HEAVY_RESUME_AT=65 python3 -B tools/heavy.py -- COMM
 
 A higher value is refused, and so is a first limit that is not above the second.
 
-**A guard inside a guard does not guard again.** The guard sets `REGN_HEAVY=1` for what it starts, and a guard or a gate that finds it runs its command as it is. The inner one would otherwise wait for the lock that the outer one holds.
+**A guard inside a guard does not guard again.** The guard sets `REGN_HEAVY=1` for what it starts, and a guard or a gate that finds it runs its command as it is. The inner one would otherwise wait for the lock that the outer one holds. The mark is believed only while a guarded run holds the lock: a shell that kept the mark from an earlier run is guarded as any other, and the guard says that it found a leftover.
 
-The rules are for a developer's machine, and do not apply in CI. The guard was built and tried on Linux. Elsewhere it does what the system allows, and says once what it could not do: by its code it finds no sensor on macOS, and on Windows it can neither read the load nor pause a run. That was not tried.
+The rules are for a developer's machine, and do not apply in CI. The guard was built and tried on Linux. Elsewhere it does what the system allows, and says once, for each thing, what it could not do: by its code it finds no sensor on macOS, and on Windows it can neither read the load nor pause a run. That was not tried.
 
 ## 10. CI
 
@@ -326,7 +350,7 @@ The workflow `.github/workflows/ci.yml` runs on every push and on every pull req
 
 - **CI runs what you can run.** A job is one call of the gate script, with the compiler of `rust-toolchain.toml` and the tools at the versions of `tools/versions`. Nothing is checked in CI only.
 - **How to read a failure.** Go to the end of the job's log. `all` ends with one line for each gate, and the first `FAILED` names the gate. Above it, that gate's own lines say what it found, each with its file and line. Then run the same gate on your machine.
-- **What CI may do** is the list `WORKFLOWS` at the top of the gate script. Every job may read the repository, and nothing more. Every action is pinned by its commit. Neither a secret nor the token of the run is used. Nothing is kept from one run to the next. *(gate `repo`)*
+- **What CI may do** is two lists at the top of the gate script, `WORKFLOWS` and `READABLE`: the events that start a workflow, the actions that it uses, the permissions of each job, and what an expression may read. Every job of `ci.yml` may read the repository, and nothing more. Every action is pinned by its commit. No workflow names a secret or the token of the run. The checkout uses that token, as every action can, and does not leave it behind. No action that keeps anything from one run to the next is on the list. *(gate `repo`)*
 - **A pull request from a fork** runs the same jobs, with a token that can read and nothing more.
 - **A newer push to a branch ends the run of an older one.** On `main` every commit gets its answer.
 - **Whoever pushes to `main` watches CI to its end.** A red `main` is that person's only work until it is green again.
@@ -371,7 +395,8 @@ The workflow `.github/workflows/docs.yml` publishes the book at <https://prikk-v
 |---|---|
 | **When** | On every push to `main` that changes `docs/`, while regn has no release. By RFC 001 the site is published on a release tag from 0.1.0 on, so that it says what the newest release does. The switch is made in the commit that is tagged, and the owner has the last word on it (RFC 001, section 14). |
 | **What stops it** | A build that fails, and any warning of mdBook. The site then stays as it was. |
-| **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit, and no secret is used. *(gate `repo`)* |
+| **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit and comes from the list, and no step names a secret or the token of the run. *(gate `repo`)* |
+| **Which mdBook** | The version that `tools/versions` names, as in CI. |
 
 ## 12. Where to ask
 

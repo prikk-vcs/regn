@@ -98,3 +98,17 @@ A gate of this unit starts no program but Git and mdBook.
 ## Evidence to bring back
 
 The last lines; the output of `proof`; the list inside the script of what was allowed, with reasons; the two runs of criterion 3.
+
+## Corrected after the reading of the whole
+
+On 2026-12-29 RFC 001 was changed after the reading of units 01 to 06 (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its sections 6.2, 7.3, 7.7, 7.8 and 7.9:
+
+- **The gate reads a source file as the compiler's first step does, and a workflow in its plain block form only.** It does not search the text, and it fails on what it cannot read with certainty.
+- **New rules:** every tracked file is a plain file of text; one workspace names every crate; shipped code is the same in every build; no configuration of Cargo is tracked.
+- **A test file is exactly defined**, and `mod tests` has one form. `#[test]` is one of the attributes that name `test`, and all of them are held.
+- **`panic` may be `unwind` and nothing else.** The search in a configuration of Cargo is replaced by the rule that none is tracked.
+- **An e-mail address is a finding in every file.** The exemption for `LICENSE` and `NOTICE` is gone. No entry of the allow list allows a key or a token.
+- **A workflow is also held to** the events that start it, the actions that it uses, and what an expression may read; `continue-on-error` is refused.
+- **The gate `rfcs`** holds every file under `rfcs/` to a place, and reads the status outside a block of code.
+- **`prepush`** sees a moved file at both of its places, runs `book` when a file is gone, and runs every heavy step through the guard.
+- **The planted faults:** one more for each new rule, and for each thing that a rule looks for and that a file can hold. A workflow case is appended to the real workflow where that can be done.
