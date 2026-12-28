@@ -5,7 +5,8 @@
 
 It runs a command so that it does not take the whole machine: at the lowest priority, on at
 most half of the cores, one guarded run at a time, and paused while the processor is too
-hot. At the end it prints what the run cost. Its exit code is the command's.
+hot. At the end it prints what the run cost. Its exit code is the command's. An interrupt
+reaches the command; the guard waits for it to end, and then ends as an interrupted program.
 
 The rules are for a developer's machine. They do not apply in CI.
 
@@ -229,6 +230,18 @@ def priority():
     return before, missing
 
 
+def end_by(number):
+    """Ends this program as the signal would have ended it.
+
+    What started the program then sees an interrupted program, and not one that ended by
+    itself: a shell that runs it in a loop stops the loop.
+    """
+    if POSIX:
+        signal.signal(number, signal.SIG_DFL)
+        os.kill(os.getpid(), number)
+    sys.exit(128 + number)
+
+
 # --- a guarded run ----------------------------------------------------------------------
 
 
@@ -265,6 +278,8 @@ class Session:
         self.began = None
         self.paused = 0.0
         self.highest = None
+        self.started = 0  # the commands that this session has started
+        self.interrupted = None  # the signal that was passed on to a run, once there was one
         for sentence in missing:
             self.once(sentence)
 
@@ -275,8 +290,12 @@ class Session:
             self.say(sentence)
 
     def __enter__(self):
-        self.take_lock()
-        self.wait_for_the_load()
+        try:
+            self.take_lock()
+            self.wait_for_the_load()
+        except BaseException:
+            self.__exit__()
+            raise
         self.began = time.monotonic()
         return self
 
@@ -337,7 +356,14 @@ class Session:
         return now
 
     def run(self, command, cwd=None, env=None):
-        """Runs one command under the rules of the guard, and returns its exit code."""
+        """Runs one command under the rules of the guard, and returns its exit code.
+
+        An interrupt, and a request to end, reach the command, and the guard waits for the
+        command to end. `interrupted` then holds the signal, and the session starts nothing
+        more: what follows is for the caller to decide.
+        """
+        if self.interrupted is not None:
+            return 128 + self.interrupted
         environment = dict(self.environment if env is None else env)
         environment[MARK] = "1"
         for variable in LIMITED:
@@ -360,34 +386,74 @@ class Session:
             self.say(f"`{command[0]}` cannot be started: no such program is on the path")
             return 127
         options = {"process_group": 0} if POSIX else {"creationflags": subprocess.IDLE_PRIORITY_CLASS}
+        state = {"group": None, "paused_since": None}
+        kept = self.pass_signals_on(state)
         try:
-            process = subprocess.Popen([*self.before, *command], cwd=cwd, env=environment, stdin=subprocess.DEVNULL, **options)
-        except OSError as error:
-            self.say(f"`{command[0]}` cannot be started: {error}")
-            return 127
-        return exit_code(self.watch(process))
+            try:
+                process = subprocess.Popen([*self.before, *command], cwd=cwd, env=environment, stdin=subprocess.DEVNULL, **options)
+            except OSError as error:
+                self.say(f"`{command[0]}` cannot be started: {error}")
+                return 127
+            self.started += 1
+            if POSIX:
+                state["group"] = process.pid
+                if self.interrupted is not None:
+                    # The signal came while the command was being started.
+                    self.pass_on(state, self.interrupted)
+            return exit_code(self.watch(process, state))
+        finally:
+            for number, handler in kept.items():
+                signal.signal(number, handler)
 
-    def watch(self, process):
-        """Waits for a run to end; pauses it for heat, and names it when it stalls."""
-        group = process.pid if POSIX else None
-        state = {"paused_since": None}
+    def pass_signals_on(self, state):
+        """Lets an interrupt, and a request to end, reach the run in place of the guard.
+
+        Returns what the two signals did before, to be put back when the run has ended.
+        """
+        kept = {}
+        if not POSIX:
+            return kept
 
         def signalled(number, _frame):
-            # An interrupt reaches the command, and the guard waits for it to end. A paused
-            # run is let go first: a stopped process does not see the signal.
-            if group is not None:
-                if state["paused_since"] is not None:
-                    os.killpg(group, signal.SIGCONT)
-                os.killpg(group, number)
+            self.interrupted = number
+            self.pass_on(state, number)
 
-        kept = {}
-        if group is not None:
-            for number in (signal.SIGINT, signal.SIGTERM):
-                try:
-                    kept[number] = signal.signal(number, signalled)
-                except ValueError:
-                    pass  # Not in the main thread: the signal keeps what it does.
+        for number in (signal.SIGINT, signal.SIGTERM):
+            try:
+                kept[number] = signal.signal(number, signalled)
+            except ValueError:
+                pass  # Not in the main thread: the signal keeps what it does.
+        return kept
 
+    @staticmethod
+    def pass_on(state, number):
+        """Gives a signal to the processes of a run.
+
+        It also lets them go, whether the guard has stopped them or not: a stopped process
+        does not see a signal, and this can be called at any moment of a pause.
+        """
+        if state["group"] is None:
+            return
+        try:
+            os.killpg(state["group"], number)
+            os.killpg(state["group"], signal.SIGCONT)
+        except OSError:
+            pass  # The run has ended.
+
+    def let_go(self, state, now):
+        """Ends a pause: the processes of the run go on, and the time of the pause is kept."""
+        if state["paused_since"] is None:
+            return
+        self.paused += now - state["paused_since"]
+        state["paused_since"] = None
+        try:
+            os.killpg(state["group"], signal.SIGCONT)
+        except OSError:
+            pass  # The run has ended.
+
+    def watch(self, process, state):
+        """Waits for a run to end; pauses it for heat, and names it when it stalls."""
+        group = state["group"]
         quiet_since, used, named, reading = time.monotonic(), None, False, 0
         try:
             while True:
@@ -395,19 +461,32 @@ class Session:
                     return process.wait(timeout=self.every)
                 except subprocess.TimeoutExpired:
                     pass
+                except KeyboardInterrupt:
+                    # Only where the guard cannot pass a signal on. There the system gave
+                    # the interrupt to the command as well, and the guard waits for it.
+                    self.interrupted = signal.SIGINT
+                    return process.wait()
                 now = time.monotonic()
+                if self.interrupted is not None:
+                    # The run is ending: it is not held back any more, and not measured.
+                    self.let_go(state, now)
+                    continue
                 asked = heat(self.degrees(), state["paused_since"] is not None, self.pause_at, self.resume_at)
                 if asked == "pause" and group is None:
                     self.once("a run cannot be paused on this system: it goes on, hot as the processor is")
                 elif asked == "pause":
-                    os.killpg(group, signal.SIGSTOP)
+                    try:
+                        os.killpg(group, signal.SIGSTOP)
+                    except OSError:
+                        continue  # The run has ended.
                     state["paused_since"] = now
                     self.say(f"the processor is at {self.pause_at:.0f} °C or above: the run is paused until it is under {self.resume_at:.0f} °C")
+                    if self.interrupted is not None:
+                        self.let_go(state, time.monotonic())  # An interrupt came in between.
                 elif asked == "go on" and state["paused_since"] is not None:
-                    os.killpg(group, signal.SIGCONT)
-                    self.paused += now - state["paused_since"]
                     self.say(f"the run goes on after {now - state['paused_since']:.0f} s of pause")
-                    state["paused_since"], quiet_since = None, now
+                    self.let_go(state, now)
+                    quiet_since = now
                 reading += 1
                 if state["paused_since"] is not None or group is None or reading % 6:
                     continue
@@ -423,14 +502,7 @@ class Session:
                         f"Its process group is {group}. The guard does not end it: that is yours to decide"
                     )
         finally:
-            if state["paused_since"] is not None:
-                self.paused += time.monotonic() - state["paused_since"]
-                try:
-                    os.killpg(group, signal.SIGCONT)
-                except OSError:
-                    pass
-            for number, handler in kept.items():
-                signal.signal(number, handler)
+            self.let_go(state, time.monotonic())
 
     def cost(self):
         """The sentence that says what the work of this session cost."""
@@ -462,6 +534,8 @@ def main(arguments):
         except OSError as error:
             say(f"`{command[0]}` cannot be started: {error}")
             return 127
+        except KeyboardInterrupt:
+            end_by(signal.SIGINT)
     try:
         session = Session(say)
     except Refused as refusal:
@@ -472,10 +546,14 @@ def main(arguments):
             code = session.run(command)
             say(session.cost())
     except KeyboardInterrupt:
-        say("interrupted while it waited: the command was not started")
-        return 130
+        say("interrupted" if session.started else "interrupted while it waited: the command was not started")
+        end_by(signal.SIGINT)
+    if session.interrupted is not None:
+        end_by(session.interrupted)
     return code
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="backslashreplace")  # No character ends the guard for want of an encoding.
     sys.exit(main(sys.argv[1:]))

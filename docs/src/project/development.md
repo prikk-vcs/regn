@@ -109,6 +109,8 @@ python3 -B tools/gate.py NAME
 
 The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the commit and whether the working tree was clean. The exit code is 0 or 1.
 
+**A run that you interrupt says neither.** Its last line is `gate: interrupted. Nothing is said about the gate.`, and the script ends as an interrupted program does: no further gate is run, and a shell loop around it stops.
+
 **A gate never skips.** Where a tool is missing, or is there in another version than `tools/versions` names, the gate fails and says which tool. The compiler is such a tool: a gate that builds fails unless the compiler is the one that `rust-toolchain.toml` names. The script needs Python 3.11 or newer, and nothing beyond Python's standard library.
 
 | Gate | It holds that | It runs |
@@ -225,7 +227,9 @@ python3 -B tools/heavy.py -- COMMAND…
 | names a run that stalls | A run that uses no processor time for five minutes is named. The guard does not end it: that is yours to decide. |
 | prints the cost | The duration, the time paused, and the highest temperature. |
 
-Its exit code is the command's. The command gets no input from the keyboard. An interrupt reaches the command, and the guard waits for it to end.
+Its exit code is the command's. The command gets no input from the keyboard.
+
+**An interrupt reaches the command through the guard.** The guard lets a paused run go first, waits for the command to end, prints the cost, and then ends as an interrupted program does. A request to end the guard is passed on in the same way.
 
 **The gate `prepush` uses the guard by itself**, as one session for `lint`, `test` and `proof`: one lock, one wait for the machine, one cost. Any other heavy run is yours to guard, for example:
 

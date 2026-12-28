@@ -5,7 +5,8 @@
 
 A gate holds one rule of the project. Its last line says PASSED or FAILED, and its exit code
 is 0 or 1. A gate that lacks a tool, or finds it in another version than tools/versions
-names, fails and says which tool: it never skips.
+names, fails and says which tool: it never skips. A run that is interrupted says neither,
+and ends as an interrupted program.
 
 With --root a gate reads that directory in place of the repository. The gate `proof` uses
 it to run a gate on a copy of the repository with one planted fault.
@@ -29,6 +30,7 @@ import posixpath
 import re
 import shlex
 import shutil
+import signal
 import stat
 import subprocess
 import time
@@ -157,6 +159,17 @@ class Failed(Exception):
     """A gate cannot pass, for the reason that the message gives."""
 
 
+class Interrupted(BaseException):
+    """A step was interrupted from outside. No gate says anything, and the script ends.
+
+    It is no `Exception`, so that no gate takes it for a failure of its own.
+    """
+
+    def __init__(self, number):
+        super().__init__(number)
+        self.number = number
+
+
 class Run:
     """One run of one gate on one root.
 
@@ -184,7 +197,10 @@ class Run:
         """
         self.say("$ " + shlex.join(argv))
         if heavy_step and self.session is not None:
-            return self.session.run(argv, cwd=self.root, env=env)
+            code = self.session.run(argv, cwd=self.root, env=env)
+            if self.session.interrupted is not None:
+                raise Interrupted(self.session.interrupted)
+            return code
         try:
             return subprocess.run(argv, cwd=self.root, env=env, check=False).returncode
         except FileNotFoundError:
@@ -1722,4 +1738,13 @@ def main(arguments):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="backslashreplace")  # No character ends a gate for want of an encoding.
+    try:
+        code = main(sys.argv[1:])
+    except (KeyboardInterrupt, Interrupted) as interrupt:
+        # No last line: an interrupted gate has neither passed nor failed. The script ends
+        # as an interrupted program does, so that what started it stops as well.
+        print("gate: interrupted. Nothing is said about the gate.", flush=True)
+        heavy.end_by(getattr(interrupt, "number", signal.SIGINT))
+    sys.exit(code)

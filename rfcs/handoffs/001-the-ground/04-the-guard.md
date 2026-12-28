@@ -36,11 +36,11 @@ Created: `tools/heavy.py`, `tools/tests/test_heavy.py`. Changed: `tools/gate.py`
 
 **Where the system gives less.** On Linux: `nice`, `ionice` where the program exists, the load average, the sensors under `/sys`, signals to the process group, processor time from `/proc`. Elsewhere the guard does what the system allows, and says once what it could not do. It never fails a run because a sensor is missing.
 
-**An interrupt** from the keyboard reaches the command, and the guard waits for it to end. A paused run is let go before it is told to end.
+**An interrupt** from the keyboard reaches the command, and the guard waits for it to end. A paused run is let go, so that it sees the signal. A request to end is passed on in the same way. The guard then ends as the signal would have ended it. A session that passed a signal on keeps its number and starts nothing more; the gate script reads it, says that it was interrupted, runs no further step, and ends in the same way.
 
 ## Tests
 
-`tools/tests/test_heavy.py`, each rule as a function: the cores for 1, 2, 3 and 32, with and without a value that is set; the wait at, below and above half; the pause at 85, the hold between 70 and 85, the going on below 70; a lower limit taken and a higher one refused; a stall after five minutes and none before. The tests that start a command start a small one, and give the session its own lock, a quiet machine and the temperatures that the test needs: the exit code and the cost; a pause and its end; a start that waits for heat, for the load, and for another guarded run; a stall that is named and not ended. *holds: PU-8.*
+`tools/tests/test_heavy.py`, each rule as a function: the cores for 1, 2, 3 and 32, with and without a value that is set; the wait at, below and above half; the pause at 85, the hold between 70 and 85, the going on below 70; a lower limit taken and a higher one refused; a stall after five minutes and none before. The tests that start a command start a small one, and give the session its own lock, a quiet machine and the temperatures that the test needs: the exit code and the cost; a pause and its end; a start that waits for heat, for the load, and for another guarded run; a stall that is named and not ended; an interrupt that reaches a running command and a paused one, after which the session starts nothing. A command of a test ends when the test lets it, so that no test depends on how fast the machine is. *holds: PU-8.*
 
 The gate `proof` runs them.
 

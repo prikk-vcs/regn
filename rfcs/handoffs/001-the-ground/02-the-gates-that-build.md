@@ -34,7 +34,7 @@ gate NAME: FAILED (commit 0123456789ab, tree with changes)
 gate NAME: FAILED (no commit)
 ```
 
-The commit is its first twelve characters. The exit code is 0 for `PASSED` and 1 for `FAILED`. An error of the script itself is a failure of the gate, with the last line as always: a gate never ends without its last line.
+The commit is its first twelve characters. The exit code is 0 for `PASSED` and 1 for `FAILED`. An error of the script itself is a failure of the gate, with the last line as always: a gate never ends without its last line, unless it is interrupted. An interrupted run prints `gate: interrupted. Nothing is said about the gate.` and ends as an interrupted program does (added with unit 04).
 
 **Tools.** `tools/versions` holds `name = version` lines for `mdbook`, `cargo-deny` and `cargo-audit`. A gate that needs one asks it for its version and fails where the tool is missing or says another version. A gate that builds fails where `rustc --version`, asked in the root, does not name the version of `rust-toolchain.toml`. The script fails at once on a Python older than 3.11.
 

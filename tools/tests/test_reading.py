@@ -591,6 +591,24 @@ class Prepush(unittest.TestCase):
         self.assertTrue(gate.guard_wanted({"CI": "", "REGN_HEAVY": ""}))
 
     # holds: PU-8
+    def test_a_step_that_was_interrupted_ends_the_run_and_fails_no_gate(self):
+        class Session:
+            interrupted = 15
+
+            def run(self, argv, cwd=None, env=None):
+                return 143
+
+        run = gate.Run("lint", gate.REPOSITORY, Session())
+        run.say = lambda text="": None
+        with self.assertRaises(gate.Interrupted) as raised:
+            run.command(["cargo", "clippy"], heavy_step=True)
+        self.assertEqual(raised.exception.number, 15)
+        self.assertFalse(issubclass(gate.Interrupted, Exception))
+
+        Session.interrupted = None
+        self.assertEqual(run.command(["cargo", "clippy"], heavy_step=True), 143)
+
+    # holds: PU-8
     def test_the_gates_that_run_others_run_what_the_design_names(self):
         self.assertEqual(gate.SEQUENCE, ["fmt", "lint", "test", "msrv", "doc", "deps", "layers", "repo", "book", "rfcs", "proof"])
         self.assertEqual(set(gate.GATES) - set(gate.SEQUENCE), {"prepush", "all"})
