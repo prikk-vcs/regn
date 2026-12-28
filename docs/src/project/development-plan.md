@@ -22,8 +22,8 @@ Between the phases stand **decision points**. At each, the architect brings evid
 
 | Assumption | If it does not hold |
 |---|---|
-| The owner authorizes the charter, this plan and the roadmap, or changes them. | Nothing is built before that. |
-| A development team is available when the first RFC is accepted. The owner organizes it. | The dates move by the delay. |
+| The owner authorizes the charter, this plan and the roadmap, or changes them. | Nothing is built before that, with one exception that the owner made on 2026-12-28: the ground ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). |
+| A development team is available at the start of the first cycle. The owner organizes it. | The dates move by the delay. The ground does not wait: the architect builds it. |
 | Prikk 0.73.0, which is to bring `prikk remote`, is published before regn first needs it. | Work that does not need `remote` goes on. A release that names 0.73.0 as its lowest Prikk waits for it, or the owner allows a lower version for that release. |
 | Prikk's design of `remote` may still change. It is not frozen. | Everything built on it is confirmed against the release. Nothing that needs `remote` is built before the release. |
 | The work goes in cycles of two weeks, and the design of a cycle is ready before the cycle starts. | A cycle whose design is late does not start. |
@@ -162,7 +162,7 @@ An explicit decision of the owner, against the goals G-1 to G-6 of the [charter]
 
 1. **An RFC** carries every change of substance. The architect writes it; the owner accepts it. It says what is true today, what is decided, what is not in it, and which checks must be able to fail.
 2. **A handoff** turns an accepted RFC into units of work. It lives beside the RFCs, under `rfcs/handoffs/`.
-3. **The development team** builds one unit at a time, with its tests, and writes a review request that says exactly what was run.
+3. **The development team** builds one unit at a time, with its tests, and writes a review request that says exactly what was run. *The ground is the exception: the architect builds it, in the same form, and a reviewer who did not build it reads it ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)).*
 4. **The architect reviews** against the RFC and the requirements, with one of six outcomes: approved; conditionally approved; corrections required; design revision required; requirements clarification required; the owner's decision required.
 5. **A release** is a theme delivered. The owner authorizes every tag.
 

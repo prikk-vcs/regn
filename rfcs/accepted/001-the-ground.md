@@ -1,15 +1,17 @@
 # RFC 001 — The ground
 
-**Status.** Proposed
-**Tracks.** Roadmap release 0.1.0. Requirements PU-8, SEC-4, SEC-8, SEC-9, OPS-4, UX-5. Decision records 0001, 0015.
-**Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
+**Status.** Accepted
+**Tracks.** Roadmap release 0.1.0. Requirements PU-8, SEC-4, SEC-8, SEC-9, OPS-4, UX-5. Decision records 0001, 0015, 0017.
+**Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `.gitignore`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `docs/src/SUMMARY.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
 
 | | |
 |---|---|
 | **Author** | The architect |
 | **Date** | 2026-12-28 |
-| **Depends on** | The owner's authorization of the foundation. A development team, or the owner's decision on who builds this ([OQ-13](../../docs/src/project/open-questions.md)). |
-| **Decision records** | None is added. This RFC turns [ADR 0015](../../docs/src/adr/0015-the-shared-rules.md) into checks. |
+| **Accepted** | 2026-12-28, by the owner's word to build it ([ADR 0017](../../docs/src/adr/0017-the-architect-builds-the-ground.md)). |
+| **Depends on** | Nothing. |
+| **Handoff** | [`handoffs/001-the-ground/`](../handoffs/001-the-ground/README.md) |
+| **Decision records** | This RFC turns [ADR 0015](../../docs/src/adr/0015-the-shared-rules.md) into checks. [ADR 0017](../../docs/src/adr/0017-the-architect-builds-the-ground.md) says who builds it. |
 
 ## 1. In brief
 
@@ -17,7 +19,7 @@ This RFC builds what every later change stands on, and nothing that a user would
 
 It delivers a `regn` command that prints its version and its help. **The program has no dependency.**
 
-Every gate is delivered together with a proof that it can fail. **A defect of regn itself never looks like an answer:** it ends with one fixed message and exit code 1.
+Every gate is delivered together with a proof that it can fail. **A defect of regn itself never looks like an answer:** it ends with one fixed message and exit code 1. So does an answer that could not be written.
 
 ## 2. Problem and motivation
 
@@ -25,7 +27,7 @@ regn has documents and no code. The first line of code decides habits that are c
 
 ## 3. What is true today
 
-*Measured* means: run by the architect on 2026-12-28, on Linux, on scratch workspaces, with cargo 1.101.0 and Clippy 0.1.101, and for the lowest Rust version with 1.85.1.
+*Measured* means: run by the architect on 2026-12-28, on Linux, on scratch workspaces, with cargo 1.101.0 and Clippy 0.1.101, and for the lowest Rust version with 1.85.1. The dependency checks were measured with `cargo-deny` 0.20.2 and `cargo-audit` 0.22.2.
 
 **Read**
 
@@ -34,7 +36,7 @@ regn has documents and no code. The first line of code decides habits that are c
 | The repository holds documents only. | measured |
 | Prikk's workspace uses Rust 2024, resolver 3 and `rust-version = "1.85"`. Its workspace lints forbid `unsafe` code and deny `unwrap`, `expect` and unchecked indexing. One crate, which wraps calls to the operating system, does not inherit them and repeats them without the first. The program that Prikk ships parses its arguments itself. | read: Prikk's manifests |
 | Planeter declares `rust-version = "1.89.0"`, builds with one pinned compiler in CI and for releases, pins every CI action by its commit, and runs `cargo deny` with an empty list of ignored advisories. | read: Planeter's manifests and workflows |
-| The owner set up the site of the project on 2026-12-28: its content comes from a workflow, and its environment allows publication from the branch `main` only. | read: the repository's settings, 2026-12-28 |
+| The owner set up the site of the project on 2026-12-28: its content comes from a workflow. Its environment allows publication from the branch `main` and, since the same day, from a tag that is a bare version: the architect added that rule with the owner's permission. | read: the repository's settings, 2026-12-28 |
 | The workflow `docs.yml` publishes the site since the foundation: the book at `docs/` below the site's address, and one page at the root that leads there. It runs on a push to `main` that changes `docs/`. | read: the workflow |
 
 **Measured: the lints**
@@ -42,7 +44,7 @@ regn has documents and no code. The first line of code decides habits that are c
 | Fact |
 |---|
 | A workspace with the lints of section 7.3 passes the lint run and its tests, and `cargo check --workspace --all-targets` passes on Rust 1.85.1 without a warning. |
-| Planted in shipped code, each of these makes the lint run fail: `unwrap`; an index; a slice of a string; an addition, a division and a remainder of integers; `panic!`; `unreachable!`; an `unsafe` block. `#![allow(unsafe_code)]` is refused, because the lint is at `forbid`. |
+| Planted in shipped code, each of these makes the lint run fail: `unwrap`; `expect`; an index; a slice of a string; an addition, a division and a remainder of integers; `panic!`; `unreachable!`; `todo!`; `unimplemented!`; `dbg!`; `println!`, `print!`, `eprintln!` and `eprint!`; an `unsafe` block. `#![allow(unsafe_code)]` is refused, because the lint is at `forbid`. |
 | **These pass the lint run:** `assert!`, and calls of the standard library that panic on a wrong index or length, such as `Vec::remove`, `split_at`, `swap` and `copy_from_slice`. |
 | **A crate whose manifest lacks `[lints] workspace = true` is held by none of the workspace's lints:** the lint run passed with an unchecked index in it. Cargo 1.101.0 prints a warning for such a manifest and goes on. |
 | With no exemption for tests in `clippy.toml`, the lints for `unwrap`, `expect`, indexing, string slices, arithmetic, `panic!`, `unreachable!` and the disallowed method each fire in a module of tests and in a file under a crate's `tests/` folder. **One `#![allow(…)]` line at the top of the file silences them there**, in both places. `dbg!` in such a file still fails the run. |
@@ -52,6 +54,16 @@ regn has documents and no code. The first line of code decides habits that are c
 | **A panic inside a library, caught at the top of the program, with a panic hook that prints nothing:** the program printed one sentence of its own and ended with exit code 1. **Under `panic = "abort"`** the same program ended with 134 and printed nothing. |
 | `cargo metadata --no-deps` lists every package of the workspace with its dependencies. |
 
+**Measured: output, documentation, the lowest version, dependencies**
+
+| Fact |
+|---|
+| **`println!` on a device that is full ended the program with Rust's own panic message and exit code 101.** `writeln!` on the same device returned an error, and the program ended with the exit code that it chose. Standard output that is closed is reported by Rust's library as written: the program cannot see that case. |
+| With warnings as errors, the build of the API documentation fails on a link in a documentation comment that leads nowhere. |
+| On Rust 1.85.1 a call of `Vec::pop_if`, which is stable since 1.86, fails the build. Clippy 0.1.101 names the same line, because the workspace declares its lowest version. |
+| `cargo deny check` and `cargo audit` pass on a lock file that holds the workspace's own crate and nothing else. A crate of the workspace with a licence outside the allow list makes `cargo deny check` fail. |
+| `cargo metadata --no-deps` neither needs a lock file nor writes one. |
+
 **Measured: the book** (mdBook 0.5.4)
 
 | Fact |
@@ -60,7 +72,7 @@ regn has documents and no code. The first line of code decides habits that are c
 | mdBook renders a page named `README.md` as `index.html`, and turns a link to `README.md` into a link to `README.html`, which does not exist. Such a link leads somewhere in the repository and nowhere in the built book. On this book it was so, and the page was renamed. |
 | mdBook writes a base address into its page for "not found" only. The environment variable `MDBOOK_OUTPUT__HTML__SITE_URL` sets it. |
 
-Not tried: anything on macOS or Windows; `cargo deny` and `cargo audit` against regn's own lock file, which does not exist yet; publication of the site from a tag.
+Not tried: anything on macOS or Windows; publication of the site from a tag.
 
 ## 4. Goals
 
@@ -86,11 +98,57 @@ Not tried: anything on macOS or Windows; `cargo deny` and `cargo audit` against 
 | Input | Output | Exit code |
 |---|---|---|
 | `regn --version` | `regn 0.1.0`, one line, on standard output | 0 |
-| `regn --help`, or no argument | A short text: what regn is, that this version has no commands yet, and where the documentation is. On standard output. | 0 |
-| anything else | On standard error: what was not understood, and `regn --help`. | 2 |
+| `regn --help`, or no argument | The help text below, on standard output. | 0 |
+| anything else | On standard error: what was not understood, and `Try: regn --help`. | 2 |
+| *(the output cannot be written)* | On standard error, where that can still be written: `regn: could not write its output.` | 1 |
 | *(a defect of regn itself: a panic)* | On standard error: one fixed message of regn's own (section 7.4). | 1 |
 
-The exit codes follow requirement UX-5 from the first day: 0 for "it holds", 1 for "it does not", 2 for a command that was not understood. In 0.1.0 only a defect of regn exits with 1.
+The exit codes follow requirement UX-5 from the first day: 0 for "it holds", 1 for "it does not", 2 for a command that was not understood. In 0.1.0 two things exit with 1: a defect of regn, and an output that cannot be written. **An answer that did not arrive is never a pass.**
+
+**The texts are fixed**, and tests hold them.
+
+*The help text.* Its second line is the description in the crate's manifest, and its last line holds the address of the documentation from the workspace's manifest, so each of the two has one home:
+
+```text
+regn 0.1.0
+A contribution network for people and projects, built beside the Prikk version-control system.
+
+This version has no commands yet.
+
+Usage:
+  regn --version    print the version
+  regn --help       print this text
+
+Documentation: https://prikk-vcs.github.io/regn/docs/
+```
+
+*What was not understood.* The first form is for a first argument that regn does not know. The second is for whatever follows `--version` or `--help`, and names the one that it follows:
+
+```text
+regn: unknown argument: "ARG"
+Try: regn --help
+```
+
+```text
+regn: unexpected argument after --version: "ARG"
+Try: regn --help
+```
+
+**An argument is shown as text, never as something that a terminal obeys.** `ARG` stands between double quotes, so that an empty argument can be seen. Inside them:
+
+- `"` and `\` are written with a `\` before them;
+- each character of the list below is written as an escape of the form `\u{1b}`;
+- bytes that are not text are shown as U+FFFD, the replacement character;
+- what is longer than 80 characters is cut there, and `…` follows the closing quote.
+
+| Characters | What they are |
+|---|---|
+| U+0000 to U+001F, U+007F to U+009F | Control characters. |
+| U+061C, U+200E, U+200F, U+202A to U+202E, U+2066 to U+2069 | Characters that change the direction in which text is shown. |
+| U+2028, U+2029 | Separators of lines and of paragraphs. |
+| U+FEFF, U+FFF9 to U+FFFB, U+E0000 to U+E007F | The byte order mark, annotation marks, and tag characters. |
+
+It is the list that RFC 002 proposes for the characters that no string of a statement may hold. If that list changes before RFC 002 is accepted, this one follows it, and from then on one function holds both.
 
 ### 6.2 The gates
 
@@ -107,15 +165,18 @@ python3 -B tools/gate.py NAME
 | `test` | the tests pass: `cargo test --workspace --locked` | a failing test |
 | `msrv` | the workspace builds with the lowest Rust version that it declares | a use of something newer than that version |
 | `doc` | the API documentation builds without a warning | a broken link in a documentation comment |
-| `deps` | no dependency breaks the policy: `cargo deny check`, then `cargo audit` | a dependency with a licence that is not allowed, in a fixture |
+| `deps` | no dependency breaks the policy: `cargo deny check`, then `cargo audit`, and no dependency by a path that leads out of the workspace | a dependency with a licence that is not allowed, in a fixture |
 | `layers` | no crate depends on a crate that the table of layers forbids | a fixture workspace with a forbidden dependency |
 | `repo` | the rules of the repository hold (section 7.7) | one planted fault for each rule |
-| `book` | the book builds and mdBook prints no warning; **in the built pages**, every relative link leads to a file of the book and every fragment to an id that the page holds; no page of the book leads out of the book by a relative path; and every relative link in every other tracked Markdown file leads to a file that exists | a link to a page that does not exist; a link to a page named `README.md`; an HTML tag that is never closed; a link from the book to a file beside it |
+| `book` | the book builds and mdBook prints no warning; **in the built pages**, every relative link leads to a file of the book and every fragment to an id that the page holds; no page of the book leads out of the book by a relative path; the page at the root of the site leads into the book; and every relative link in every other tracked Markdown file leads to a file that exists | a link to a page that does not exist; a link to a page named `README.md`; an HTML tag that is never closed; a link from the book to a file beside it; a root page that leads nowhere |
 | `rfcs` | the RFC folder follows its policy (section 7.8) | an RFC whose status does not match its folder |
+| `proof` | every gate above fails on each of its planted faults and names it, and the tests of the scripts pass (section 12) | a case in which nothing is planted |
 | `prepush` | what a developer runs before a push (section 7.9) | none of its own: it runs other gates |
-| `all` | every gate from `fmt` to `rfcs`, in this order, without `msrv`, which needs a second compiler and runs as a job of its own | none of its own: it runs other gates |
+| `all` | every gate from `fmt` to `proof`, in this order, without `msrv`, which needs a second compiler and runs as a job of its own. It runs them all, also after one has failed, and says which failed. | none of its own: it runs other gates |
 
-The last line of every run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the commit and whether the working tree was clean. The exit code is 0 or 1. A gate that needs a tool that is missing, or present in another version than `tools/versions` names, **fails** and says which tool. It never skips.
+The last line of every run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the commit and whether the working tree was clean. The exit code is 0 or 1. A gate that needs a tool that is missing, or present in another version than `tools/versions` names, **fails** and says which tool. It never skips. The compiler is such a tool: a gate that builds fails when the compiler is not the one that `rust-toolchain.toml` names.
+
+With `--root DIRECTORY` a gate reads that directory in place of the repository. The gate `proof` uses it to run a gate on a copy with a planted fault.
 
 ### 6.3 The guard for heavy runs
 
@@ -142,14 +203,15 @@ tools/
   heavy.py            the guard for heavy runs
   versions            the versions of the tools that are not part of Rust
   fixtures/           the planted faults that prove the gates
+  tests/              the tests of the scripts
 .github/workflows/
   ci.yml              the gates, on every push and pull request
   docs.yml            publishes the site; it exists since the foundation
 ```
 
-**A crate arrives with the RFC that needs it.** This RFC creates `regn` alone. The table of layers in section 7.6 already names the crates that the [architecture](../../docs/src/design/architecture.md) plans for phase 1, so that the first of them cannot arrive in the wrong place. The crates of a host, which the architecture marks *later*, enter the table with the RFC that brings them.
+**A crate arrives with the RFC that needs it.** This RFC creates `regn` alone. The table of layers in section 7.6 already names the crates that the [architecture](../../docs/src/design/architecture.md) plans for phase 1, so that the first of them cannot arrive in the wrong place. The crates of a host, which the architecture marks *later*, enter the table with the RFC that brings them. The workspace names each of its crates: it holds no pattern that takes in a folder by its place.
 
-**Shared package data:** version `0.1.0`; edition 2024; resolver 3; licence Apache-2.0; author nabbisen; the repository's address; and **`publish = false`**, until the owner decides OQ-10.
+**Shared package data:** version `0.1.0`; edition 2024; resolver 3; licence Apache-2.0; author nabbisen; the repository's address; the address of the documentation; and **`publish = false`**, until the owner decides OQ-10.
 
 ### 7.2 The compiler
 
@@ -179,6 +241,8 @@ todo = "deny"
 unimplemented = "deny"
 dbg_macro = "deny"
 disallowed_methods = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
 ```
 
 and in `clippy.toml`, the one entry that section 7.6 explains:
@@ -193,7 +257,7 @@ The gate `lint` passes `-D warnings`, so a warning is an error there.
 
 **Every crate inherits them:** its manifest says `[lints] workspace = true`. A crate without that line is held by none of them (section 3), so the gate `repo` fails on a manifest that lacks it.
 
-**What the lints hold, and what they do not.** They take away the common ways in which code stops on its input: `unwrap`, `expect`, an index, a slice of a string, arithmetic that overflows or divides by zero, `panic!`, `unreachable!`, `todo!`, `unimplemented!`. They do not take away every way: `assert!` is not among them, and many calls of the standard library panic on a wrong index or length (section 3). So the rule that **shipped code never panics on input** (requirement SEC-4) is held by three things together:
+**What the lints hold, and what they do not.** They take away the common ways in which code stops on its input: `unwrap`, `expect`, an index, a slice of a string, arithmetic that overflows or divides by zero, `panic!`, `unreachable!`, `todo!`, `unimplemented!`. They take away one way in which it stops on its output: `println!` and its three siblings panic when the output cannot be written (section 3), so shipped code writes with `write!` and answers the error. They do not take away every way: `assert!` is not among them, and many calls of the standard library panic on a wrong index or length (section 3). So the rule that **shipped code never panics on input** (requirement SEC-4) is held by three things together:
 
 1. these lints;
 2. from RFC 002 on, tests that run every reader over mutated and truncated input and fail on a panic;
@@ -205,9 +269,9 @@ The gate `lint` passes `-D warnings`, so a warning is an error there.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::string_slice, clippy::arithmetic_side_effects, clippy::panic, clippy::unreachable, clippy::disallowed_methods)]
 ```
 
-`clippy.toml` holds no exemption for tests. One rule then covers a module's tests and a crate's `tests/` folder alike (section 3). `dbg!`, `todo!` and `unimplemented!` are left out of the line on purpose: they are leftovers in a test as anywhere else.
+`clippy.toml` holds no exemption for tests. One rule then covers a module's tests and a crate's `tests/` folder alike (section 3). `dbg!`, `todo!`, `unimplemented!` and the printing macros are left out of the line on purpose: they are leftovers in a test as anywhere else. The gate `repo` fails on a key in `clippy.toml` other than the one above.
 
-The gate `repo` holds both halves of that rule. **No other `allow` of a lint of this section is permitted anywhere, with one exception:** the function that starts `prikk` (section 7.6).
+The gate `repo` holds both halves of that rule. **No other `allow` and no `expect` of a lint stands in a source file, with one exception:** the function that starts `prikk` (section 7.6). Where a lint stands in the way, that is a question for an RFC. The answer is never to switch the lint off in passing.
 
 **`missing_docs`** asks for a doc line at the top of every crate, a file under `tests/` included, and for documentation of what a crate makes public (section 3). The gate `lint` is proven for it by a crate without its doc line.
 
@@ -216,12 +280,20 @@ The gate `repo` holds both halves of that rule. **No other `allow` of a lint of 
 A panic in shipped code is a defect of regn. It must not look like a result, and it must not print what Rust prints.
 
 - **The entry of the program catches it.** Everything the program does runs inside one `std::panic::catch_unwind`.
-- **A panic hook replaces Rust's own message.** That message can hold a piece of the input and a path of the machine that built the program.
-- **regn prints one fixed message on standard error,** and in it the name of the source file and the line where it stopped, without any folder: "regn: an internal fault (FILE:LINE). This is a defect of regn, not of your input. Please report it: ADDRESS."
-- **The exit code is 1.** A check that could not finish is never a pass, and a program that reads regn's exit code sees one of the same three numbers as always.
+- **A panic hook replaces Rust's own message.** That message can hold a piece of the input and a path of the machine that built the program. For a panic inside the catch, the hook prints nothing and keeps the place. For any other panic it does what Rust did before: a failing test still says why.
+- **regn prints one fixed message on standard error,** and in it the name of the source file and the line where it stopped, without any folder:
+
+  ```text
+  regn: an internal fault (FILE:LINE). This is a defect of regn, not of your input. Please report it: ADDRESS
+  ```
+
+  `ADDRESS` is the page for issues of the repository, taken from the workspace's manifest. No full stop follows it, so that it can be copied as it stands. Where the place is not known, the brackets hold `place unknown`.
+- **The exit code is 1.** A check that could not finish is never a pass, and a program that reads regn's exit code sees one of the same three numbers as always. Where standard error cannot be written either, the exit code alone speaks.
 - **No profile sets `panic = "abort"`.** Under it the program ends with a signal and says nothing (section 3). The gate `repo` fails on such a line.
 
 The catch is one function that takes what to run and where to write. A test gives it something that panics.
+
+**What the catch cannot see.** A stack that overflows and memory that runs out end the program by a signal, with no sentence. Neither is a pass: the exit code is not 0. A panic in a second thread would not reach the catch either. 0.1.0 starts no thread, and the first RFC that starts one says how its panics reach the catch.
 
 ### 7.5 Where tests live
 
@@ -256,21 +328,21 @@ The gate `repo` reads the files that Git tracks and fails on:
 
 | Rule | What is looked for |
 |---|---|
-| Nothing private is committed. | A home directory path; the name of a folder that the project keeps out of Git; an e-mail address other than one in a licence text; an IPv4 or IPv6 address other than a documentation range; a hardware address; a line that looks like a private key or a token. |
+| Nothing private is committed. | A home directory path; the name of a folder that the project keeps out of Git; an e-mail address other than one in a licence text; an IPv4 or IPv6 address other than one of a documentation range or a loopback address; a hardware address; a line that looks like a private key or a token. |
 | No `mod.rs`. | A file of that name. |
 | Tests in test files. | `#[test]` in a file that is neither `tests.rs`, nor under a folder `tests/`. |
 | Every crate inherits the workspace's lints. | A crate's manifest without `[lints] workspace = true`. |
-| The `allow` line of section 7.3 is where it belongs, and nowhere else. | Its absence from a test file, and its presence in any other file. Any other `allow` of a lint of section 7.3, but for the one of section 7.6. |
+| The `allow` line of section 7.3 is where it belongs, and nowhere else. | Its absence from a test file, and its presence in any other file. Any other `allow` or `expect` of a lint in a source file, but for the one of section 7.6. A key in `clippy.toml` other than the one of section 7.3. |
 | A panic can be caught. | `panic = "abort"` in a manifest. |
 | One function starts a process. | `allow(clippy::disallowed_methods)` outside a test file: a second one, or one outside `regn-prikk`. |
 | CI actions are pinned. | A `uses:` in a workflow that is not followed by a full commit id. |
-| A workflow may do what section 7.9 lists, and nothing more. | A workflow without `permissions:` at its top. A permission that the list of section 7.9 does not hold for that file and that job. A use of `secrets.` anywhere. |
-| No release tag starts with a letter. | Tags of the repository. |
+| A workflow may do what section 7.9 lists, and nothing more. | A workflow file that the list does not name. A workflow without `permissions:` at its top. A permission that the list of section 7.9 does not hold for that file and that job. A use of `secrets.` anywhere. A workflow whose permissions the gate cannot read with certainty: they are written plainly, or the gate fails. |
+| A tag is a bare version. | A tag of the repository that is not three numbers with dots between them. |
 | Every dependency is declared once. | A dependency in a crate's manifest that does not say `workspace = true`. |
 
 The patterns for private things are deliberately broad. A false alarm is answered by a line in an allow list inside the script, with its reason, and a review sees that line.
 
-**The gate's own material is the one exemption.** The planted faults under `tools/fixtures/` must look like what the gate forbids. The gate skips that folder when it reads the repository, and reads it only to prove itself. Everything planted there is made up: a user name that nobody has, an address from a range kept for documentation, a key that was never a key. The script holds its patterns as patterns, and never an example of the real thing.
+**The gate's own material is the one exemption.** The planted faults under `tools/fixtures/` must look like what the gate forbids. The gate skips that folder when it reads the repository, and reads it only to prove itself. Everything planted there is made up: a user name that nobody has, an address from a range kept for private networks, a key that was never a key. What has the shape of a token is never written into a file at all: a test puts it together when it runs. The script holds its patterns as patterns, and never an example of the real thing.
 
 ### 7.8 The RFC folder
 
@@ -282,8 +354,8 @@ The house rule: CI is the full matrix, and a developer's machine runs only what 
 
 | Where | What |
 |---|---|
-| **Before a push:** `gate.py prepush` | `fmt`; `lint` and `test` for the crates that the change touches, found from the difference to the remote `main`, and for the whole workspace when a manifest, the lock file, `tools/` or `.github/` changed; `repo`; `rfcs`; and `book` when a Markdown file changed. It runs the two cargo steps through the guard. |
-| **CI, on every push and pull request** | `all`, on Linux. `test` on macOS and on Windows as well, because the tool is to run there (requirement OPS-4). `msrv` as a job of its own. |
+| **Before a push:** `gate.py prepush` | `fmt`; `lint` and `test` for the crates that the change touches, found from the difference to the remote `main`, and for the whole workspace when a manifest, the lock file, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `tools/` or `.github/` changed; `repo`; `rfcs`; `book` when a Markdown file or anything under `docs/` changed; and `proof` whenever the whole workspace is checked. It runs the steps that build through the guard. **It fails on a working tree with changes that are not committed:** what would be pushed is then not what was checked. |
+| **CI, on every push and pull request** | `all`, on Linux. `test` on macOS and on Windows as well, because the tool is to run there (requirement OPS-4). `msrv` as a job of its own. The job that runs `all` fetches the tags, so that the rule for tags has something to read. |
 | **The site** | `docs.yml` builds the book and publishes it. Below. |
 | **A release** | Section 17. |
 
@@ -316,6 +388,8 @@ The rules are the house rules for a developer's machine. They do not apply in CI
 6. **The cost is printed:** the duration, the time spent paused, and the highest temperature.
 
 On macOS and Windows the guard does what the system allows and says what it could not do.
+
+**A guarded run inside a guarded run is not guarded twice.** The guard marks the environment of what it starts. A guard that finds the mark runs its command as it is, and the gate `prepush` does not call the guard when it finds the mark. Without this, the lock of rule 3 would wait for itself.
 
 ### 7.11 Dependencies
 
@@ -356,9 +430,10 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 
 - The command: its three behaviours of section 6.1, as tests of the built program. *holds: UX-5.*
 - The catch: a test gives the function of section 7.4 something that panics, and expects exit code 1, the fixed message, and nothing of Rust's own message. *holds: UX-5, SEC-4.*
-- Every gate: one run that passes on the repository, and one that fails on its planted fault. The gate `lint` has one planted fault for each lint of section 7.3, and the gate `repo` one for each rule of section 7.7. The faults live under `tools/fixtures/`, each in a folder named after the gate, and a test of the script runs each gate against its fixture and expects `FAILED` and exit code 1. *holds: SEC-9, PU-8.*
+- Every gate: one run that passes on the repository, and one that fails on its planted fault. The gate `lint` has one planted fault for each lint of section 7.3, and the gate `repo` one for each rule of section 7.7. The faults live under `tools/fixtures/`, each in a folder named after the gate. **The gate `proof` runs each gate on a copy of the repository as it is, with one fault planted, and expects three things: `FAILED`, exit code 1, and the words that name that fault.** A gate that fails for another reason proves nothing, and a rule that is taken out of the workspace is found by its proof, because the copy holds the workspace as it is. *holds: SEC-9, PU-8.*
 - The guard: its decisions (how many cores, when to wait, when to pause, what to refuse) are functions that take the numbers as arguments, and are tested without running anything heavy.
-- The scripts use Python's standard library only.
+- The tests of the scripts live under `tools/tests/`, and the gate `proof` runs them.
+- The scripts use Python's standard library only, from Python 3.11 on.
 
 ## 13. Alternatives considered
 
@@ -386,17 +461,17 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 |---|---|---|
 | Whether the guard's pause by stopping the process group disturbs cargo on macOS or Windows. Not tried. | The architect, from the builder's measurement. | The unit that builds the guard |
 | Whether the patterns of the gate `repo` are too broad to live with. | The architect, after the first weeks of use. | 0.2.0 |
-| Who builds this RFC (OQ-13). | The owner | T0 |
-| Publication from a tag needs a rule for release tags in the site's environment, which allows `main` only today. Without it the first publication from a tag is refused. | The owner, in the repository's settings | Before 0.1.0 is tagged |
-| Whether the site should go on showing `main` instead (section 13). | The owner, with this RFC | Acceptance |
+| Whether the gates other than `test` run on macOS and on Windows. Not tried: CI runs `all` on Linux only. | The architect, when somebody needs it. | When a developer on such a system asks |
+| At the tag of 0.1.0 the environment of the site should stop allowing `main`, so that the setting itself refuses a publication from a branch (section 17). | The owner, in the repository's settings | With the tag of 0.1.0 |
+| Whether the site should go on showing `main` instead (section 13). The owner allowed the rule for tags on 2026-12-28; the switch itself is made in the commit that is tagged. | The owner | With the tag of 0.1.0 |
 
 ## 15. Acceptance criteria
 
 1. `python3 -B tools/gate.py all` passes on Linux on a clean checkout, and its last line says so.
-2. For every gate of section 6.2 that checks something of its own, which is every gate but `prepush` and `all`, there is a fixture on which it fails, and a test that expects the failure. The same holds for every lint of section 7.3 and every rule of section 7.7.
+2. For every gate of section 6.2 that checks something of its own, which is every gate but `prepush` and `all`, there is a planted fault on which it fails, and the gate `proof` expects the failure and the words that name the fault. The same holds for every lint of section 7.3 and every rule of section 7.7.
 3. CI runs on a push and shows: `all` on Linux; `test` on macOS and on Windows; `msrv`.
 4. `Cargo.lock` holds the workspace's own crate and nothing else.
-5. `regn --version`, `regn --help` and an unknown argument behave as section 6.1 says, on the three systems.
+5. `regn --version`, `regn --help`, an unknown argument and an output that cannot be written behave as section 6.1 says. The first three are tested on the three systems, the last on Linux.
 6. The pages `development.md` and `dependencies.md` describe what was built, and `CONTRIBUTING.md` names the gates.
 7. The guard's rules of section 7.10 are tested as functions, and one guarded run on Linux printed its cost.
 8. The site shows the book of the tag 0.1.0, published by `docs.yml` from that tag, and a push to `main` no longer publishes.
@@ -410,7 +485,7 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 
 ## 17. Release
 
-**0.1.0, "the ground".** Until an RFC designs more, a release is: the version in the workspace; the changelog's section; the security review; the threat model checked; the gate `all` green in CI on the commit; and the tag that the owner authorizes. No binary and no crate is published. The site is published from the tag.
+**0.1.0, "the ground".** Until an RFC designs more, a release is: the version in the workspace; the changelog's section; the security review; the threat model checked; the gate `all` green in CI on the commit; and the tag that the owner authorizes. No binary and no crate is published. The site is published from the tag. With the tag, the rule for `main` is taken out of the site's environment, if the owner agrees (section 14).
 
 The changelog says that regn can be built and does nothing yet.
 
@@ -421,3 +496,4 @@ The changelog says that regn can be built and does nothing yet.
 | 2026-12-28 | Proposed. |
 | 2026-12-28 | Revised before the first publication, after a review and two more measurements. Four lints are added (string slices, arithmetic, `unreachable!`, a disallowed method), and the text no longer says that lints make a panic impossible. A defect of regn ends with one fixed message and exit code 1 (section 7.4). One line in every test file replaces Clippy's exemptions for tests. The rule that one function starts a process is held by a lint, not by a search of the text. The gate `repo` also fails on a crate that does not inherit the lints, and on `panic = "abort"`. The first version said that `missing_docs` is silent in a program; it is not, and the gate `lint` is now proven for it here. The site and its workflow were added the same day. |
 | 2026-12-28 | After a third review, before the first publication: the gate `all` is said to run without `msrv`; `prepush` and `all` are named as gates with no proof of their own; the table of layers is said to hold the crates of phase 1; and the text no longer says that no file names the site's address. |
+| 2026-12-28 | **Accepted**, by the owner's word to build it (ADR 0017), and revised with the acceptance from measurements of the same day. Two lints are added, for the printing macros, because `println!` panics when the output cannot be written; an output that cannot be written ends with exit code 1. The texts of the command are fixed, and an argument is shown with its hidden characters escaped. The catch says what it cannot see. A gate `proof` is added: the RFC asked for a test of every planted fault and named no gate that runs it; a proof now runs on a copy of the repository as it is and must name the fault. The gate `repo` refuses every `allow` and `expect` of a lint but the two that this RFC names, and holds a tag to three numbers. `prepush` fails on changes that are not committed. A guard inside a guard does not wait for itself. The planted address comes from a private range: the first text planted one that the gate allows. The site's environment allows release tags since this day. |

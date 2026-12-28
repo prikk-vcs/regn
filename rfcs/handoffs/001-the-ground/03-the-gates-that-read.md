@@ -1,0 +1,99 @@
+# Unit 001/03 — The gates that read, and the two that run others
+
+| | |
+|---|---|
+| **RFC** | [RFC 001](../../accepted/001-the-ground.md), sections 6.2, 7.7, 7.8 and 7.9. |
+| **Requirements** | PU-8, SEC-8, SEC-9. |
+| **Depends on** | 001/02. |
+
+## Purpose
+
+The gates `repo`, `book` and `rfcs`, which read the repository, and `prepush` and `all`, which run other gates.
+
+## Change scope
+
+Changed: `tools/gate.py`, `tools/tests/`. Created: the folders `repo`, `book` and `rfcs` under `tools/fixtures/`.
+
+## Not in scope
+
+The guard itself: unit 04. `prepush` calls it only once it exists.
+
+## What to build
+
+**`repo`** reads the files that Git tracks in the root that it is given, and the tags. It skips `tools/fixtures/`. Each rule of section 7.7 is one function that returns its findings.
+
+| Rule | How it is read |
+|---|---|
+| Nothing private | Patterns over every tracked file that is text. A home directory path under the usual three roots. The name of the folder that the project keeps out of Git, anywhere but in `.gitignore`. An e-mail address, anywhere but in `LICENSE` and `NOTICE`. An IPv4 or IPv6 address that the standard library reads as one, unless it is of a documentation range or a loopback address. A hardware address. The first line of a private key. The shapes of the tokens of the large hosts. A false alarm is answered by an entry in a list inside the script, with the file, the text and the reason. |
+| No `mod.rs` | A tracked file of that name. |
+| Tests in test files | `#[test]` in a `.rs` file that is neither named `tests.rs` nor under a folder named `tests`. |
+| Every crate inherits the lints | Each tracked `Cargo.toml` with a `[package]` table says `[lints] workspace = true`. |
+| The one line | The exact line of section 7.3 stands before the first item of every test file, and in no other file. No other attribute `allow` or `expect` stands in a `.rs` file, written over one line or several, also inside `cfg_attr`; but for the one of section 7.6. `clippy.toml` holds the one key of section 7.3. |
+| A panic can be caught | No profile in a tracked manifest sets `panic` to `abort`. |
+| One function starts a process | `allow(clippy::disallowed_methods)` outside a test file: any outside `crates/regn-prikk/`, and a second one inside. |
+| Actions are pinned | Every `uses:` of a workflow names a commit by its forty characters. |
+| What a workflow may do | The list of section 7.9 is data in the script. A workflow file that the list does not name fails. So does one without `permissions:` at its top; one whose top-level permissions are more than every one of its jobs may have; a job with a permission that the list does not give it; and `secrets.` anywhere in the file. The gate reads the plain block form only, and fails on anything else under `permissions:`. |
+| A tag is a bare version | Every tag is three numbers with dots between them. |
+| Declared once | Every dependency in a crate's manifest, of any sort and for any target, says `workspace = true`. |
+
+**`book`.**
+
+1. mdBook has the version that `tools/versions` names.
+2. It builds the book into `target/book/` and puts the site together as the workflow does: the page of `docs/landing/` at the root, the book under `docs/`. Any line of mdBook's output that holds `WARN` or `ERROR` fails the gate.
+3. In every built page: a relative reference leads to a file of the site; a fragment leads to an id of the page that it names; a reference of a page of the book does not lead out of the book. mdBook's own pages for "not found" and for printing are read for files, not for fragments.
+4. The page at the root leads into the book.
+5. In every other tracked Markdown file: a relative link leads to a file that exists.
+
+**`rfcs`.** Section 7.8, one finding for each breach: the name of a file; the status against the folder; a number that appears twice; an RFC that the index does not list at its path; a path in the index that does not exist; a folder of a handoff that belongs to no RFC.
+
+**`prepush`.** Section 7.9. It fails first on changes that are not committed. It finds the changed files from the difference between `origin/main` and the commit that is checked out; where that cannot be found, it checks everything. It prints what it decided to run, and why. It runs `lint`, `test` and `proof` through the guard when the guard exists, when the mark of section 7.10 is not set, and when the environment does not say `CI`.
+
+**`all`.** Each gate from `fmt` to `proof`, without `msrv`. It goes on after a failure, and before its last line it prints one line for each gate.
+
+**The cases.**
+
+| Gate | Cases |
+|---|---|
+| `repo` | One for each rule. For "nothing private", one for each pattern that a file can hold: a home path, the private folder's name, an e-mail address, an IPv4 address, an IPv6 address, a hardware address, the first line of a key. For "the one line": a test file without it, another file with it, another `allow`, an `expect`, a second key in `clippy.toml`. For "what a workflow may do": a file that the list does not name, a permission that the list does not give, a secret. |
+| `book` | The five of section 6.2, and a link in a Markdown file outside the book that leads nowhere. |
+| `rfcs` | A status that does not match its folder; a number twice; an RFC that the index does not list; a handoff without its RFC. |
+
+## Boundaries
+
+A gate of this unit starts no program but Git and mdBook.
+
+## Tests
+
+- The cases above, through `proof`.
+- `tools/tests/`: the shapes of tokens, with examples that the test puts together when it runs; the addresses that are allowed and those that are not; the reader of permissions, on a block that it reads and on forms that it must refuse; what `prepush` decides to run, as a function of the changed files. *holds: SEC-8, SEC-9.*
+
+## Documentation
+
+`docs/src/project/development.md`: what each rule of `repo` looks for, and how a false alarm is answered; what `book` checks, in place of the three things that the page says are "yours to watch".
+
+## Security and privacy
+
+- T-15: `repo` is the net against committing something private. It is a net, not a proof.
+- T-21: the pins, the permissions and the absence of secrets are part of control C-21.
+- The script holds no example of what it forbids. A pattern is written so that it does not match its own text.
+
+## Not allowed
+
+- A pattern that is narrowed until the repository passes, where an entry in the list with its reason is the honest answer.
+- A check of a workflow that passes what it cannot read.
+
+## Known risks
+
+- The patterns will give false alarms. The RFC asks the architect to judge them after the first weeks.
+- Without a reader for YAML in the standard library, the check of permissions reads a plain form only. That is why it fails on every other form.
+
+## Acceptance criteria
+
+1. `repo`, `book` and `rfcs` pass on the repository.
+2. `proof` passes with every case of this unit.
+3. `prepush` fails on a tree with a change that is not committed, and passes on a clean one.
+4. `all` passes, and its output names each gate.
+
+## Evidence to bring back
+
+The last lines; the output of `proof`; the list inside the script of what was allowed, with reasons; the two runs of criterion 3.

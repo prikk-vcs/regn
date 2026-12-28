@@ -36,6 +36,7 @@ Every record carries one of these, and this is how the book keeps decided things
 | [0014](0014-an-actor-is-not-an-account-and-not-a-key.md) | An actor is not an account and not a key | Proposed; the identifier is open | |
 | [0015](0015-the-shared-rules.md) | The shared rules | Established | the owner's shared project rules |
 | [0016](0016-a-record-names-its-own-keys.md) | A record is identified by its root, and names its own keys | Proposed, needs validation | |
+| [0017](0017-the-architect-builds-the-ground.md) | The architect builds the ground | Established; what it covers and how the build is reviewed are proposed | the owner, 2026-12-28, for who builds |
 
 ## The principles, and where each is argued
 

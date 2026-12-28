@@ -40,6 +40,7 @@
   - [0014: An actor is not an account and not a key](adr/0014-an-actor-is-not-an-account-and-not-a-key.md)
   - [0015: The shared rules](adr/0015-the-shared-rules.md)
   - [0016: A record names its own keys](adr/0016-a-record-names-its-own-keys.md)
+  - [0017: The architect builds the ground](adr/0017-the-architect-builds-the-ground.md)
 
 # For maintainers and contributors
 

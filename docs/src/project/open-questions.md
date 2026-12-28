@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | What is not decided, and whose decision it is. |
-| **Status** | A working list, started by the architect on 2026-12-28 and revised on the same day after two reviews. Nothing on it is decided. A question leaves the list when it is decided; the decision is then written into a [decision record](../adr/index.md) or an RFC, and this page points to it. |
+| **Status** | A working list, started by the architect on 2026-12-28 and revised on the same day after two reviews. Nothing under *The questions* is decided. A question leaves that list when it is decided; the decision is then written into a [decision record](../adr/index.md) or an RFC, and the section *Decided* points to it. |
 | **Not** | The architect's own design questions. Those are in the [architecture](../design/architecture.md), section 14, and are settled in RFCs. |
 
 ## How to read this page
@@ -140,16 +140,6 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Needed by.** Before the RFC on pages is accepted.
 
-### OQ-13. Who builds the ground?
-
-**Why it matters.** RFC 001 sets up the workspace, the gates and CI. A development team is not yet organized for regn.
-
-**Options.** (a) The development team, as soon as it exists. (b) The architect builds the ground, by the owner's decision, and the team starts on the first real feature.
-
-**Leaning.** (a). The architect designs and reviews, and should not review their own code. (b) is quicker if the team comes later.
-
-**Needed by.** T0, when RFC 001 is accepted.
-
 ### OQ-14. Who keeps the core list of kinds of work?
 
 **Why it matters.** The list decides which work has a word of its own on every page. A list that one project changes alone can drift from what others mean by the same word.
@@ -190,10 +180,18 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Needed by.** Before RFC 003 is accepted.
 
+## Decided
+
+A question that is decided leaves the list above, and keeps its number.
+
+| Question | Decided | Where |
+|---|---|---|
+| OQ-13 | **Who builds the ground?** The architect. The owner, 2026-12-28. | [ADR 0017](../adr/0017-the-architect-builds-the-ground.md) |
+
 ## Things noticed while preparing the foundation
 
 They are not questions of design, and they are the owner's to act on or to leave.
 
 - The preliminary studies describe Prikk 0.68.0 and Planeter 0.13.0. Both have moved. Prikk 0.68.0 is among the versions that a published advisory affects. Nothing in this book rests on the studies' version-specific statements without a fresh check.
 - Review and discussion, the largest kinds of work that leave no patch, are recorded by the forge and not by Prikk. Showing them well will need two things from Planeter that do not exist today ([Upstream](upstream.md), section 3).
-- `SECURITY.md` asks for reports through GitHub's private vulnerability reporting. On 2026-12-28 that setting was off for this repository. Until the owner turns it on, the second way of that page applies: an issue that says only that there is a report.
+- `SECURITY.md` asks for reports through GitHub's private vulnerability reporting. That setting was off when the foundation was published. The architect turned it on, with the owner's permission, on 2026-12-28.

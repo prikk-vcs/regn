@@ -1,0 +1,66 @@
+# Unit 001/04 — The guard for heavy runs
+
+| | |
+|---|---|
+| **RFC** | [RFC 001](../../accepted/001-the-ground.md), sections 6.3 and 7.10. |
+| **Requirements** | PU-8. |
+| **Depends on** | 001/03. |
+
+## Purpose
+
+`tools/heavy.py`, which runs a command so that it does not take the whole machine: at the lowest priority, on half of the cores, one at a time, and paused while the processor is hot.
+
+## Change scope
+
+Created: `tools/heavy.py`, `tools/tests/test_heavy.py`. Changed: `tools/gate.py`, where `prepush` calls the guard.
+
+## What to build
+
+**The call.** `python3 -B tools/heavy.py -- COMMAND…`. Its exit code is the command's. Without a command it prints how it is called and ends with 2.
+
+**The rules** are those of section 7.10. Each decision is a function of numbers, so that a test needs nothing heavy:
+
+| Decision | Function of |
+|---|---|
+| How many jobs and test threads | the number of cores, and a value that is already set: half of the cores, at least one, and never more than what is set |
+| Whether to wait before the start | the load average and the number of cores |
+| Whether to pause, to go on, or to change nothing | the temperature, whether the run is paused now, and the two limits |
+| Which limits hold | the defaults of 85 and 70, and the environment variables `REGN_HEAVY_PAUSE_AT` and `REGN_HEAVY_RESUME_AT`: a lower value is taken, a higher one is refused with a sentence, and so is a pause limit that is not above the limit to go on |
+| Whether the run stalls | the processor time that the run has used, read at two moments, and the time between them |
+
+**The run.** The command starts in a process group of its own. The guard holds a lock for the user for the time of the run, and waits for it with a sentence when another guarded run holds it. It reads the temperature every five seconds. It prints one line when it waits, pauses, goes on, or finds a stall. At the end it prints the cost: the duration, the time paused, and the highest temperature.
+
+**The mark.** The guard sets `REGN_HEAVY=1` for what it starts. A guard that finds it set runs its command as it is, and says so in one line.
+
+**Where the system gives less.** On Linux: `nice`, `ionice` where the program exists, the load average, the sensors under `/sys`, signals to the process group, processor time from `/proc`. Elsewhere the guard does what the system allows, and says once what it could not do. It never fails a run because a sensor is missing.
+
+**An interrupt** from the keyboard reaches the command, and the guard waits for it to end. A paused run is let go before it is told to end.
+
+## Tests
+
+`tools/tests/test_heavy.py`, each rule as a function: the cores for 1, 2, 3 and 32, with and without a value that is set; the wait at, below and above half; the pause at 85, the hold between 70 and 85, the going on below 70; a lower limit taken and a higher one refused; a stall after five minutes and none before. One test starts a command through the guard and holds its exit code and the line with the cost. *holds: PU-8.*
+
+The gate `proof` runs them.
+
+## Documentation
+
+`docs/src/project/development.md`: how a heavy run is started, what the guard prints, and the two variables.
+
+## Not allowed
+
+- Ending a run for heat, or for a stall. The guard reports, and the person decides.
+- A limit that can be raised.
+
+## Known risks
+
+Pausing by stopping the process group was not tried with cargo on macOS or Windows. On Windows there is no such signal: the guard says so and does not pause.
+
+## Acceptance criteria
+
+1. The tests pass, through `proof`.
+2. One guarded run of `gate.py test` on Linux prints its cost.
+3. `prepush` runs its heavy steps through the guard, and a guard inside a guard does not wait for itself.
+
+## Evidence to bring back
+
+The run of criterion 2 with its three numbers; the run of criterion 3.

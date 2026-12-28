@@ -1,0 +1,50 @@
+# Unit 001/07 — The release 0.1.0
+
+| | |
+|---|---|
+| **RFC** | [RFC 001](../../accepted/001-the-ground.md), sections 7.9 and 17. |
+| **Requirements** | PU-8, SEC-8. |
+| **Depends on** | 001/06; the reading of units 01 to 06 by a reviewer who did not build them, answered; **the owner's authorization of the tag.** |
+
+## Purpose
+
+0.1.0, "the ground": the commit that is tagged, and the site published from the tag.
+
+## Change scope
+
+Changed: `.github/workflows/docs.yml`, `CHANGELOG.md`, `ROADMAP.md`, `rfcs/README.md`, `docs/src/project/development.md`, and RFC 001, which moves to `rfcs/done/`.
+
+## What to build
+
+In one commit, the one that is tagged:
+
+1. **`docs.yml`.** It runs on a tag that is a bare version, and by hand. It no longer runs on a push to `main`. The job `deploy` publishes when the run is on such a tag, and not otherwise. mdBook's version comes from `tools/versions`.
+2. **The changelog.** The section for 0.1.0, with its date. It says that regn can be built and does nothing yet.
+3. **The RFC** moves to `rfcs/done/`, its status names the release, and the index and every link follow in the same commit.
+4. **The roadmap** says that 0.1.0 is released.
+
+Then, and not before:
+
+5. **The security review of the release** is written, as the handoff's section 6 lists it.
+6. **The owner authorizes the tag**, and says whether the site's environment stops allowing `main`. The tag is the bare version.
+7. Whoever pushed the tag watches the two workflows to their end, and reads the site.
+
+## Not in scope
+
+Publishing a crate or a binary. Reserving a name (OQ-10).
+
+## Not allowed
+
+- A tag without the owner's word.
+- A tag on a commit whose CI is not green.
+- Changing a setting of the repository without the owner's word.
+
+## Acceptance criteria
+
+1. CI is green on the commit that is tagged.
+2. The site shows the book of the tag, and a push to `main` that changes `docs/` publishes nothing.
+3. Criterion 8 of the RFC, which is the same, and every other criterion of its section 15, each with the place where it is shown.
+
+## Evidence to bring back
+
+The runs of the two workflows on the tag; the published page that names the version; the security review.

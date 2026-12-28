@@ -12,7 +12,7 @@ The **schedule**, and the order and priority of the RFCs, are in [`../ROADMAP.md
 rfcs/
   README.md      this index
   proposed/      open for review; nobody builds from it yet
-  accepted/      the owner accepted the design; it may be built
+  accepted/      the design is accepted, by the owner's word; it may be built
   done/          shipped; the status names the release
   archive/       withdrawn or superseded; never deleted
   handoffs/      how to build an accepted RFC: handoffs/NNN-slug/README.md, and one file for each unit
@@ -25,13 +25,14 @@ A handoff has no state of its own. It inherits the state of its RFC: under an RF
 
 | No. | RFC | Builds | Note |
 |---|---|---|---|
-| 001 | [The ground](proposed/001-the-ground.md) | 0.1.0 | The workspace, the gates, CI, the policy for dependencies, and what the program does at a defect of its own. Revised after review. |
 | 002 | [Statements and the record format](proposed/002-statements-and-the-record-format.md) | 0.2.0 | A second version: a statement names its speaker's key and its record, and a record names its own keys. Before it is accepted: one measurement of RFC 003, and the owner's answers to OQ-1, OQ-2, OQ-14 and OQ-16. |
 | 003 | [Reading Prikk](proposed/003-reading-prikk.md) | 0.3.0 | A second version: what was measured, what was not, and the design on the measured part. It is not ready to be accepted until its open measurements are made and its open points of design are closed. |
 
 ## Accepted
 
-None.
+| No. | RFC | Builds | Note |
+|---|---|---|---|
+| 001 | [The ground](accepted/001-the-ground.md) | 0.1.0 | The workspace, the gates, CI, the policy for dependencies, and what the program does at a defect of its own. Accepted on 2026-12-28, by the owner's word to build it. The architect builds it: [the handoff](handoffs/001-the-ground/README.md). |
 
 ## Implemented
 

@@ -14,6 +14,7 @@ change anything, and says so here. A release tag is the bare version, with no le
 
 - **The foundation of the project**, as proposals that await the owner's authorization: the charter, the
   requirements, the concepts, the architecture, the privacy rules, the threat model, the development plan,
-  sixteen decision records, the roadmap, and the first three RFCs. There is no program yet.
+  seventeen decision records, the roadmap, and the first three RFCs.
+- **RFC 001, "The ground", is accepted.** The owner decided on 2026-12-28 that the architect builds it.
 - **The site.** A workflow publishes the book at <https://prikk-vcs.github.io/regn/docs/> on every push to
   `main` that changes it.
