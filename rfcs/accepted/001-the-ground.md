@@ -2,7 +2,7 @@
 
 **Status.** Accepted
 **Tracks.** Roadmap release 0.1.0. Requirements PU-8, SEC-4, SEC-8, SEC-9, OPS-4, UX-5. Decision records 0001, 0015, 0017.
-**Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `.gitignore`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `docs/src/SUMMARY.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
+**Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `docs/src/SUMMARY.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
 
 | | |
 |---|---|
@@ -48,6 +48,7 @@ regn has documents and no code. The first line of code decides habits that are c
 | **These pass the lint run:** `assert!`, and calls of the standard library that panic on a wrong index or length, such as `Vec::remove`, `split_at`, `swap` and `copy_from_slice`. |
 | **A crate whose manifest lacks `[lints] workspace = true` is held by none of the workspace's lints:** the lint run passed with an unchecked index in it. Cargo 1.101.0 prints a warning for such a manifest and goes on. |
 | With no exemption for tests in `clippy.toml`, the lints for `unwrap`, `expect`, indexing, string slices, arithmetic, `panic!`, `unreachable!` and the disallowed method each fire in a module of tests and in a file under a crate's `tests/` folder. **One `#![allow(…)]` line at the top of the file silences them there**, in both places. `dbg!` in such a file still fails the run. |
+| `rustfmt` writes that attribute over several lines, one lint on each: with its eight lints it is longer than a line may be. |
 | Clippy's own exemptions for tests (`allow-unwrap-in-tests` and its like) cover `#[test]` functions and `#[cfg(test)]` modules. They do not cover a helper function in a file under `tests/`. |
 | `std::process::Command::new`, named in `clippy.toml` as a disallowed method, is found through a renamed import, a renamed module, a qualified path and a function value. One `#[allow(clippy::disallowed_methods)]` on a function permits it there. |
 | `missing_docs` asks for a doc line at the top of every crate: a library, a program, and each file under a `tests/` folder, which is a crate of its own. It asks for documentation of a public item of a library and of a public item at the root of a program. It did not ask for one on an item in a private module of a program. |
@@ -263,13 +264,22 @@ The gate `lint` passes `-D warnings`, so a warning is an error there.
 2. from RFC 002 on, tests that run every reader over mutated and truncated input and fail on a panic;
 3. the catch at the top of the program (section 7.4), which makes sure that a panic which still happens is never taken for an answer.
 
-**Test code may panic, and says so in one line.** A *test file* is a file named `tests.rs`, or any `.rs` file under a folder named `tests`. **Every test file holds this line before its first item, and no other file holds it:**
+**Test code may panic, and says so in one attribute.** A *test file* is a file named `tests.rs`, or any `.rs` file under a folder named `tests`. **Every test file holds this attribute before its first item, and no other file holds it.** It is written as `rustfmt` writes it:
 
 ```rust
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing, clippy::string_slice, clippy::arithmetic_side_effects, clippy::panic, clippy::unreachable, clippy::disallowed_methods)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::string_slice,
+    clippy::arithmetic_side_effects,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::disallowed_methods
+)]
 ```
 
-`clippy.toml` holds no exemption for tests. One rule then covers a module's tests and a crate's `tests/` folder alike (section 3). `dbg!`, `todo!`, `unimplemented!` and the printing macros are left out of the line on purpose: they are leftovers in a test as anywhere else. The gate `repo` fails on a key in `clippy.toml` other than the one above.
+`clippy.toml` holds no exemption for tests. One rule then covers a module's tests and a crate's `tests/` folder alike (section 3). `dbg!`, `todo!`, `unimplemented!` and the printing macros are left out of the attribute on purpose: they are leftovers in a test as anywhere else. The gate `repo` fails on a key in `clippy.toml` other than the one above.
 
 The gate `repo` holds both halves of that rule. **No other `allow` and no `expect` of a lint stands in a source file, with one exception:** the function that starts `prikk` (section 7.6). Where a lint stands in the way, that is a question for an RFC. The answer is never to switch the lint off in passing.
 
@@ -332,7 +342,7 @@ The gate `repo` reads the files that Git tracks and fails on:
 | No `mod.rs`. | A file of that name. |
 | Tests in test files. | `#[test]` in a file that is neither `tests.rs`, nor under a folder `tests/`. |
 | Every crate inherits the workspace's lints. | A crate's manifest without `[lints] workspace = true`. |
-| The `allow` line of section 7.3 is where it belongs, and nowhere else. | Its absence from a test file, and its presence in any other file. Any other `allow` or `expect` of a lint in a source file, but for the one of section 7.6. A key in `clippy.toml` other than the one of section 7.3. |
+| The attribute of section 7.3 for test files is where it belongs, and nowhere else. | Its absence from a test file, and its presence in any other file. Any other `allow` or `expect` of a lint in a source file, but for the one of section 7.6. A key in `clippy.toml` other than the one of section 7.3. |
 | A panic can be caught. | `panic = "abort"` in a manifest. |
 | One function starts a process. | `allow(clippy::disallowed_methods)` outside a test file: a second one, or one outside `regn-prikk`. |
 | CI actions are pinned. | A `uses:` in a workflow that is not followed by a full commit id. |
@@ -444,7 +454,7 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 | No pinned compiler: the newest stable everywhere. | Lints change with the compiler. A gate that passes on one machine and fails on another teaches people to distrust it. |
 | The lowest Rust version as Planeter's, 1.89.0. | Nothing in the first phase needs it. It is raised when a dependency of the host does. |
 | A library for parsing arguments. | Section 7.11. |
-| Clippy's own exemptions for tests, in `clippy.toml`. | They exist for some of the lints and not for others, and they do not reach a helper function under `tests/` (section 3). One line in every test file covers every case by one rule. |
+| Clippy's own exemptions for tests, in `clippy.toml`. | They exist for some of the lints and not for others, and they do not reach a helper function under `tests/` (section 3). One attribute in every test file covers every case by one rule. |
 | A search of the text for `std::process::Command`. | A renamed import passes it. The lint does not (section 3). |
 | Letting a panic end the program in Rust's own way: its message, and exit code 101. | The message can hold input and paths, and 101 is none of the three exit codes that a caller is told about. |
 | `panic = "abort"`, for a smaller program. | A defect then ends with a signal and no sentence (section 3). |
@@ -481,7 +491,7 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 
 **The builder decides:** the internal structure of the scripts; the wording of their messages, within the glossary; the exact patterns of the gate `repo`, which the review then reads; the names of fixtures.
 
-**Not the builder's to decide:** the lints, and the one line that test files carry; the sentence and the exit code of section 7.4; the table of layers; the list of gates and what each holds; adding any dependency, to the program or to the scripts; the lowest Rust version; what CI is permitted to do.
+**Not the builder's to decide:** the lints, and the one attribute that test files carry; the sentence and the exit code of section 7.4; the table of layers; the list of gates and what each holds; adding any dependency, to the program or to the scripts; the lowest Rust version; what CI is permitted to do.
 
 ## 17. Release
 
@@ -497,3 +507,4 @@ The changelog says that regn can be built and does nothing yet.
 | 2026-12-28 | Revised before the first publication, after a review and two more measurements. Four lints are added (string slices, arithmetic, `unreachable!`, a disallowed method), and the text no longer says that lints make a panic impossible. A defect of regn ends with one fixed message and exit code 1 (section 7.4). One line in every test file replaces Clippy's exemptions for tests. The rule that one function starts a process is held by a lint, not by a search of the text. The gate `repo` also fails on a crate that does not inherit the lints, and on `panic = "abort"`. The first version said that `missing_docs` is silent in a program; it is not, and the gate `lint` is now proven for it here. The site and its workflow were added the same day. |
 | 2026-12-28 | After a third review, before the first publication: the gate `all` is said to run without `msrv`; `prepush` and `all` are named as gates with no proof of their own; the table of layers is said to hold the crates of phase 1; and the text no longer says that no file names the site's address. |
 | 2026-12-28 | **Accepted**, by the owner's word to build it (ADR 0017), and revised with the acceptance from measurements of the same day. Two lints are added, for the printing macros, because `println!` panics when the output cannot be written; an output that cannot be written ends with exit code 1. The texts of the command are fixed, and an argument is shown with its hidden characters escaped. The catch says what it cannot see. A gate `proof` is added: the RFC asked for a test of every planted fault and named no gate that runs it; a proof now runs on a copy of the repository as it is and must name the fault. The gate `repo` refuses every `allow` and `expect` of a lint but the two that this RFC names, and holds a tag to three numbers. `prepush` fails on changes that are not committed. A guard inside a guard does not wait for itself. The planted address comes from a private range: the first text planted one that the gate allows. The site's environment allows release tags since this day. |
+| 2026-12-28 | Corrected while unit 001/01 was built. The line that test files carry is an attribute of several lines: `rustfmt` breaks it, so the text no longer calls it one line, and shows it as `rustfmt` writes it. `.gitignore` is not touched: it already keeps the build's folder out. |

@@ -34,7 +34,7 @@ When every unit is done:
 - **Before a push.** From unit 03 on: `python3 -B tools/gate.py prepush`. Until then, the commands of the gates that exist are run by hand, and the review request names them.
 - **A heavy run** goes through the guard from unit 04 on. Until then it is started at the lowest priority and on at most half of the cores, by hand.
 - **Whoever pushes watches CI to its end**, from unit 05 on. A red `main` is that person's only work until it is green again.
-- **Tests.** A module's tests are in `foo/tests.rs`. Tests of the built program are under `crates/regn/tests/`. Every test file carries the one line of section 7.3 of the RFC. Every test names the requirement that it holds, on the line before it: `// holds: UX-5`.
+- **Tests.** A module's tests are in `foo/tests.rs`. Tests of the built program are under `crates/regn/tests/`. Every test file carries the one attribute of section 7.3 of the RFC. Every test names the requirement that it holds, on the line before it: `// holds: UX-5`.
 - **Every check comes with a planted fault** on which it fails and which it names.
 - **Words.** The [glossary](../../../docs/src/reference/glossary.md) binds a message as it binds a page. A message says what was found and where.
 - **Nothing private** enters a tracked file: section 7.7 of the RFC. What is planted under `tools/fixtures/` is made up.

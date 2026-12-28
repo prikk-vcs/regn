@@ -28,7 +28,7 @@ The guard itself: unit 04. `prepush` calls it only once it exists.
 | No `mod.rs` | A tracked file of that name. |
 | Tests in test files | `#[test]` in a `.rs` file that is neither named `tests.rs` nor under a folder named `tests`. |
 | Every crate inherits the lints | Each tracked `Cargo.toml` with a `[package]` table says `[lints] workspace = true`. |
-| The one line | The exact line of section 7.3 stands before the first item of every test file, and in no other file. No other attribute `allow` or `expect` stands in a `.rs` file, written over one line or several, also inside `cfg_attr`; but for the one of section 7.6. `clippy.toml` holds the one key of section 7.3. |
+| The one attribute | The attribute of section 7.3 stands before the first item of every test file, with exactly its eight lints in their order, and in no other file. How it is spread over lines does not count: `rustfmt` holds that. No other attribute `allow` or `expect` stands in a `.rs` file, written over one line or several, also inside `cfg_attr`; but for the one of section 7.6. `clippy.toml` holds the one key of section 7.3. |
 | A panic can be caught | No profile in a tracked manifest sets `panic` to `abort`. |
 | One function starts a process | `allow(clippy::disallowed_methods)` outside a test file: any outside `crates/regn-prikk/`, and a second one inside. |
 | Actions are pinned | Every `uses:` of a workflow names a commit by its forty characters. |
@@ -54,7 +54,7 @@ The guard itself: unit 04. `prepush` calls it only once it exists.
 
 | Gate | Cases |
 |---|---|
-| `repo` | One for each rule. For "nothing private", one for each pattern that a file can hold: a home path, the private folder's name, an e-mail address, an IPv4 address, an IPv6 address, a hardware address, the first line of a key. For "the one line": a test file without it, another file with it, another `allow`, an `expect`, a second key in `clippy.toml`. For "what a workflow may do": a file that the list does not name, a permission that the list does not give, a secret. |
+| `repo` | One for each rule. For "nothing private", one for each pattern that a file can hold: a home path, the private folder's name, an e-mail address, an IPv4 address, an IPv6 address, a hardware address, the first line of a key. For "the one attribute": a test file without it, another file with it, another `allow`, an `expect`, a second key in `clippy.toml`. For "what a workflow may do": a file that the list does not name, a permission that the list does not give, a secret. |
 | `book` | The five of section 6.2, and a link in a Markdown file outside the book that leads nowhere. |
 | `rfcs` | A status that does not match its folder; a number twice; an RFC that the index does not list; a handoff without its RFC. |
 

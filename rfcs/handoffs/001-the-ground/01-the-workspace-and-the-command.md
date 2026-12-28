@@ -20,7 +20,7 @@ The Cargo workspace with its lints, and the crate `regn` with a command that pri
 
 Created: `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `crates/regn/Cargo.toml`, `crates/regn/src/` with `main.rs`, `exit.rs`, `cli.rs`, `cli/tests.rs`, `text.rs`, `text/tests.rs`, `defect.rs`, `defect/tests.rs`, and `crates/regn/tests/command.rs`.
 
-Changed: `.gitignore`, by the one line `/target/`.
+`.gitignore` already keeps the build's folder out.
 
 ## Not in scope
 
@@ -101,7 +101,7 @@ Nothing exists that could break. The lowest Rust version is 1.85: nothing newer 
 ## Not allowed
 
 - `println!`, `eprintln!`, `std::env::args`, an index, a slice of a string, arithmetic on integers, `unwrap`, `expect`.
-- An `allow` or `expect` of a lint, apart from the one line of test files.
+- An `allow` or `expect` of a lint, apart from the one attribute of test files.
 - A switch, an environment variable or a hidden argument that makes the shipped program panic for a test.
 
 ## Known risks
@@ -116,7 +116,7 @@ Nothing exists that could break. The lowest Rust version is 1.85: nothing newer 
 3. `cargo doc --workspace --no-deps --locked` passes with warnings as errors.
 4. `Cargo.lock` holds the package `regn` and nothing else.
 5. The texts that the tests expect are those of section 6.1 and section 7.4, character for character.
-6. The crate holds no `allow` outside its test files, and each test file holds the one line.
+6. The crate holds no `allow` outside its test files, and each test file holds the one attribute.
 
 ## Evidence to bring back
 
