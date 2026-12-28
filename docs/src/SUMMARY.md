@@ -45,4 +45,5 @@
 # For maintainers and contributors
 
 - [Working on regn](project/development.md)
+- [Dependencies](project/dependencies.md)
 - [Prior art](reference/prior-art.md)

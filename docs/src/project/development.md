@@ -2,12 +2,14 @@
 
 | | |
 |---|---|
-| **Document** | The page for people who work on regn: how the work is organized, what exists today, and the rules that hold for every change. |
-| **Status** | **Proposed** by the architect on 2026-12-28, and true of the repository on that day. RFC 001 is accepted and is being built: it adds the workspace and its gates, and this page grows with each unit. |
+| **Document** | The page for people who work on regn: what exists today, how the work is organized, the rules that hold for every change, and the checks that hold them. |
+| **Status** | True of the repository on 2026-12-28. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is accepted. Its release, 0.1.0, awaits the owner, and so does its reading by a reviewer who did not build it ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
+
+**A rule that a check holds names its gate**, in brackets: *(gate `repo`)*. A rule without a gate is held by review.
 
 ## 1. What exists today
 
-**The documents, and the beginning of the ground.** RFC 001 is being built, unit by unit. The command `regn` exists: it prints its version and its help.
+**The documents, and the ground.** regn is a Cargo workspace with one crate: the command `regn`, which prints its version and its help and does nothing else. Around it stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
 
 | Where | What |
 |---|---|
@@ -17,22 +19,29 @@
 | `CONTRIBUTING.md` | How to take part. |
 | `SECURITY.md` | How to report a vulnerability. |
 | `docs/` | This book, in `docs/src/`, and the one page at the root of the site, in `docs/landing/`. |
-| `.github/workflows/` | `ci.yml` runs the gates on every push and pull request. `docs.yml` publishes the site. |
-| `.gitattributes` | A checkout does not change a file: regn checks signed text, and a signature is made over bytes. |
-| `rfcs/` | The RFCs, their index and their templates. |
-| `Cargo.toml`, `Cargo.lock` | The Cargo workspace with the lints that every crate inherits, and its lock file. |
+| `rfcs/` | The RFCs, their index, their templates, and the handoffs. |
+| `Cargo.toml`, `Cargo.lock` | The workspace with the lints that every crate inherits, and its lock file. |
 | `rust-toolchain.toml` | The one compiler for developers, CI and releases. |
 | `clippy.toml` | The one call that only one function may make. |
-| `crates/regn/` | The command. |
 | `deny.toml` | What a dependency must satisfy. |
+| `crates/regn/` | The command. |
 | `tools/` | The script of the gates, the guard for heavy runs, the versions of the tools that the gates need, the planted faults that prove the gates, and the tests of the scripts. |
+| `.github/workflows/` | `ci.yml` runs the gates on every push and pull request. `docs.yml` publishes the site. |
+| `.gitattributes` | A checkout does not change a file: regn checks signed text, and a signature is made over bytes. |
+
+To build the program and to run it:
+
+```text
+cargo build
+cargo run -- --help
+```
 
 ## 2. How a change is made
 
 regn is **schedule-first, design-first and RFC-compliant**.
 
 1. **The roadmap** says what comes when. The architect proposes it, and the owner authorizes it.
-2. **An RFC** carries every change of substance: a requirement, a design, a format, a dependency, a rule. It is written before the code. Its lifecycle is in `rfcs/done/000-rfc-lifecycle-policy.md`, and `rfcs/README.md` is the index.
+2. **An RFC** carries every change of substance: a requirement, a design, a format, a dependency, a rule. It is written before the code. Its lifecycle is in `rfcs/done/000-rfc-lifecycle-policy.md`, and `rfcs/README.md` is the index. *(gate `rfcs`, for the folder)*
 3. **A handoff**, under `rfcs/handoffs/`, turns an accepted RFC into units of work.
 4. **A unit** is built with its tests and its documentation by the development team, then reviewed by the architect. The ground, RFC 001, is the exception: the owner decided that the architect builds it ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)).
 5. **A release** is a theme delivered. The owner authorizes every tag.
@@ -47,59 +56,104 @@ The order of design is fixed: requirements, external design, internal design, pr
 | The **architect** | Proposes the roadmap; writes requirements, designs and RFCs; hands work over; reviews it. |
 | The **development team** | Implements, tests, verifies and reports what a handoff describes. |
 
-
 ## 4. Rules of the work
 
 The rules marked *(given)* are established: the owner or a shared rule of the owner's projects set them ([ADR 0015](../adr/0015-the-shared-rules.md)). The others are proposed with the charter, and this book already holds to them.
 
 - **English** for all documentation and for all comments in code. *(given)*
-- **The repository is public.** Never commit the name of a machine or of an account on one, a private path, a network or hardware address, a secret, or a file that is not the project's. *(given to another project of the owner's; proposed here)*
-- **No release tag starts with a letter.** A version is `0.1.0`, not `v0.1.0`. *(given)*
+- **The repository is public.** Never commit the name of a machine or of an account on one, a private path, a network or hardware address, a secret, or a file that is not the project's. *(given to another project of the owner's; proposed here)* *(gate `repo`, as a net: section 8)*
+- **No release tag starts with a letter.** A version is `0.1.0`, not `v0.1.0`. *(given)* *(gate `repo`)*
 - **Less is more.** *(given)* Nothing is added that no requirement asks for. *(proposed: how regn holds the rule)*
 - **One word for one thing.** The [glossary](../reference/glossary.md) is to bind every document, message and page from the day the owner authorizes the charter. It also lists the words that belong to Prikk and Planeter and what regn does about each.
 - **Say how a thing is known.** A document keeps apart what was *measured*, what was *read*, what is *assumed*, what is *proposed*, and what the owner *decided*.
 - **Measured, not assumed.** A claim about Prikk, about cost or about behaviour is measured, with its date and version.
+- **A dependency is a decision.** The policy and its two ledgers are on the page [Dependencies](dependencies.md). *(gate `deps`)*
 
-## 5. Building the book
-
-The book is an [mdBook](https://rust-lang.github.io/mdBook/). From the root of the repository:
-
-```text
-mdbook build docs
-```
-
-The output goes to `docs/book/`, which is not committed. The book is configured to fail on a page that `SUMMARY.md` names and that does not exist.
-
-**A build on your machine does not tell you enough.** mdBook ends with success where the reader gets a broken page. The gate `book` holds what the build does not:
-
-```text
-python3 -B tools/gate.py book
-```
-
-It builds the book into `target/book/`, puts the site together as the workflow does, and reads every built page as a browser does.
-
-| It fails on | Why, and what to do |
-|---|---|
-| any warning of mdBook | **A warning is a fault.** mdBook ends with success after a warning, for example for a word in angle brackets outside code, which a browser takes for an HTML tag and does not show. Write such a word as code. |
-| a reference in a built page that leads to no file of the site, or to a place that the page does not hold | A link to a page named `README.md` is the common case: mdBook publishes such a page as `index.html` and does not correct the links that lead to it. **No page of the book is named `README.md`:** the index of a folder is `index.md`. |
-| a reference that leads out of the book, or that starts at the root of the host | **A page of the book links only to pages of the book**, by a relative path. Anything else in the repository is named in words or by its full address, because the published book does not hold it. And the site does not live at the root of its host. |
-| a Markdown file under `docs/src/` that `SUMMARY.md` does not name | Nobody can read such a page in the book. |
-| a page at the root of the site that does not lead into the book | The root holds one page, and its one task is to lead there. |
-| a relative link in any other Markdown file of the repository that leads to no file | The README, the roadmap, the RFCs and the handoffs are read in the repository, and their links are followed there. |
-
-mdBook's own two pages, for "not found" and for printing, are read for files and not for places.
-
-### The site
-
-The workflow `.github/workflows/docs.yml` publishes the book at <https://prikk-vcs.github.io/regn/docs/>. The root of the site, <https://prikk-vcs.github.io/regn/>, holds one page that leads there.
+## 5. The workspace
 
 | | |
 |---|---|
-| **When** | On every push to `main` that changes `docs/`, while regn has no release. RFC 001 proposes that from 0.1.0 the site is published on a release tag, so that it says what the newest release does. |
-| **What stops it** | A build that fails, and any warning of mdBook. The site then stays as it was. |
-| **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit, and no secret is used. |
+| **The crates** | One today: `crates/regn/`, the command. A crate arrives with the RFC that needs it. The workspace names each of its crates, and holds no pattern that takes in a folder by its place. |
+| **The compiler** | One for developers, CI and releases. `rust-toolchain.toml` names it by its exact version, and `rustup` reads that file. A gate that builds fails with any other compiler. It is moved on purpose, at the start of a cycle, in a commit of its own. |
+| **The lowest Rust version** | 1.85, as Prikk's: whoever can build Prikk can build regn. *(gate `msrv`)* |
+| **The lock file** | Committed. Every command of a gate that resolves dependencies says `--locked`, so that none of them can change the file. |
+| **Publishing** | Off: `publish = false`, until the owner decides about the names on the registry (open question OQ-10). |
 
-## 6. The gates
+### The lints
+
+The workspace's manifest holds the lints, and every crate inherits them with `[lints] workspace = true`. *(gate `lint`, which makes every warning an error; gate `repo`, for a crate that does not inherit them)*
+
+| Lint | What it takes away |
+|---|---|
+| `unsafe_code`, forbidden | `unsafe` code. |
+| `missing_docs` | A crate without a doc line at its top, a file under `tests/` included; and a public item without documentation. |
+| `unwrap_used`, `expect_used` | `unwrap` and `expect`. |
+| `indexing_slicing`, `string_slice` | An index, and a slice of a string. |
+| `arithmetic_side_effects` | Arithmetic that can overflow or divide by zero. |
+| `panic`, `unreachable`, `todo`, `unimplemented` | The macros that end the program. |
+| `dbg_macro` | A `dbg!` that was left behind. |
+| `print_stdout`, `print_stderr` | `println!` and its three siblings: they panic when the output cannot be written. Shipped code writes with `write!`, and answers the error. |
+| `disallowed_methods` | `std::process::Command::new`. Shipped code starts a process in one function only, which will stand in the crate `regn-prikk`; `clippy.toml` names the call. |
+
+**Shipped code never panics on input** (requirement SEC-4). The lints take away the common ways, and not every way: `assert!` is not among them, and many calls of the standard library panic on a wrong index or length. So three things hold the rule together: these lints; from RFC 002 on, tests that run every reader over mutated and truncated input; and the catch of section 6.
+
+**No lint is switched off in passing.** No `allow` and no `expect` of a lint stands in a source file, with two exceptions: the one attribute of test files (section 7), and the one function that starts a process. `clippy.toml` holds one key and no exemption. Where a lint stands in the way, that is a question for an RFC. *(gate `repo`)*
+
+### The layers
+
+Which crate of regn may depend on which is a table at the top of `tools/gate.py`. Its source is the [architecture](../design/architecture.md), section 5. A crate that the table does not name fails the gate. Changing the table is a change of the architecture, and needs an RFC. *(gate `layers`)*
+
+## 6. A defect of regn never looks like an answer
+
+A panic in shipped code is a defect of regn. Everything that the program does runs inside one catch, in `crates/regn/src/defect.rs`.
+
+- **regn prints one fixed message on standard error**, with the name of the source file and the line where it stopped, and without any folder:
+
+  ```text
+  regn: an internal fault (FILE:LINE). This is a defect of regn, not of your input. Please report it: https://github.com/prikk-vcs/regn/issues
+  ```
+
+- **Nothing of Rust's own message is printed.** That message can hold a piece of the input, and a path of the machine that built the program.
+- **The exit code is 1.** A check that could not finish is never a pass.
+- **No profile sets `panic = "abort"`.** Under it the program ends by a signal and says nothing. *(gate `repo`)*
+
+The catch cannot see a stack that overflows, memory that runs out, or a panic in a second thread. The first two end the program by a signal, which is no pass either. The program starts no thread, and the first RFC that starts one says how its panics reach the catch.
+
+**The exit codes** are three, and a program that calls regn sees no other (requirement UX-5):
+
+| Code | Meaning |
+|---|---|
+| 0 | It holds. |
+| 1 | It does not hold, or regn could not find out, or regn could not say. |
+| 2 | The command was not understood. |
+
+## 7. Tests
+
+- **A module's tests are in a file of their own:** `foo.rs` has `foo/tests.rs`, declared as `#[cfg(test)] mod tests;`. No `#[test]` stands in any other file. *(gate `repo`)*
+- **No file is named `mod.rs`.** *(gate `repo`)*
+- **Tests of the built program** are under `crates/regn/tests/`.
+- **A test names the requirement that it holds**, in a comment of one fixed form on the line before it: `// holds: UX-5`. A later RFC adds the check that lists the requirements which no test names.
+- **A test holds the design.** Where an RFC fixes a text or a number, the test holds it word for word.
+- **Test code may panic, and says so in one attribute.** A *test file* is a file named `tests.rs`, or any `.rs` file under a folder named `tests`. Every test file holds this attribute before its first item, and no other file holds it. *(gate `repo`)*
+
+  ```rust
+  #![allow(
+      clippy::unwrap_used,
+      clippy::expect_used,
+      clippy::indexing_slicing,
+      clippy::string_slice,
+      clippy::arithmetic_side_effects,
+      clippy::panic,
+      clippy::unreachable,
+      clippy::disallowed_methods
+  )]
+  ```
+
+  `dbg!`, `todo!`, `unimplemented!` and the printing macros are left out on purpose: they are leftovers in a test as anywhere else.
+
+- **The tests of the scripts** are under `tools/tests/`. *(gate `proof`, which runs them)*
+
+## 8. The gates
 
 A gate holds one rule of the project. One script runs them, from anywhere in the repository:
 
@@ -111,7 +165,7 @@ The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the c
 
 **A run that you interrupt says neither.** Its last line is `gate: interrupted. Nothing is said about the gate.`, and the script ends as an interrupted program does: no further gate is run, and a shell loop around it stops.
 
-**A gate never skips.** Where a tool is missing, or is there in another version than `tools/versions` names, the gate fails and says which tool. The compiler is such a tool: a gate that builds fails unless the compiler is the one that `rust-toolchain.toml` names. The script needs Python 3.11 or newer, and nothing beyond Python's standard library.
+**A gate never skips.** Where a tool is missing, or is there in another version than `tools/versions` names, the gate fails and says which tool. The compiler is such a tool.
 
 | Gate | It holds that | It runs |
 |---|---|---|
@@ -120,14 +174,26 @@ The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the c
 | `test` | the tests pass | `cargo test --workspace --locked` |
 | `msrv` | the workspace builds with the lowest Rust version that it declares | `cargo check` with that version, which `rustup` must have installed |
 | `doc` | the API documentation builds without a warning | `cargo doc --workspace --no-deps --locked`, with warnings as errors |
-| `deps` | no dependency breaks the policy for dependencies | `cargo deny check`, then `cargo audit`, then a look at where every package comes from. It needs the network. |
+| `deps` | no dependency breaks the [policy](dependencies.md) | `cargo deny check`, then `cargo audit`, then a look at where every package comes from. It needs the network. |
 | `layers` | no crate depends on a crate that the table of layers forbids | `cargo metadata`, compared with the table at the top of the script |
 | `repo` | the rules of the repository hold | A reading of every file that Git tracks, and of the tags. See below. |
-| `book` | the book builds without a warning, and no link of the site or of a page beside it leads nowhere | mdBook, then a reading of every built page. See *Building the book* above. |
+| `book` | the book builds without a warning, and no link of the site or of a page beside it leads nowhere | mdBook, then a reading of every built page. See section 11. |
 | `rfcs` | the RFC folder follows its policy | A reading of `rfcs/`. See below. |
 | `proof` | every gate above fails on each of its planted faults, and names it | See below. |
 | `prepush` | what is to hold before a push | The gates that the change touches. See below. |
 | `all` | everything | Every gate from `fmt` to `proof`, in the order of this table. It goes on after a failure, and ends with one line for each gate. CI runs it. |
+
+### What the gates need
+
+| Tool | Version | Used by |
+|---|---|---|
+| Python | 3.11 or newer; nothing beyond its standard library | every gate |
+| Git | any | the gates that read the repository: `repo`, `book`, `rfcs`, `proof`, `prepush`. Every gate asks it for the commit of its last line. |
+| `rustup` | any; it installs the compiler that `rust-toolchain.toml` names | the gates that build |
+| The lowest Rust version | the one that `Cargo.toml` declares as `rust-version` | `msrv`, `proof` |
+| mdBook, `cargo-deny`, `cargo-audit` | each as `tools/versions` names it | `book`; `deps`; and `proof`, which proves both |
+
+A gate that lacks its tool says so, and `msrv` says the command that installs the lowest Rust version. The three tools of the last row are installed with `cargo install --locked NAME --version VERSION`.
 
 ### Every gate is proven
 
@@ -208,9 +274,9 @@ python3 -B tools/gate.py prepush
 
 Where the difference cannot be found, everything is checked. The gates `doc`, `deps`, `layers` and `msrv` are left to CI, which runs everything.
 
-`proof` proves the gate `msrv` as well. So it needs the lowest Rust version that the workspace declares, beside the compiler of `rust-toolchain.toml`. Where it is missing, the gate `msrv` says the command that installs it.
+Its heavy steps run through the guard of section 9, without your doing.
 
-## 7. Heavy runs
+## 9. Heavy runs
 
 A build or a test run can take a whole machine. On a developer's machine such a run goes through the guard:
 
@@ -227,7 +293,7 @@ python3 -B tools/heavy.py -- COMMAND…
 | names a run that stalls | A run that uses no processor time for five minutes is named. The guard does not end it: that is yours to decide. |
 | prints the cost | The duration, the time paused, and the highest temperature. |
 
-Its exit code is the command's. The command gets no input from the keyboard.
+Every line of the guard starts with `heavy:`. Its exit code is the command's. The command gets no input from the keyboard.
 
 **An interrupt reaches the command through the guard.** The guard lets a paused run go first, waits for the command to end, prints the cost, and then ends as an interrupted program does. A request to end the guard is passed on in the same way.
 
@@ -249,7 +315,7 @@ A higher value is refused, and so is a first limit that is not above the second.
 
 The rules are for a developer's machine, and do not apply in CI. The guard was built and tried on Linux. Elsewhere it does what the system allows, and says once what it could not do: by its code it finds no sensor on macOS, and on Windows it can neither read the load nor pause a run. That was not tried.
 
-## 8. CI
+## 10. CI
 
 The workflow `.github/workflows/ci.yml` runs on every push and on every pull request.
 
@@ -260,16 +326,53 @@ The workflow `.github/workflows/ci.yml` runs on every push and on every pull req
 
 - **CI runs what you can run.** A job is one call of the gate script, with the compiler of `rust-toolchain.toml` and the tools at the versions of `tools/versions`. Nothing is checked in CI only.
 - **How to read a failure.** Go to the end of the job's log. `all` ends with one line for each gate, and the first `FAILED` names the gate. Above it, that gate's own lines say what it found, each with its file and line. Then run the same gate on your machine.
-- **What CI may do** is the list `WORKFLOWS` at the top of the gate script, and the gate `repo` holds it. Every job may read the repository, and nothing more. Every action is pinned by its commit. Neither a secret nor the token of the run is used. Nothing is kept from one run to the next.
+- **What CI may do** is the list `WORKFLOWS` at the top of the gate script. Every job may read the repository, and nothing more. Every action is pinned by its commit. Neither a secret nor the token of the run is used. Nothing is kept from one run to the next. *(gate `repo`)*
 - **A pull request from a fork** runs the same jobs, with a token that can read and nothing more.
 - **A newer push to a branch ends the run of an older one.** On `main` every commit gets its answer.
+- **Whoever pushes to `main` watches CI to its end.** A red `main` is that person's only work until it is green again.
+- **A job that never started is no answer.** The hosted service can lack a machine, for macOS most of all. It then ends the job after about a quarter of an hour without having run it, and the run is shown as failed. Seen on the first run of this workflow, 2026-12-28. Start that job again from the page of the run.
 
 The three tools are built from source on every run, which takes minutes. A cache would be one more thing that CI may do, and needs a decision.
 
-## 9. What RFC 001 will still add
+## 11. The book and the site
 
-RFC 001 is accepted since 2026-12-28, and the architect builds it. With its last unit this page gains how a release is prepared, and it is then brought into its final order.
+The book is an [mdBook](https://rust-lang.github.io/mdBook/). From the root of the repository:
 
-## 10. Where to ask
+```text
+mdbook build docs
+```
+
+The output goes to `docs/book/`, which is not committed. The book is configured to fail on a page that `SUMMARY.md` names and that does not exist.
+
+**A build on your machine does not tell you enough.** mdBook ends with success where the reader gets a broken page. The gate `book` holds what the build does not:
+
+```text
+python3 -B tools/gate.py book
+```
+
+It builds the book into `target/book/`, puts the site together as the workflow does, and reads every built page as a browser does.
+
+| It fails on | Why, and what to do |
+|---|---|
+| any warning of mdBook | **A warning is a fault.** mdBook ends with success after a warning, for example for a word in angle brackets outside code, which a browser takes for an HTML tag and does not show. Write such a word as code. |
+| a reference in a built page that leads to no file of the site, or to a place that the page does not hold | A link to a page named `README.md` is the common case: mdBook publishes such a page as `index.html` and does not correct the links that lead to it. **No page of the book is named `README.md`:** the index of a folder is `index.md`. |
+| a reference that leads out of the book, or that starts at the root of the host | **A page of the book links only to pages of the book**, by a relative path. Anything else in the repository is named in words or by its full address, because the published book does not hold it. And the site does not live at the root of its host. |
+| a Markdown file under `docs/src/` that `SUMMARY.md` does not name | Nobody can read such a page in the book. |
+| a page at the root of the site that does not lead into the book | The root holds one page, and its one task is to lead there. |
+| a relative link in any other Markdown file of the repository that leads to no file | The README, the roadmap, the RFCs and the handoffs are read in the repository, and their links are followed there. |
+
+mdBook's own two pages, for "not found" and for printing, are read for files and not for places.
+
+### The site
+
+The workflow `.github/workflows/docs.yml` publishes the book at <https://prikk-vcs.github.io/regn/docs/>. The root of the site, <https://prikk-vcs.github.io/regn/>, holds one page that leads there.
+
+| | |
+|---|---|
+| **When** | On every push to `main` that changes `docs/`, while regn has no release. By RFC 001 the site is published on a release tag from 0.1.0 on, so that it says what the newest release does. The switch is made in the commit that is tagged, and the owner has the last word on it (RFC 001, section 14). |
+| **What stops it** | A build that fails, and any warning of mdBook. The site then stays as it was. |
+| **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit, and no secret is used. *(gate `repo`)* |
+
+## 12. Where to ask
 
 A question about the design is a question to the architect. The answer goes into the RFC or the handoff that it concerns, so that the next reader finds it there.

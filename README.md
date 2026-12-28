@@ -47,8 +47,15 @@ not be.
 
 ## Getting started
 
-There is nothing to install yet. The first release that does something for a project is planned as
-0.3.0; see the [roadmap](ROADMAP.md).
+There is nothing to install yet. The program exists and does nothing so far: it prints its version and
+its help. To build it from source you need Rust, installed with `rustup`, which takes the compiler's
+version from the repository:
+
+```text
+cargo run --release -- --version
+```
+
+The first release that does something for a project is planned as 0.3.0; see the [roadmap](ROADMAP.md).
 
 ## Documentation
 
@@ -64,7 +71,8 @@ The book is published at **<https://prikk-vcs.github.io/regn/docs/>**. Its sourc
 | how people are protected | [Privacy and consent](docs/src/design/privacy.md), [Threat model](docs/src/design/threat-model.md) |
 | the designs to be built | [`rfcs/`](rfcs/README.md) |
 
-To take part, read [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a vulnerability, read
+To take part, read [`CONTRIBUTING.md`](CONTRIBUTING.md). To work on the code, read
+[Working on regn](docs/src/project/development.md). To report a vulnerability, read
 [`SECURITY.md`](SECURITY.md).
 
 ## License

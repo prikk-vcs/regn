@@ -149,7 +149,7 @@ A host is the same program, serving. It adds what a tool on one machine cannot g
 
 ## 5. Crates and layers
 
-**Status: proposed.** RFC 001 creates the workspace; each crate arrives with the RFC that needs it.
+**Status: proposed.** RFC 001 created the workspace, with the crate `regn`. Each further crate arrives with the RFC that needs it.
 
 | Crate | Holds | May depend on |
 |---|---|---|
@@ -165,7 +165,7 @@ A host is the same program, serving. It adds what a tool on one machine cannot g
 | *later:* `regn-auth`, `regn-web` | Sign-in and authorization; pages and the read API. | the crates below them |
 | *later:* `regn-planeter` | Reading a Planeter forge. | `regn-model` |
 
-The rule of the layers: **a lower crate never depends on a higher one, only `regn-prikk` knows Prikk, and only one crate knows the database.** A check that reads the manifests holds the rule, and it is proven able to fail. One more rule is held by a lint: **shipped code starts a process in one place only**, the function of `regn-prikk` that starts `prikk` (RFC 001).
+The rule of the layers: **a lower crate never depends on a higher one, only `regn-prikk` knows Prikk, and only one crate knows the database.** A check that reads the manifests holds the rule, and it is proven able to fail: the gate `layers`, which is built. One more rule is held by a lint: **shipped code starts a process in one place only**, the function of `regn-prikk` that starts `prikk` (RFC 001).
 
 ## 6. How regn uses Prikk
 
@@ -266,8 +266,8 @@ Step 1 costs nothing more than keeping host-assigned identifiers out of signed r
 | Documentation as an mdBook | established | A shared rule of the owner's projects. |
 | No cryptography in regn | proposed | It follows from section 3. |
 | A strict form of JSON for statement files, read by code of regn's own | proposed, RFC 002 | regn must read JSON in any case, since Prikk's reports are JSON. TOML and a general JSON library are the alternatives; RFC 002 weighs them. |
-| Lints as errors; no `unsafe`; nothing in shipped code that can end the program unasked; a defect of regn ends with one fixed message and exit code 1 | proposed, RFC 001 | Prikk's workspace lints are the starting point. RFC 001 adds to them. It measured most of them on a planted fault, and its gate must show every one of them to fail. |
-| Dependencies: each one measured, justified and locked; no standing exception to an advisory | proposed, RFC 001 | As Planeter's dependency policy does. |
+| Lints as errors; no `unsafe`; nothing in shipped code that can end the program unasked; a defect of regn ends with one fixed message and exit code 1 | **built**, RFC 001 | Prikk's workspace lints are the starting point. RFC 001 adds to them, and its gate `proof` shows every one of them to fail on a planted fault. |
+| Dependencies: each one measured, justified and locked; no standing exception to an advisory | **built**, RFC 001 | As Planeter's dependency policy does. The policy and its two ledgers are on the page [Dependencies](../project/dependencies.md). |
 | Templates compiled into the program, for pages | proposed | The same templates serve the tool and the host. |
 | An HTTP server library, an async runtime, SQLite bindings, an OpenID Connect client | proposed for the second phase | Chosen by measurement in the RFC of the host. Planeter's choices are the starting point, to share review knowledge. |
 | A reactive web framework compiled to WebAssembly | not proposed | See [ADR 0011](../adr/0011-pages-rendered-on-the-server.md). |

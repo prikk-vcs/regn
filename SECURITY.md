@@ -15,8 +15,8 @@ If that page offers you no form, open an issue that says only that you have a re
 owner then opens a private way to send it.
 
 Say which version or commit you looked at, how to reproduce what you found, and what you think it allows.
-A weakness in a design document is welcome too, while there is no program: the designs are what will be
-built.
+A weakness in a design document is welcome too: the program does nothing yet, and the designs are what
+will be built.
 
 Reports are read by the project's owner. Expect a reply, and, when the report is confirmed, a fix in a
 correction release. The release notes name a reporter only if the reporter asks to be named.

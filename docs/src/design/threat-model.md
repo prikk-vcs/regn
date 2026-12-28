@@ -171,7 +171,7 @@
 
 **T-21 (Tampering): the supply chain.** A dependency or a build step is malicious.
 
-- C-21. Few dependencies, each measured and justified; a lock file used everywhere; advisories checked with no standing exception; CI actions pinned by their commit; no secret in any workflow; each workflow holds only the permissions that a list gives it, and the one job that publishes the site can write nowhere else; no release without the owner's authorization. The workflow that publishes the site is built this way already. RFC 001 builds the rest.
+- C-21. Few dependencies, each measured and justified; a lock file used everywhere; advisories checked with no standing exception; CI actions pinned by their commit; no secret in any workflow; each workflow holds only the permissions that a list gives it, and the one job that publishes the site can write nowhere else; no release without the owner's authorization. **Built**, by RFC 001: the program has no dependency; every command of a gate that resolves dependencies uses the lock file as it is committed; the gate `deps` checks advisories, licences and sources; and the gate `repo` fails on an action that is not pinned, on a secret, and on a permission that the list does not give. What a check cannot hold stays the owner's: no release without the owner's authorization.
 
 ### Against the keys of a record
 

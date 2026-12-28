@@ -9,13 +9,14 @@
 
 ## 1. Where things stand
 
-**2026-12-28: phase 0, the foundation.** The ground is being built. There is no release.
+**2026-12-28: phase 0, the foundation.** The ground is built, and is not released. There is no release.
 
 - The charter, the requirements, the model, the architecture, the threat model, seventeen decision records, the development plan and this roadmap are **proposed**. What the owner had already decided is marked as established in each of them.
 - **RFC 001 is accepted** since 2026-12-28: the owner told the architect to build the ground ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)). RFC 002 and RFC 003 are **proposed**. Each of the three was revised before the first publication, after three independent reviews; each lists what changed in its own history.
 - The book is published from `main` by a workflow, at <https://prikk-vcs.github.io/regn/docs/>.
 - The central idea was **measured twice** on the published Prikk 0.71.0. A statement written as a file is signed by its author's key and sealed by a maintainer's key, and a copy that holds no key reads both back. The second measurement, and Prikk's own reference, set the limit: a signature is kept beside its patch and names no repository, and every copy chooses the keys that it adopts. So a statement names its speaker's key and its record, and a record names its own keys. RFC 003 holds the results and what is still to be measured.
-- **Next:** the architect builds the ground, unit by unit ([the handoff](rfcs/handoffs/001-the-ground/README.md)). The owner's review of the foundation goes on beside it.
+- **The ground exists**, built by the architect in six units ([the handoff](rfcs/handoffs/001-the-ground/README.md)): a workspace with the command `regn`, which prints its version and its help; the gates, each proven on planted faults; the guard for heavy runs; and CI on Linux, macOS and Windows.
+- **Next:** a reviewer who did not build the ground reads all of it ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)), and what the reading finds is answered. Then the tag of 0.1.0 is the owner's to authorize (section 9). The owner's review of the foundation goes on beside it.
 
 ## 2. The rules of the schedule
 
@@ -150,3 +151,4 @@ The risks to the plan, and what is done about each, are in the [development plan
 |---|---|---|
 | 2026-12-28 | First proposal. | The start of the project. Two reviews and a second measurement corrected the foundation before it was published; what they changed is in the history of the charter and of each RFC. |
 | 2026-12-28 | The ground is built by the architect, and does not wait for T0. RFC 001 is accepted. T0 no longer depends on it. The use of the first cycle is proposed anew (section 5). | The owner's decision of the same day on who builds the ground ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)), and the owner's word to proceed with it. |
+| 2026-12-28 | The ground is built: units 01 to 06 of its handoff. 0.1.0 is not tagged: it waits for the reading by a reviewer who did not build it, and for the owner. | The build of RFC 001. What the build corrected in the design is in the history of the RFC. |

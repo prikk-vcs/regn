@@ -1,7 +1,8 @@
 # Contributing
 
-regn is at its foundation: there are documents and no program yet. This page is for people outside the
-project's team. It says how to take part today, and what a contribution must meet.
+regn is at its foundation: the designs are proposals, and the program can be built and does nothing yet.
+This page is for people outside the project's team. It says how to take part today, what a contribution
+must meet, and the checks that a change must pass.
 
 Like the rest of the foundation, this page is a proposal of 2026-12-28 that awaits the project's owner.
 
@@ -29,8 +30,49 @@ change from outside as well.
   anyone writes it out.
 - **A vulnerability** is not an issue: see [`SECURITY.md`](SECURITY.md).
 
-Contributions of code begin when the first RFC is built. This page then gains the checks that a change
-must pass, and how to run them.
+Code for a new feature begins with its RFC. What is built so far is the ground: a workspace, one command,
+and the checks below.
+
+## The checks that a change must pass
+
+Every rule of the project that a check can hold is held by a **gate**. One script runs them, from anywhere
+in the repository:
+
+```text
+python3 -B tools/gate.py NAME
+```
+
+| Gate | It holds that |
+|---|---|
+| `fmt` | the code is formatted |
+| `lint` | no lint fires |
+| `test` | the tests pass |
+| `msrv` | the workspace builds with the lowest Rust version that it declares |
+| `doc` | the API documentation builds without a warning |
+| `deps` | no dependency breaks the [policy](docs/src/project/dependencies.md) |
+| `layers` | no crate depends on a crate that the table of layers forbids |
+| `repo` | the rules of the repository hold: nothing private is committed, no lint is switched off in passing, every action of CI is pinned |
+| `book` | the book builds without a warning, and no link leads nowhere |
+| `rfcs` | the RFC folder follows its policy |
+| `proof` | every gate above fails on each of the faults that are planted for it |
+| `all` | everything: every gate above |
+
+**Before you push, run one command:**
+
+```text
+python3 -B tools/gate.py prepush
+```
+
+It runs the gates that your change touches, and says which and why. It runs the steps that build through
+a guard, so that they do not take your whole machine: the guard waits while the machine is busy, pauses
+the run while the processor is hot, and says so when it does.
+
+The last line of a gate says `PASSED` or `FAILED`. **A gate never skips:** where a tool is missing, it
+fails and says which. The gates need Python 3.11 or newer, `rustup`, and three tools at the versions that
+`tools/versions` names. [Working on regn](docs/src/project/development.md) describes each gate, what it
+needs, and how to read a failure.
+
+CI runs every gate on Linux, and the tests on macOS and Windows as well, on every push and pull request.
 
 ## What a contribution must meet
 
@@ -42,6 +84,10 @@ must pass, and how to run them.
 - **Say how a thing is known:** measured (with date and version), read, assumed, or proposed.
 - **A decision of lasting effect** changes a [decision record](docs/src/adr/index.md) in the same change.
 - **Less is more.** Nothing is added that no requirement asks for.
+- **Code comes with its tests** and with the pages that describe it. A test names the requirement that it
+  holds.
+- **No dependency without a decision.** regn has none, and the
+  [policy](docs/src/project/dependencies.md) says what a proposal for one must show.
 - **One purpose for each change.** Its message is one summary sentence, then a body that says why.
 
 ## Who decides

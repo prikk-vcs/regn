@@ -31,7 +31,7 @@ regn is one of several projects of the same owner. They share rules about how so
 
 **The code**
 
-- Modules use the file layout of Rust 2018 and later: `foo.rs` beside a folder `foo/`. A file `mod.rs` is not needed. *(RFC 001 proposes to go one step further and to allow no file of that name, so that one layout holds.)*
+- Modules use the file layout of Rust 2018 and later: `foo.rs` beside a folder `foo/`. A file `mod.rs` is not needed. *(RFC 001 goes one step further and allows no file of that name, so that one layout holds. Its gate `repo` fails on such a file.)*
 - Tests live beside the code in files of their own: `foo.rs` with `foo/tests.rs`.
 - The full matrix of checks runs in CI. On a developer's machine, formatting, lints and the tests of the changed crates are run before a push. A heavy run on such a machine is throttled, and only one runs at a time.
 
