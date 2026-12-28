@@ -1,0 +1,2 @@
+Planted: the name of the folder that Git never sees. It is made up.
+.git-exclude

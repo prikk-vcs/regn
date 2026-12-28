@@ -1,0 +1,4 @@
+
+# Planted. No real manifest uses this table, so this text can always be appended.
+[target.'cfg(all())'.dependencies]
+planted = "1"

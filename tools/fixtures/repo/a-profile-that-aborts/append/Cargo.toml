@@ -1,0 +1,4 @@
+
+# Planted: a panic that ends the program at once.
+[profile.release]
+panic = "abort"

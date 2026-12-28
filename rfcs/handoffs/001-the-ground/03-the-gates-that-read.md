@@ -29,10 +29,10 @@ The guard itself: unit 04. `prepush` calls it only once it exists.
 | Tests in test files | `#[test]` in a `.rs` file that is neither named `tests.rs` nor under a folder named `tests`. |
 | Every crate inherits the lints | Each tracked `Cargo.toml` with a `[package]` table says `[lints] workspace = true`. |
 | The one attribute | The attribute of section 7.3 stands before the first item of every test file, with exactly its eight lints in their order, and in no other file. How it is spread over lines does not count: `rustfmt` holds that. No other attribute `allow` or `expect` stands in a `.rs` file, written over one line or several, also inside `cfg_attr`; but for the one of section 7.6. `clippy.toml` holds the one key of section 7.3. |
-| A panic can be caught | No profile in a tracked manifest sets `panic` to `abort`. |
-| One function starts a process | `allow(clippy::disallowed_methods)` outside a test file: any outside `crates/regn-prikk/`, and a second one inside. |
+| A panic can be caught | No tracked manifest and no tracked configuration of Cargo sets `panic` to `abort`. |
+| One function starts a process | `allow(clippy::disallowed_methods)` outside a test file: any outside `crates/regn-prikk/`, a second one inside, and one that does not stand on a function. |
 | Actions are pinned | Every `uses:` of a workflow names a commit by its forty characters. |
-| What a workflow may do | The list of section 7.9 is data in the script. A workflow file that the list does not name fails. So does one without `permissions:` at its top; one whose top-level permissions are more than every one of its jobs may have; a job with a permission that the list does not give it; and `secrets.` anywhere in the file. The gate reads the plain block form only, and fails on anything else under `permissions:`. |
+| What a workflow may do | The list of section 7.9 is data in the script. A workflow file that the list does not name fails. So does one without `permissions:` at its top; one whose top-level permissions are more than every one of its jobs may have; a job with a permission that the list does not give it; and `secrets.` anywhere in the file. So does a job that the list does not name. The gate reads two forms, a block of lines `name: level` and `{}` for none, and fails on anything else under `permissions:` and on whatever could give a permission in a way that it does not see. |
 | A tag is a bare version | Every tag is three numbers with dots between them. |
 | Declared once | Every dependency in a crate's manifest, of any sort and for any target, says `workspace = true`. |
 
@@ -40,11 +40,12 @@ The guard itself: unit 04. `prepush` calls it only once it exists.
 
 1. mdBook has the version that `tools/versions` names.
 2. It builds the book into `target/book/` and puts the site together as the workflow does: the page of `docs/landing/` at the root, the book under `docs/`. Any line of mdBook's output that holds `WARN` or `ERROR` fails the gate.
-3. In every built page: a relative reference leads to a file of the site; a fragment leads to an id of the page that it names; a reference of a page of the book does not lead out of the book. mdBook's own pages for "not found" and for printing are read for files, not for fragments.
-4. The page at the root leads into the book.
-5. In every other tracked Markdown file: a relative link leads to a file that exists.
+3. In every built page: a relative reference leads to a file of the site; a fragment leads to an id of the page that it names; a reference of a page of the book does not lead out of the book; no reference starts at the root of the host. mdBook's own pages for "not found" and for printing are read for files, not for fragments.
+4. Every Markdown file of the book's folder is a page of the book.
+5. The page at the root leads into the book.
+6. In every other tracked Markdown file: a relative link leads to a file that exists.
 
-**`rfcs`.** Section 7.8, one finding for each breach: the name of a file; the status against the folder; a number that appears twice; an RFC that the index does not list at its path; a path in the index that does not exist; a folder of a handoff that belongs to no RFC.
+**`rfcs`.** Section 7.8, one finding for each breach: the name of a file; the status against the folder; a number that appears twice; an RFC that the index does not list at its path; a path in the index that does not exist; a folder of a handoff that belongs to no RFC; a folder of a state inside a handoff.
 
 **`prepush`.** Section 7.9. It fails first on changes that are not committed. It finds the changed files from the difference between `origin/main` and the commit that is checked out; where that cannot be found, it checks everything. It prints what it decided to run, and why. It runs `lint`, `test` and `proof` through the guard when the guard exists, when the mark of section 7.10 is not set, and when the environment does not say `CI`.
 
@@ -54,9 +55,9 @@ The guard itself: unit 04. `prepush` calls it only once it exists.
 
 | Gate | Cases |
 |---|---|
-| `repo` | One for each rule. For "nothing private", one for each pattern that a file can hold: a home path, the private folder's name, an e-mail address, an IPv4 address, an IPv6 address, a hardware address, the first line of a key. For "the one attribute": a test file without it, another file with it, another `allow`, an `expect`, a second key in `clippy.toml`. For "what a workflow may do": a file that the list does not name, a permission that the list does not give, a secret. |
-| `book` | The five of section 6.2, and a link in a Markdown file outside the book that leads nowhere. |
-| `rfcs` | A status that does not match its folder; a number twice; an RFC that the index does not list; a handoff without its RFC. |
+| `repo` | One for each rule. For "nothing private", one for each pattern that a file can hold: a home path, the private folder's name, an e-mail address, an IPv4 address, an IPv6 address, a hardware address, the first line of a key. For "the one attribute": a test file without it, another file with it, another `allow`, an `expect`, a second key in `clippy.toml`. For "one function starts a process": one outside the crate, and a second one inside. For "what a workflow may do": a file that the list does not name, a file without permissions at its top, a permission that the list does not give, permissions that the gate cannot read, a secret. |
+| `book` | The seven of section 6.2. |
+| `rfcs` | A name of another form; a status that does not match its folder; a number twice; an RFC that the index does not list; a path in the index that does not exist; a handoff without its RFC; a handoff with a folder of a state. |
 
 ## Boundaries
 

@@ -1,0 +1,1 @@
+`uses: actions/checkout@v7` does not name a commit by its forty characters

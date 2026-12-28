@@ -1,0 +1,5 @@
+# Planted: a crate that no lint of the workspace holds.
+[package]
+name = "planted"
+version = "0.0.0"
+edition = "2024"

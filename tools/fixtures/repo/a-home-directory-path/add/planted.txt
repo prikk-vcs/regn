@@ -1,0 +1,2 @@
+Planted: a home directory path, of a user that nobody has. It is made up.
+/home/nobody-at-all/notes.txt

@@ -1,0 +1,15 @@
+# Planted.
+name: Planted
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  planted:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - run: echo planted

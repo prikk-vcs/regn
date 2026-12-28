@@ -1,0 +1,2 @@
+Planted: the first line of a private key. Nothing follows it: this was never a key. It is made up.
+-----BEGIN OPENSSH PRIVATE KEY-----

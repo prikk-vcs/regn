@@ -1,0 +1,1 @@
+.github/workflows/ci.yml: the workflow has no `permissions:` at its top

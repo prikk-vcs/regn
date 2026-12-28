@@ -1,0 +1,2 @@
+Planted: a hardware address, of the kind that no maker gives out. It is made up.
+02:00:5e:10:20:30

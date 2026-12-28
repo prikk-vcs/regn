@@ -69,11 +69,24 @@ mdbook build docs
 
 The output goes to `docs/book/`, which is not committed. The book is configured to fail on a page that `SUMMARY.md` names and that does not exist.
 
-Three things that a build on your machine does not tell you. Until RFC 001 builds the gate that holds them, they are yours to watch:
+**A build on your machine does not tell you enough.** mdBook ends with success where the reader gets a broken page. The gate `book` holds what the build does not:
 
-- **A warning is a fault.** mdBook ends with success after a warning, for example for a word in angle brackets outside code, which a browser takes for an HTML tag and does not show. Write such a word as code.
-- **No page of the book is named `README.md`.** mdBook publishes such a page as `index.html` and does not correct the links that lead to it. The index of a folder is `index.md`.
-- **A page of the book links only to pages of the book** by a relative path. Anything else in the repository is named in words or by its full address, because the published book does not hold it.
+```text
+python3 -B tools/gate.py book
+```
+
+It builds the book into `target/book/`, puts the site together as the workflow does, and reads every built page as a browser does.
+
+| It fails on | Why, and what to do |
+|---|---|
+| any warning of mdBook | **A warning is a fault.** mdBook ends with success after a warning, for example for a word in angle brackets outside code, which a browser takes for an HTML tag and does not show. Write such a word as code. |
+| a reference in a built page that leads to no file of the site, or to a place that the page does not hold | A link to a page named `README.md` is the common case: mdBook publishes such a page as `index.html` and does not correct the links that lead to it. **No page of the book is named `README.md`:** the index of a folder is `index.md`. |
+| a reference that leads out of the book, or that starts at the root of the host | **A page of the book links only to pages of the book**, by a relative path. Anything else in the repository is named in words or by its full address, because the published book does not hold it. And the site does not live at the root of its host. |
+| a Markdown file under `docs/src/` that `SUMMARY.md` does not name | Nobody can read such a page in the book. |
+| a page at the root of the site that does not lead into the book | The root holds one page, and its one task is to lead there. |
+| a relative link in any other Markdown file of the repository that leads to no file | The README, the roadmap, the RFCs and the handoffs are read in the repository, and their links are followed there. |
+
+mdBook's own two pages, for "not found" and for printing, are read for files and not for places.
 
 ### The site
 
@@ -106,7 +119,12 @@ The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the c
 | `doc` | the API documentation builds without a warning | `cargo doc --workspace --no-deps --locked`, with warnings as errors |
 | `deps` | no dependency breaks the policy for dependencies | `cargo deny check`, then `cargo audit`, then a look at where every package comes from. It needs the network. |
 | `layers` | no crate depends on a crate that the table of layers forbids | `cargo metadata`, compared with the table at the top of the script |
+| `repo` | the rules of the repository hold | A reading of every file that Git tracks, and of the tags. See below. |
+| `book` | the book builds without a warning, and no link of the site or of a page beside it leads nowhere | mdBook, then a reading of every built page. See *Building the book* above. |
+| `rfcs` | the RFC folder follows its policy | A reading of `rfcs/`. See below. |
 | `proof` | every gate above fails on each of its planted faults, and names it | See below. |
+| `prepush` | what is to hold before a push | The gates that the change touches. See below. |
+| `all` | everything | Every gate from `fmt` to `proof`, in this order, without `msrv`. It goes on after a failure, and ends with one line for each gate. CI runs it. |
 
 ### Every gate is proven
 
@@ -132,11 +150,65 @@ Three things follow for whoever changes a rule:
 
 The gate also runs the tests of the script, under `tools/tests/`.
 
+### The rules of the repository
+
+The gate `repo` reads every file that Git tracks, but for the planted faults under `tools/fixtures/`, which must look like what it forbids.
+
+| Rule | It fails on |
+|---|---|
+| **Nothing private is committed.** | In the text of a file or in its name: a home directory path; the name of the folder that the project keeps out of Git, anywhere but in `.gitignore`; an e-mail address, anywhere but in `LICENSE` and `NOTICE`; an IPv4 or IPv6 address, unless it is a loopback address or of a range that is kept for documentation; a hardware address; the first line of a private key; a text with the shape of a token of a large host. |
+| No file is named `mod.rs`. | Such a file. |
+| A test stands in a test file. | `#[test]` in a file that is neither named `tests.rs` nor below a folder named `tests`. |
+| Every crate inherits the lints. | A crate's manifest without `[lints] workspace = true`. |
+| No lint is switched off in passing. | A test file without the attribute of test files, or with it twice; that attribute in any other file; any other attribute that holds `allow` or `expect`, also inside `cfg_attr`; a key in `clippy.toml` other than `disallowed-methods`; a second configuration of Clippy. |
+| A panic can be caught. | `panic = "abort"` in a manifest or in a configuration of Cargo. |
+| One function starts a process. | `#[allow(clippy::disallowed_methods)]` outside the crate `regn-prikk`; a second one inside it; one that does not stand on a function. |
+| Every action is pinned. | A `uses:` in a workflow that does not name a commit by its forty characters. |
+| A workflow may do what its list gives it. | A workflow file that the list `WORKFLOWS` at the top of the script does not name; one without `permissions:` at its top; a job that the list does not name; a permission that the list does not give to that job; a use of a secret, or of the token of the run; and whatever the gate cannot read with certainty. |
+| A tag is a bare version. | A tag that is not three numbers with dots between them. |
+| Every dependency is declared once. | A dependency in a crate's manifest that does not say `workspace = true`. |
+
+**The gate is a net, not a proof.** Its patterns are broad on purpose, and a reviewer still reads every change.
+
+**A false alarm of the first rule** is answered by an entry in the list `ALLOWED` at the top of `tools/gate.py`: the file, the text that was found, and the reason why that text is not private. A review reads the entry. An entry that the gate no longer needs fails the gate, so that none outlives its reason. No entry can allow a key or a token. **Never narrow a pattern until the repository passes.**
+
+**A false alarm of another rule** is answered by other words. The gate does not parse Rust: it also finds an attribute that stands in a comment.
+
+**How a workflow is read.** Python's standard library reads no YAML, so the gate knows plain block structure only, and **fails on what it cannot read with certainty**: `permissions:` in any form but a block of lines `name: level`, or `{}` for none; the word `permissions` anywhere but at the top of the file and at the top of a job; a mapping in braces; an anchor; a key in quotes; a tab in the indentation; a second document. Write a workflow plainly. To give a workflow more, change the list first: that is a change of RFC 001, section 7.9.
+
+### The RFC folder
+
+The gate `rfcs` holds what the lifecycle policy names as invariants. It fails on:
+
+- a file in a folder of a state that is not named `NNN-slug.md`;
+- a status that does not begin with the word of its folder: `Proposed` in `proposed/`, `Accepted` in `accepted/`, `Implemented` in `done/`, `Withdrawn` or `Superseded` in `archive/`;
+- a number that appears twice;
+- an RFC that `rfcs/README.md` does not list at its path, and a path in that index that does not exist;
+- a folder under `rfcs/handoffs/` that does not carry the name of an RFC, and a folder of a state inside a handoff.
+
+An RFC that moves to another folder changes its status and its line in the index in the same commit, or this gate fails.
+
+### Before a push
+
+```text
+python3 -B tools/gate.py prepush
+```
+
+**It fails first on a working tree with changes that are not committed:** what would be pushed is then not what was checked. Then it reads which files differ between the remote `main`, as it was last fetched, and the commit that is checked out. It prints what it decided to run, and why, and runs it:
+
+| Gate | When |
+|---|---|
+| `fmt`, `repo`, `rfcs` | Always. |
+| `lint`, `test` | For the crates that hold a changed file, and for the crates that depend on them. For the whole workspace when a manifest, the lock file, `rust-toolchain.toml`, `clippy.toml` or `deny.toml` changed, or anything under `tools/`, `.github/` or `.cargo/`. |
+| `book` | When a Markdown file or anything under `docs/` changed. |
+| `proof` | Whenever the whole workspace is checked. |
+
+Where the difference cannot be found, everything is checked. The gates `doc`, `deps`, `layers` and `msrv` are left to CI, which runs everything.
+
 ## 7. What RFC 001 will still add
 
 RFC 001 is accepted since 2026-12-28, and the architect builds it. With its next units this page gains:
 
-- the gates for the rules of the repository, for the book and for the RFC folder, and the two gates that run others: one before a push, one for everything;
 - how a heavy run is started so that it does not take the whole machine;
 - CI: what runs on a push, and on which systems;
 - how a release is prepared.

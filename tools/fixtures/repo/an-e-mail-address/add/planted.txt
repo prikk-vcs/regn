@@ -1,0 +1,2 @@
+Planted: an e-mail address, at a name that no host can have. It is made up.
+nobody@example.invalid
