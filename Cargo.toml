@@ -1,0 +1,40 @@
+# The workspace of regn. Its design is RFC 001: rfcs/accepted/001-the-ground.md.
+
+[workspace]
+resolver = "3"
+# Each crate is named. No pattern takes in a folder by its place.
+members = ["crates/regn"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+# The lowest Rust version. The gate `msrv` proves it.
+rust-version = "1.85"
+license = "Apache-2.0"
+authors = ["nabbisen"]
+repository = "https://github.com/prikk-vcs/regn"
+# The address of the documentation. The help text of the command shows it.
+homepage = "https://prikk-vcs.github.io/regn/docs/"
+# Nothing is published until the owner decides about the names on the registry.
+publish = false
+
+# The lints are errors in the gate `lint`, which passes `-D warnings`.
+# Every crate inherits them: `[lints] workspace = true`. The gate `repo` holds that.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+arithmetic_side_effects = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+disallowed_methods = "deny"
+print_stdout = "deny"
+print_stderr = "deny"

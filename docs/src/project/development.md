@@ -7,7 +7,7 @@
 
 ## 1. What exists today
 
-**Documents only.** There is no code yet.
+**The documents, and the beginning of the ground.** RFC 001 is being built, unit by unit. The command `regn` exists: it prints its version and its help.
 
 | Where | What |
 |---|---|
@@ -19,6 +19,10 @@
 | `docs/` | This book, in `docs/src/`, and the one page at the root of the site, in `docs/landing/`. |
 | `.github/workflows/docs.yml` | The workflow that publishes the site. |
 | `rfcs/` | The RFCs, their index and their templates. |
+| `Cargo.toml`, `Cargo.lock` | The Cargo workspace with the lints that every crate inherits, and its lock file. |
+| `rust-toolchain.toml` | The one compiler for developers, CI and releases. |
+| `clippy.toml` | The one call that only one function may make. |
+| `crates/regn/` | The command. |
 
 ## 2. How a change is made
 

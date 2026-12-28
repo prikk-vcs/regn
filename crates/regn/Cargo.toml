@@ -1,0 +1,15 @@
+[package]
+name = "regn"
+# The help text of the command shows this line.
+description = "A contribution network for people and projects, built beside the Prikk version-control system."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

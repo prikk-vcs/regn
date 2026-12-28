@@ -1,0 +1,5 @@
+# Shipped code starts a process in one place only (RFC 001, section 7.6).
+# This file holds no other key: the gate `repo` fails on one.
+disallowed-methods = [
+    { path = "std::process::Command::new", reason = "only one function of regn-prikk starts a process" },
+]
