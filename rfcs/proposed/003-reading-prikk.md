@@ -1,0 +1,549 @@
+# RFC 003 — Reading Prikk
+
+**Status.** Proposed
+**Tracks.** Roadmap release 0.3.0. Requirements CAP-4, CAP-5 (its first part), EV-1 to EV-6, EV-8, EV-10 to EV-12, PRV-7, SEC-1, SEC-2, SEC-4, SEC-11 to SEC-14, INT-1, INT-2, INT-6, UX-5. Decision records 0003, 0006, 0007, 0008, 0016. Upstream dependencies UD-2, UD-3, UD-8.
+**Touches.** New crate `regn-prikk`. `regn-model` (bases, standing, their rules). `crates/regn` (`regn check`, `regn show`). `.github/workflows/ci.yml` (Prikk in CI). [Upstream](../../docs/src/project/upstream.md). The [threat model](../../docs/src/design/threat-model.md).
+
+| | |
+|---|---|
+| **Author** | The architect |
+| **Date** | 2026-12-28 |
+| **Depends on** | [RFC 002](002-statements-and-the-record-format.md). **Prikk 0.73.0, published**, for the release; the measurements run on the newest published Prikk until then. |
+| **Decision records** | It supplies the evidence that [ADR 0006](../../docs/src/adr/0006-records-live-in-prikk-history.md) and [ADR 0016](../../docs/src/adr/0016-a-record-names-its-own-keys.md) still need. |
+
+*The form.* This RFC keeps the headings of the template, with one difference: section 3 is "What was measured", section 4 "What is not measured yet", and section 5 holds goals and non-goals together. What is true today is, for this RFC, what was measured.
+
+**This is a second version, written on the day of the first, and it is validation first.** The first took the speaker of a statement from Prikk's report of who signed, and "sealed by the project" from the keys that a copy adopts. A review showed both to be wrong, and a second measurement confirmed it (section 3). Sections 3 and 4 hold what was measured and what was not. The design of sections 6 and 7 stands on the measured part. It is not ready to be accepted until the items of section 4 that are marked *before acceptance* are answered.
+
+## 1. In brief
+
+- regn learns everything about signatures, seals and order by **starting the `prikk` command and reading its reports**. It verifies no signature itself.
+- **A fixed list says which Prikk commands regn may start.** All of them read. None can read a seed, and each is started with an empty home, where no key can be found. A test fails on any other.
+- **Prikk's reports are compared with what the signed text names.** A speaker counts when Prikk reports a signature by exactly the key that the statement names. A seal is the project's when the record names the key that made it. regn never takes a name from a signature, and never takes the keys of a copy for the keys of a project.
+- **Everything is derived from history, never from the files of a working folder.**
+- **What Prikk does not say, regn does not conclude.** A listing that was cut short, a report of an unknown version, a value that regn does not know, or a call that fails stops the check or gives *not judged*. It never gives a pass, and it is never read as "no".
+- This RFC adds the full **`regn check`** and **`regn show`**.
+
+## 2. Problem and motivation
+
+[RFC 002](002-statements-and-the-record-format.md) defines what a statement says about itself: its record, and the key of its speaker. Whether that is true is decided here, from Prikk's history. This RFC measures what Prikk's command reports, lists what it does not report, and designs the one crate that turns the reports into regn's vocabulary, so that every gap ends in "not judged" and none in a pass.
+
+## 3. What was measured
+
+### 3.1 How
+
+**On 2026-12-28, on the published Prikk 0.71.0, on Linux, with throwaway keys made for the purpose.** An earlier measurement of the same day asked narrower questions; this one repeats them and replaces it.
+
+Two ways of starting `prikk` were kept apart:
+
+| | Environment | Used for |
+|---|---|---|
+| **As a person** | Cleared, with a home folder of that person's own, which holds their keys. Four people: a maintainer, two contributors, one more maintainer. And a "host" with a home that holds no key. | Every command that writes: `setup`, `commit`, `seal`, `sync`, `merge`, `trust`, `bundle`. |
+| **As regn would** | Cleared, with four variables: `HOME`, a new folder that holds nothing but one empty folder; `XDG_CONFIG_HOME`, that empty folder; `LANG`, set to `C.UTF-8`; and `PATH`, the folder of `prikk` and two system folders. **No file is in that home.** | Every read. |
+
+For each call the standard output, the standard error and the exit code were stored. An exit code is given below wherever it was not 0.
+
+### 3.2 The commands
+
+```text
+# A. A maintainer starts a project and its record
+prikk setup project ; prikk key public --role author ; prikk key public --role maintainer
+prikk commit -m … ; prikk seal --allow-no-audit            # the root; then a statement about a translator
+
+# B. A contributor writes a statement about their own work and proposes it
+prikk bundle export --ref heads/main --output … --with-ref-log                    (maintainer)
+prikk setup … ; prikk trust maintainer add --key-id … --public-key …             (contributor)
+prikk bundle import --input … --adopt
+prikk commit -m … ; prikk seal --allow-no-audit                                   (contributor)
+prikk sync have heads/main --output …                                             (maintainer)
+prikk sync build heads/main --have … --output …                                   (contributor)
+prikk sync accept … --claims-out … --format json ; prikk sync pending --format json   (maintainer)
+prikk sync seal heads/main --claims …
+prikk bundle export … --with-ref-log ; prikk bundle import … --adopt   # the contributor takes the branch back
+
+# C. The reads, started as regn would
+prikk --version
+prikk verify --format json
+prikk log --paths --format json --limit N          # also: without --paths, without --limit, --limit 0, --after BLOCK, --ref REF
+prikk show <patch id> --format json                # also: <block id>
+prikk tree --prefix .regn/statements --format json # also: --ref <block id>
+prikk cat --path … --format json                   # also: --output FILE, --ref, --max-bytes
+prikk trust maintainer list --format json ; prikk trust author list --format json
+prikk trust maintainer check --key-id … --format json
+prikk status --format json ; prikk sync pending --format json ; prikk format show
+
+# D. A copy with no signing key, fed from a bundle
+prikk init ; prikk trust maintainer add … ; prikk bundle import --input … --adopt ; the reads of C ; prikk seal
+#    and a second one, fed without --adopt: the branch is "received"
+
+# E. Later changes of statement files, each committed and sealed
+an edit ; prikk mv ; two new files in one commit ; a deletion ; the same path created again ; a symbolic link
+
+# F. Two commits, then one seal.   G. 35 blocks.   H. A maintainer key retired in a copy.
+# I. Two branches merged.          J. The same statement text committed by another person.
+# Q. Reads where there is nothing: not a repository; an id that nothing has.
+```
+
+### 3.3 The results
+
+| # | Question | Result |
+|---|---|---|
+| M-1 | Do the reads work with an empty home? | **Yes, all of them.** No read needs a key or a configuration. |
+| M-2 | What does `show <patch id>` report? | One `author` object: `outcome`, `key_id`, and the full `public_key`. Every operation of the patch, and for a created file its text. A `state`: `sealed`, `queued` or `pending`. It works for a patch in any of the three states. |
+| M-3 | After "an author proposes, the receiving maintainer seals": what is on the patch and on the block? | The contributor's signature is on the patch (`sound`, with the contributor's public key). In the project's repository the block is sealed by the maintainer's key. |
+| M-4 | **In the contributor's own copy, before the project sealed: which key sealed the block?** | **The contributor's own maintainer key.** That copy adopts two keys, its own and the project's, and `verify` names the contributor's key in its field `trusted_by` for the block. |
+| M-5 | And after the contributor took the project's branch back? | The same block carries **both seals**, each `sound`. The field `trusted_by` names **one**: the contributor's. |
+| M-6 | How are sealing keys named? | `verify` and `log`: by **key id only**. `trust maintainer list` gives the public key for each key id that the copy adopts. For keys made by 0.71.0 a key id is `ed25519-` and the first 16 digits of the public key. |
+| M-7 | A maintainer key is retired in a copy. What then? | `verify` still passes and still reports that key's seals as `sound`. `trust maintainer list` no longer lists the key; its entry in the copy's trust history has no public key; `trust maintainer check` answers `trusted: false, public_key: null` with exit code 1. **No read gives the public key of a retired key.** |
+| M-8 | Does a copy with no signing key read the same? | **Yes.** `verify` passed; `log --paths`, `show` and `tree` gave the same. `seal` was refused, exit code 1. |
+| M-9 | And a copy that received the branch without adopting it? | `verify` passed. `log`, `show <patch id>` and `tree --ref` work. **`log --paths` refuses, exit code 1.** |
+| M-10 | What do later changes look like in `log --paths`? | An edit: `edit-text`. A move: `rename-path` with both paths. A deletion: `delete-node`. A path created again after a deletion: a second `create-file`, in another patch. Each operation carries its patch id. |
+| M-11 | One commit with two new statement files? | **One patch** with two `create-file` operations. A commit takes every change of the working folder into one patch. |
+| M-12 | Two commits, one seal? | One block with two patches. Its operations are listed in the order of the patches. |
+| M-13 | A symbolic link in the working folder? | `commit` refuses, exit code 1, and so does every later commit until the link is gone. |
+| M-14 | A patch that is committed and not sealed? | Not in `log`, not in `tree`. `status` lists it, and `show` reports it as `queued`. A proposal that was accepted and not sealed is listed by `sync pending` and reported as `pending`. |
+| M-15 | How much does `log` list? | **20 blocks unless told otherwise**, with `truncated: true` when there are more. With `--limit 100000` it listed all 35, with `truncated: false`. |
+| M-16 | A merge that Prikk proves safe? | A block of kind `Merge` with two parents. In the branch's listing it carries the operations of the patches that came from the other branch. The other branch's own block is not listed. `show` works on the merged patch and on the merge block. A copy with no key reads the same. |
+| M-17 | Which kinds of block and of operation appeared? | Blocks: `Root`, `Normal`, `Merge`. Operations: `create-file`, `edit-text`, `rename-path`, `delete-node`. With `--paths`, every block had its operations. |
+| M-18 | What does a refusal look like? | A JSON report `refusal-v1` on standard output, exit code 1, with a short id (`not-a-repository`, `object-not-found`, `refused`) and a `message`. **The message, and the field `repository` of other reports, hold paths of the local machine.** |
+| M-19 | The same statement text and commit message, committed by another person? | **Another patch id.** |
+| M-20 | Time? | All reads of the same history, by then 37 blocks long: about a hundredth of a second each. |
+
+The schema versions seen: `verify-report-v1`, `log-report-v1`, `show-report-v1`, `tree-listing-v1`, `path-content-v1`, `trust-list-v1`, `trust-author-list-v1`, `trust-check-v1`, `status-report-v1`, `sync-pending-v1`, `sync-accept-v1`, `bundle-import-report-v1`, `refusal-v1`.
+
+The scripts and all their outputs are kept by the architect outside the repository, because the outputs hold paths of the machine that ran them. The commands above are enough to repeat the measurement.
+
+### 3.4 What was read, and could not be measured
+
+Prikk's reference states:
+
+- that signatures are kept outside what identifies an object, so that adding one does not change the object's id;
+- that a patch signed again by another key, delivered with that key, "verifies perfectly";
+- that two signers of the same content become one stored object which carries both signatures, and that no signer outranks another;
+- that where a patch has several AUTHOR signatures, `show` names one: the one that failed, else the first without a recorded key, else the first by key id.
+
+**None of this could be made to happen with Prikk's own commands** (M-19). The design below is safe under every reading of these sentences: it accepts a speaker only on an exact match. What a forged or a second signature looks like in a report is still to be seen (V-1).
+
+## 4. What is not measured yet
+
+| # | Item | Why it matters | When |
+|---|---|---|---|
+| V-1 | **A patch whose signature was replaced, and one with a second signature.** What `show` reports for each, and that the rule of section 7.6 gives *not judged* or a refusal, and never a wrong speaker. It needs a prepared bundle that Prikk's commands cannot make. | It is the attack that the model is built against. | **Before acceptance** |
+| V-2 | **A rollback.** `log` says that it lists rollback blocks, and a block has the fields `rollback_block` and `rollback_patch_count`. What a rollback does to the operations of a statement file. | "Written once" must name it. Until then a history that holds one is not judged. | **Before acceptance** |
+| V-3 | **Cost.** Time and memory for a record of 1,000 and of 10,000 statements, and for a code history of 100,000 blocks: one `log --paths`, and one `show` for each patch that creates a statement. | The bounds of section 7.3 are set from it. | Before 0.3.0 is released |
+| V-4 | **macOS and Windows.** Paths, line endings, the name of the program, and which variables give Prikk its home there. | The tool is to run there (requirement OPS-4). | In CI, with the build |
+| V-5 | **Two adopted keys under one key id; a key adopted under two ids.** What `trust maintainer list` reports in its fields `defect` and `also_adopted_as`. | A key id must lead to exactly one public key, or to none. | **Before acceptance** |
+| V-6 | **Histories written by older versions of Prikk, and older repository formats.** Whether every block still comes with its operations. | Fail closed is designed; how often it happens is not known. | Before 0.3.0 is released |
+| V-7 | **A deletion or a move of the folder `.regn` or `.regn/statements`.** Whether it is reported as one operation on the folder, or as one for each file. | The rules of section 7.5 must see every statement that it touches. | **Before acceptance** |
+| V-8 | **`prikk remote`:** its reports and its refusals. | Following, in phase 2. | When Prikk 0.73.0 is published |
+| V-9 | **Every measurement of section 3, again, on Prikk 0.73.0.** | The lowest Prikk version is 0.73.0. | When it is published |
+
+**V-1 is answered by a test tool of regn's own.** It is built on Prikk's library crates at one pinned version, makes a bundle that holds such a patch, and is never part of the program or of what the program depends on. The architect makes it with the measurement, so that this item waits for nobody. A published test file from Prikk would be better, because Prikk has tests of its own for this case; a request for one is among those of OQ-17, and if it comes, the tool is retired.
+
+## 5. Goals and non-goals
+
+**Goals.** One crate that knows Prikk. A fixed list of commands. Reports read strictly. Bases and standing derived by rules that live in one place and are tested with planted wrong inputs. The full check of a record, for people and for programs.
+
+**Non-goals.**
+
+- Fetching anything. The tool reads a repository that is already on the machine. The RFC on following adds sources.
+- Reading a branch that a copy received and did not adopt (M-9). regn refuses it in plain words; design question DQ-14.
+- Patches that are committed and not sealed. `regn check` reads history and says that it did not look at what waits.
+- Changing anything in a repository, the keys that it adopts included.
+- Actors and bindings (the RFC on actors and keys). Pages. Any change to Prikk.
+
+## 6. What people and programs see
+
+### 6.1 `regn check`
+
+```text
+regn check [--record RECORD_ID] [--format json]
+```
+
+Run at the root of a working copy. It reads the history of the branch that is checked out.
+
+```text
+$ regn check
+Record    ddf4de42ed8b7580fcd35717aae6f128bcf399357a3784d3a889c8045dcd66c4/project-0000000000000001
+          It is the only record on this branch.
+          regn cannot tell whether this is the record of the project you mean.
+          Compare its id with the one that the project publishes.
+Project   "Example project"
+          A name is a label. The record is the id above.
+Keys      The record names 1 maintainer key:
+            b3956dae8776aad8e85a71277100f7f41b4eed897f6c3660c15c240948387574
+          This copy adopts it, so Prikk checked its seals here.
+
+3 statements of this record. 3 stand.
+
+  contribution: review, "The storage design."
+    id          5057ef3ebf4c4654b8482faee0dd5a9dcd8c9efee2e53a1f1779afd23335fe6a/contribution-0000000000000003
+    standing    acknowledged by the project
+    speaker     key a411b88bbd62168e82cc066dd459d47b531c7d6482be2fed45e3f6d7c8f24321
+                The statement names this key, and Prikk reports its signature on the patch
+                that created the statement.
+                This does not say who holds the key.
+    sealed by   key b3956dae8776aad8e85a71277100f7f41b4eed897f6c3660c15c240948387574
+                The record names this key as the project's, and Prikk reports its seal.
+                This does not say that its holder checked what the statement says.
+    subject     the speaker
+    time        the statement says "2027-02"; Prikk records order, not time
+
+  …
+
+Read: the history of the branch heads/main, with prikk 0.73.0.
+Not looked at: files in this folder that are not committed, and patches that are not sealed.
+  `regn check --files-only` checks the form of the files here. `prikk status` shows what waits.
+Nothing was fetched: this is the record as this copy holds it.
+```
+
+The ids and keys are those of the measurement. In the contributor's own copy, before the project sealed, the same statement reads:
+
+```text
+    standing    said, not sealed by the project
+    sealed by   key a14a63a68d2f7f0f194d4e27265d3ad2273b28eba9e0134a1310ca74afe025cc
+                The record does not name this key for this block. Its seal says nothing about the project.
+```
+
+**The record.** This is the basis *record as told*. Its two fixed sentences are the last two lines under `Record` above, and before them stands who gave the id. With `--record`, regn reads that record and says "Given on the command line." Without it, regn reads the only record whose root lies on the branch, and says "It is the only record on this branch." Where the branch holds several roots, regn stops and lists their ids.
+
+**The keys.** regn lists the keys that the record names at the newest block, and says for each whether this copy adopts it. It also lists a key that the copy adopts and the record does not name, with: "Its seals say nothing about this project." It never says who adopted a key: Prikk's reports do not say.
+
+| Result | Exit code |
+|---|---|
+| Prikk's own verification passed, the whole history could be read, the record has no fault, and every statement of it could be judged. | 0 |
+| Anything else. The output says what: a fault of the record, a statement that is *not judged*, or a check that could not run. | 1 |
+| A command that was not understood | 2 |
+
+**Exit code 0 says that the record is in order. It does not say that every statement is acknowledged:** a statement that the project has not sealed is in order, and is shown with the standing it has.
+
+`--format json` gives the same content with `"schema_version": "regn-check-report-v0"`. Neither form holds a path of the local machine or any free text that Prikk wrote (requirement SEC-11). **The fields of that report are not yet written here.** They carry the lines above, one field for each, with the ids of faults and refusals, and they are fixed in this section before the RFC is accepted (section 14).
+
+### 6.2 `regn show STATEMENT_ID`
+
+One statement, with everything section 6.1 shows for it, and with the full text of the file as its creating patch wrote it. It takes `--record` as `regn check` does.
+
+### 6.3 When something is in the way
+
+Each has one sentence of regn's own that says what happened, that nothing was changed, and the way on (requirement UX-5). **Prikk's own message is never copied:** it can hold a path of the machine. Where Prikk's account helps, regn names the Prikk command that shows it.
+
+| Situation | regn says |
+|---|---|
+| `prikk` is not found. | That regn needs Prikk, and where its documentation is. |
+| Prikk is older than the lowest version. | Both versions, and that nothing was checked. |
+| Prikk is newer than the range that this regn was tested with. | Both, that the check ran, and that its result is marked *not confirmed for this Prikk*. The exit code is 1. |
+| A report has a schema version that this regn does not know. | The report's name and version, and that nothing was judged. |
+| `prikk verify` does not pass. | That regn judges no statement of a history that Prikk does not verify, and that `prikk verify` gives Prikk's account. |
+| This is not a repository. | That. |
+| The branch holds no record. | That, and how a record begins. |
+| The branch holds several records and none was named. | Their ids, and `--record`. |
+| The branch was received and not adopted. | "regn cannot read this branch yet: this copy received it and has not adopted it." |
+| The history is longer than regn reads, a block came without its operations, or the history holds a kind of block or of operation that regn does not know. | Which of them, and that nothing was judged. |
+| The repository changed while regn was reading. | That, and to run the check again. |
+
+## 7. Design
+
+### 7.1 The one crate
+
+`regn-prikk` is the only crate that starts `prikk` and the only one that knows the shape of a Prikk report. It gives the rest of regn values of `regn-model`: a public key, a patch id, "Prikk reports a signature by this key on this patch, with this outcome", "this block carries a seal by this key, with this outcome". If Prikk changes, one crate changes.
+
+### 7.2 The commands that regn may start
+
+| Command | For |
+|---|---|
+| `prikk --version` | The version check. |
+| `prikk verify --format json` | Prikk's own verification; every seal on every block, by key id, with its outcome. |
+| `prikk trust maintainer list --format json` | The public key behind each key id that this copy adopts. |
+| `prikk log --paths --limit N --format json` | The blocks of the branch, in order; for each, the operations of its patches and the paths they name. |
+| `prikk tree --prefix .regn --format json` | The entries under `.regn/` at the newest block: a second account of what the operations must add up to. |
+| `prikk show <patch id> --format json` | The signature that Prikk reports for a patch; the text of a file that the patch created. |
+
+**The list is data in one place, and a test fails when `regn-prikk` can start anything that is not on it.** No command on it reads a seed, and each ran with an empty home in the measurement. `commit`, `seal`, `sync`, `setup`, `merge`, `bundle`, every `key` command and every `trust` command that changes something are not on it (requirement SEC-1, invariant INV-1).
+
+### 7.3 How the process is started
+
+- **Directly, never through a shell.** Arguments are a list. An id is checked to be exactly 64 lower-case hexadecimal digits before it is used.
+- **The program** is the `prikk` found on `PATH` when regn starts, resolved once to an absolute path. A relative entry of `PATH`, or an empty one, is skipped.
+- **The environment is cleared.** On Linux the child gets four variables and no other: `HOME`, a **folder that regn makes new for the run**, readable by the user alone, which holds nothing but one empty folder, and which regn removes at the end; `XDG_CONFIG_HOME`, that empty folder; `LANG`, set to `C.UTF-8`; and `PATH`, which holds the folder of the resolved `prikk` and nothing else. So the child could not find a seed even if a command tried. The measurement of section 3 ran with these variables; its `PATH` held two system folders more, and that the reads need neither is confirmed with V-9. The lists for macOS and Windows are set from V-4.
+- **Standard input is closed.** Standard output and standard error are read with a bound on their size, and the call has a bound on its time. Passing a bound stops the child and fails the check. regn sets no bound on the child's memory; on a host, the sandbox does ([threat model](../../docs/src/design/threat-model.md), C-16d).
+- **The working folder** is the repository.
+- **First values of the bounds:** 120 seconds for a call; 64 MiB for a report; 100,000 blocks for `log`. They are set anew from V-3 before the release, and the reference names them.
+
+### 7.4 How a report is read
+
+1. It is parsed with `regn-json`: a repeated key, or a text beyond the bounds, fails the call.
+2. **Its `schema_version` must be one that this regn lists.** Otherwise the call counts as not made.
+3. **A key that regn does not know is ignored,** because Prikk's contract says that a version only gains fields.
+4. **A value that regn does not know, in a place where Prikk's set of values is open, is carried as "unknown" with its text.** It never equals a known value and never counts as a pass. Examples: an `outcome` other than the four that Prikk documents; a kind of block; a kind of operation.
+5. **A field that regn needs and does not find** fails the check.
+6. **Free text and local paths are dropped where they are read:** a `message`, a `repository`, the message of a commit. They never reach `regn-model` (requirement SEC-11). A short token of Prikk, such as the id of a refusal or the name of a branch, is passed on only if it is made of ASCII letters, digits, `-`, `_`, `.` and `/`, and is at most 128 bytes long.
+7. **A `refusal-v1` report** is read for its id, which regn turns into a sentence of its own (section 6.3).
+
+### 7.5 Reading the history
+
+Every step must succeed, or regn stops and judges nothing. This is requirement SEC-14: no partial reading is ever shown as a record.
+
+| Step | Call | What must hold |
+|---|---|---|
+| 1 | `--version` | The version is at least the lowest one. |
+| 2 | `verify` | `verdict.ok` is true. regn keeps the seals of every block. |
+| 3 | `trust maintainer list` | regn keeps, for each entry without a `defect`, its key id and its public key. **A key id that leads to two public keys leads to none.** |
+| 4 | `log --paths --limit N` | `truncated` is false. Every block has its `operations`. Every block is of kind `Root`, `Normal` or `Merge`, and no block is a rollback or holds rolled-back patches. Each block names the next older one among its parents, and the oldest is of kind `Root`. Every block has seals from step 2. |
+| 5 | `tree --prefix .regn` | Its point is the newest block of step 4. If it is not, the repository changed between the calls. |
+| 6 | (no call) | regn walks the blocks from the oldest to the newest, and the operations of each in their order. An operation **touches the record** when one of its paths is `.regn` or lies under it. Section 7.6 says what each kind of operation does. An operation of a kind that regn does not know stops the check wherever it is, because regn cannot tell which paths it touches. |
+| 7 | (no call) | The files that step 6 leaves standing must be exactly the plain files that step 5 lists. A difference stops the check: the two accounts disagree. |
+| 8 | `show <patch id>`, once for each patch that created a statement file | The operation that names the path is a `create-file` with a text. regn keeps the text, and the one signature that Prikk reports. |
+
+The text of a statement is what step 8 returns: what the creating patch wrote. regn never reads a statement from the working folder, and never from the tip of the branch.
+
+### 7.6 Judging
+
+**Three answers, never two.** Every question of this section has three answers: *yes*, *no* and *not judged*. regn answers "no" only where it could decide it. What it could not decide is *not judged*, and is never treated as "no": not for a signature, not for a seal, not for a deletion, and not for the keys of a record. **And every answer is about this copy.** Another copy can hold a signature or a seal that this one lacks (M-5).
+
+**The operations.** Prikk's reference names seven kinds of operation. The measurement saw four of them (M-17).
+
+| Operation that touches the record | Effect |
+|---|---|
+| `create-file` at `.regn/statements/<a permitted name>`, where no statement stands | A statement is created. Its id is this patch and this name. |
+| `create-file` at such a path, where a statement stands | A fault: `created-where-a-statement-stands`. The statement that stands is not changed. |
+| `create-file` of another file directly under `.regn/statements/` | A fault, with the refusal id `bad-file-name`. |
+| `create-file` at any other path that touches the record | A fault: `stray-file`. |
+| `create-symlink` | A fault, with the refusal id `not-a-plain-file`. regn follows no link. |
+| `edit-text`, `replace-binary`, `change-perm` | The statement at that path has a fault: `edited`, with the patch. |
+| `rename-path` | Every statement at or under either path has a fault: `moved`. A file that a move brings to a path that touches the record is no statement, because no patch created it there: it is the same fault. |
+| `delete-node` | For every statement at or under that path: the rule of deletion, below. |
+
+A statement with a fault is not shown as standing. That can only make regn show less.
+
+**The speaker.** For a statement whose text follows the form, with the one signature that Prikk reports for its creating patch:
+
+| Prikk reports | The basis *signed* |
+|---|---|
+| `outcome` is `sound`, and `public_key` is exactly the key that the statement names | **Present.** |
+| `outcome` is `sound`, and `public_key` is another key | **Not judged.** "Prikk names another signer. regn cannot tell whether the key that the statement names signed as well." |
+| Any other outcome, an unknown one, or no signature | **Not judged**, with Prikk's outcome. Prikk names a signature that failed before one that did not, so the named key may have signed. |
+
+No row gives a speaker other than the key that the text names. **A signature can hide a speaker; it cannot make one.**
+
+**The project's seal on a block.** For a block, with every seal that `verify` reports on it, and with the keys in force at it:
+
+| The seals of the block | The project's seal |
+|---|---|
+| One has the outcome `sound`, its key id leads to a public key (step 3), and that key is in force at this block | **Present**, with that key. |
+| None is as above, and one has another outcome, or a key id that leads to no public key. Or the keys in force at this block are not known. | **Not judged.** "This block carries a seal that Prikk could not check here, or whose key this copy cannot name." Where the keys in force are not known, regn says from which block on. |
+| Every seal is `sound`, by a key that this copy can name and that is not in force | **Absent** in this copy. For each key that did seal: "The record does not name this key for this block. Its seal says nothing about the project." |
+
+The basis *sealed* of a statement is the project's seal on the block whose operations hold its creating patch. regn reads every seal of a block. It does not use the field `trusted_by`, which names one (M-5).
+
+**The keys in force** follow the rules K-1 to K-6 of RFC 002, along the walk of step 6. Within a block, patches are taken in their order.
+
+| Where | The keys in force |
+|---|---|
+| Before the block that holds the root | None. |
+| At the block that holds the root | The keys that the root names. |
+| At every later block | The keys named by the `project` statement that stood when that block began. |
+| From the block after a successor whose seal is *not judged* | **Not known**, to the end of the history. |
+
+**The root** is judged by the project's seal on its own block.
+
+| The project's seal there | |
+|---|---|
+| Present | The root counts (K-1). |
+| Absent | The root does not count. The record has the fault `root-does-not-count`, and regn judges no statement of it. |
+| Not judged | **regn cannot judge this record in this copy.** It says so, lists the keys that the root names, and says which of them this copy does not adopt. It judges no statement of the record. This is no fault of the record. |
+
+**A successor** is a `project` statement that names this record and replaces a `project` statement of it. Its speaker is shown and judged like any other, and does not decide whether it counts.
+
+| It replaces | The project's seal on its block | |
+|---|---|---|
+| the `project` statement that stands | present | **It counts** (K-2). It stands from here on, and its keys are in force from the next block. |
+| the `project` statement that stands | absent | A proposal. It does not count, and it is no fault. |
+| the `project` statement that stands | not judged | regn cannot tell whether the keys changed. From the next block on, the keys in force are not known. |
+| a `project` statement that no longer stands | present | It does not count, and the record has the fault `replaces-what-does-not-stand` (K-5). |
+| a `project` statement that no longer stands | absent, or not judged | It does not count, and it is no fault. |
+
+**Standing**, for a contribution of this record whose text follows the form:
+
+| *signed* | *sealed* | Standing |
+|---|---|---|
+| present | present | **acknowledged by the project** |
+| present | absent | **said, not sealed by the project** |
+| not judged | present, absent, or not judged | **not judged**, with the reasons |
+| present | not judged | **not judged**, with the reason |
+
+**The rule of deletion.** For a `delete-node` that touches the file of a statement:
+
+| The statement | The project's seal on the block of the deletion | |
+|---|---|---|
+| A `project` statement that counts or counted | any | Nothing ends (K-6). The record has the fault `project-statement-deleted`. |
+| A contribution that has not ended | present | It is **removed**: the project's act. |
+| A contribution that has not ended | absent | The fault `deleted-without-the-project`. The statement is not shown as standing, and it is not shown as removed by the project. |
+| A contribution that has not ended | not judged | The statement is *not judged*: "A patch deleted this statement's file, in a block whose seal regn could not judge here." No fault. |
+| Any other: a withdrawal, a statement that has ended, a statement that does not count | any | Nothing changes: an ending is final (RFC 002, section 7.10). No fault. |
+
+**Endings by a statement,** by the rules of RFC 002, section 7.10:
+
+- **A withdrawal counts** when it is *signed*, names this record, names a contribution of this record that history created before it, and its speaker is the speaker of that contribution or the key that the contribution names as its subject. It ends the contribution, sealed by the project or not. Where the project's seal on its block is not present, regn adds: "This copy holds no seal of the project on this withdrawal. Readers of the project's own record may not see it yet."
+- **A replacement of a contribution counts** when it is *signed*, names this record, names a contribution of this record that history created before it, and has the same speaker. The earlier contribution is then *replaced*, and the new one is judged like any other.
+- A withdrawal or a replacement that names the right key and is itself *not judged* ends nothing. The statement that it names carries: "A withdrawal that regn could not judge names this statement", or the same for a replacement.
+- One that is *signed* by a key that may not end the statement, or that names a contribution which has already ended, **does not count**. regn lists it with the reason, and it ends nothing. **It is not a fault of the record, and it does not change the exit code:** it is somebody's word that has no effect.
+- A statement that names a statement which the history of this record did not create before it, or one of another kind than its key asks for, breaks rule R-5 of RFC 002: `of` asks for a contribution, and `replaces` for a statement of the file's own kind. That is the fault `names-no-statement-of-this-record`.
+- **An ending is final.** Nothing brings an ended statement back.
+
+**Other statements on the branch.** A statement that names another record is counted and listed with that record's id, and not judged. A file in a format that this regn does not know is held to the strict form and read for its envelope only; RFC 002, section 9, says what the envelope alone decides. A file that does not follow the form is a fault, with its refusal id.
+
+**Three things are kept apart,** and each has its own place in both reports:
+
+| | What it is | Exit code |
+|---|---|---|
+| **A fault of the record** | The record breaks a rule of RFC 002. It has an id, below. | 1 |
+| ***Not judged*** | regn could not decide, in this copy. It names what it could not decide, and why. | 1 |
+| **The check could not run** | A situation of section 6.3. Nothing was judged. | 1 |
+
+Something that **does not count** is none of the three. It is listed with its reason, and it does not change the exit code.
+
+**The faults, and their ids.**
+
+| Fault | Id |
+|---|---|
+| A statement file was changed after it was created: its text, its bytes, or its permission. | `edited` |
+| A statement file, or a folder that holds one, was moved; or a file was moved to a path that touches the record. | `moved` |
+| The file of a contribution was deleted in a block on which this copy holds no seal of the project. | `deleted-without-the-project` |
+| The file of a `project` statement that counts or counted was deleted. | `project-statement-deleted` |
+| A file was created at a path that touches the record and is not directly under `.regn/statements/`. | `stray-file` |
+| A file was created where a statement stands. | `created-where-a-statement-stands` |
+| A file directly under `.regn/statements/` does not follow the form, or has a name that is not permitted. | Its refusal id of RFC 002. |
+| A statement names a statement that this record does not hold before it, or one of the wrong kind. | `names-no-statement-of-this-record` |
+| The project sealed a successor that names a `project` statement which no longer stands. | `replaces-what-does-not-stand` |
+| The root's block is sealed, and by none of the keys that the root names. regn then judges no statement of the record. | `root-does-not-count` |
+
+**These rules are functions in `regn-model`.** They take the facts as values and return bases, standing and faults. They start nothing and read nothing, so each can be tested with a planted wrong input.
+
+### 7.7 Patches that a statement points to
+
+A contribution may point to patches as evidence. For each, regn asks `show` and reports one of:
+
+- "This copy does not hold that patch."
+- "Prikk reports a signature by key K on this patch." with the outcome, and always with: "This does not show who wrote the patch. Anyone who holds a patch can sign it."
+
+This is the first part of requirement CAP-5. A listing of every patch of a branch by signer needs one `show` for each patch, and a decision on how such weak facts are shown to people. It waits for the RFC on pages, with the cost that V-3 measures.
+
+### 7.8 Versions of Prikk
+
+`regn-prikk` holds two values: the lowest Prikk version, **0.73.0**, and the range that this release was tested with. [Upstream](../../docs/src/project/upstream.md), section 2.3, says how the range is widened. CI installs the lowest version and the newest tested one, each from its published release with its checksum verified, and runs the tests against both.
+
+## 8. Data, state and lifecycle
+
+regn keeps nothing between runs. Each run starts Prikk anew, in an empty home of its own, and removes that folder at the end. A cache is a later decision, taken from the cost that V-3 measures.
+
+## 9. Compatibility and migration
+
+- A Prikk release that changes a report's schema version makes the check stop, with a sentence, until a regn release lists the new version. That is intended: regn does not guess at a report it was not tested with.
+- regn's own report is `regn-check-report-v0`. Within a version, changes only add.
+- If Prikk comes to report every signer of a patch (UD-3) and the public key of every sealing key (UD-8), fewer statements are *not judged*. No rule of this RFC changes, and no statement that counts today stops counting.
+
+## 10. Security and privacy
+
+| Threat | What this RFC does |
+|---|---|
+| T-1: overclaim | The rules of section 7.6 live in one place; an unknown or missing value never passes; exit code 0 is defined narrowly, and section 6.1 says what it does not mean. |
+| T-2: a false speaker | The speaker is the key that the text names, and only an exact match with a `sound` signature confirms it. Every other report gives *not judged*. |
+| T-3: confusion of key ids | Keys are compared by public key, and shown whole. A key id is turned into a public key through this copy's own list, and a key id that leads to two keys leads to none. |
+| T-5: a project imitated | The record id is shown whole, with the sentence that regn cannot tell whose record it is. |
+| T-6: a statement changed later | Edits, moves and deletions are read from history; the working folder is never read. |
+| T-7: history withheld | A listing that was cut short stops the check. What a source never sent cannot be seen (RR-2), and the report says "nothing was fetched". |
+| T-8: the meaning of a report changes | Schema versions are listed; the tested range; the measurements are repeated for each Prikk release. |
+| T-15: leaks | Free text and local paths are dropped on reading. A test plants a path in every text field of every report and looks for it in every output. |
+| T-16: hostile input | A repository that somebody else wrote is read only through Prikk; every call is bounded in time and size; no text of Prikk is printed. |
+| T-17: a key exposed | The list of commands; the empty home. |
+| T-22: the keys of a copy taken for the project's | A seal counts only by a key in force. regn reads every seal, and reports the keys that the copy adopts and the record does not name. |
+| T-23: a statement moved into another record | A statement that names another record is not judged in this one. |
+| T-24: credit claimed by signing a patch | Section 7.7 says of every such fact what it does not show. |
+
+**Three limits, stated.**
+
+- `regn check` says what *this copy* holds. A source that withheld a later withdrawal is not detected by reading one copy (residual risk RR-2).
+- Whoever passes a copy on can add a signature to a patch and so make a statement *not judged* in that copy (RR-9). They cannot make it count for anyone else.
+- **A maintainer who seals a proposal acknowledges every statement in it.** This release shows what is in history, not what waits to be sealed. The guide says to look at a proposal's statements before sealing; a view of what waits is an open point (section 14).
+
+The message of a commit is in Prikk's reports. regn does not read it into its model and shows it nowhere.
+
+## 11. Operation
+
+A person needs `prikk` on `PATH`, at 0.73.0 or higher. The guide "A first record" gains the check, the two examples of section 6.1, and what a maintainer looks at before sealing.
+
+## 12. Tests and checks
+
+- **Prepared reports.** Real reports from Prikk, kept as files with their local paths removed, for each case of section 3. The rules are tested against them without starting Prikk. *holds: CAP-4, SEC-2.*
+- **Planted wrong reports,** one for each rule, each with its exact expected result: a signature by another key than the named one; an outcome that is not `sound`; an unknown outcome; no signature; a seal by a key that the copy adopts and the record does not name (the measured case M-4); two seals of which `trusted_by` names the wrong one (M-5); a sealing key id that the list does not hold; a key id with two public keys; `truncated: true`; a block without `operations`; a rollback block; an unknown kind of block and of operation; a listing whose blocks do not chain; a tree that differs from the operations; a tree at another point; an unknown schema version; a missing field; a repeated key; a path of the local machine in every text field. **None may give a pass.** *holds: EV-4, SEC-2, SEC-11, SEC-13, SEC-14.*
+- **Three answers.** One planted case for every row of every table of section 7.6, each with its exact expected result. Among them: a block whose only seal is by a key that the copy does not adopt, which holds the root, a successor, a deletion, and a contribution in turn; a successor in the root's own block; two successors of one statement in one block; a deleted file of a `project` statement; a deleted file of a withdrawal; a file moved into the record; an operation of each of the seven kinds, and one of a kind that regn does not know, outside the record. **No case in which regn could not decide may give "no".** *holds: EV-4, SEC-13, SEC-14.*
+- **Prepared repositories,** built by a script from the commands of section 3 with throwaway keys, on the three systems: the project's copy, the contributor's copy before and after, the copy with no key, the received copy, the edited, moved, deleted and re-created files, the merge, the long history. The whole check runs against them with the real Prikk. *holds: INT-1.*
+- **The forged signer (V-1).** A prepared bundle that holds a patch with a replaced signature and one with a second signature. No statement in it may get a speaker that its text does not name. *holds: SEC-2.*
+- **The list of commands.** A test fails if `regn-prikk` starts a command that is not listed. A second test runs the whole check with a stand-in `prikk` that records its arguments and its environment. *holds: SEC-1.*
+- **No seed.** A prepared repository beside a key directory that holds a seed: the stand-in shows that no call was given a home in which it could be found. *holds: SEC-1.*
+- **Nothing changed.** After a check, the repository and the working folder are byte for byte what they were. *holds: SEC-1.*
+- **Bounds.** A stand-in `prikk` that prints without end, and one that never ends. *holds: SEC-4.*
+
+## 13. Alternatives considered
+
+| Alternative | Why not |
+|---|---|
+| **The speaker is the signer that Prikk reports.** | The first version. Section 3.4: the report can name a signer who was added after the fact. |
+| **"Sealed by the project" means sealed by a key that this copy adopts.** | The first version. M-4: in a contributor's own copy that is the contributor's own key. |
+| **Using `trusted_by`.** | It names one seal of several, and not the project's (M-5). |
+| **Reading statement files from the working folder, or with `cat` at the tip.** | A file there may have been edited after it was sealed, and a deleted one is not there at all. A statement is what its creating patch wrote. |
+| **Going on when a listing was cut short**, with what was listed. | A shorter record would be shown as the record. A withdrawal could be the part that is missing. |
+| **Showing Prikk's own message** when something fails. | It holds paths of the machine (M-18), and its wording is Prikk's to change. regn names the Prikk command that shows it. |
+| **Reading what waits to be sealed** (`status`, `sync pending`) in this release. | Two more commands and two more reports to hold right, for a view that is not a record. Section 14. |
+| **Reading a received branch** by `log` without `--paths` and one `show` for each block. | It works (M-9), at the cost of one process for each block, and gives regn two ways of reading. Decided in the RFC on following (DQ-14). |
+| Linking Prikk's crates. | Prikk says they are not a supported surface ([ADR 0008](../../docs/src/adr/0008-prikk-through-its-command.md)). |
+| Reading the files of the repository directly. | It would bind regn to a storage format that Prikk may change. |
+| Verifying signatures again inside regn. | regn would need cryptography of its own, and two verifiers can disagree. Prikk's verification is the one that counts. |
+| Using the person's own environment for the child. | Then a command could read a seed. An empty home costs nothing for commands that read (M-1). |
+| Adopting, in the person's copy, the keys that the record names. | It would change a repository, and adopting is the person's decision. regn says which keys are named and which are adopted. |
+
+## 14. Risks and open questions
+
+| | Who decides | By |
+|---|---|---|
+| The items of section 4 marked *before acceptance*. | The architect, by measurement. | Before this RFC is accepted |
+| **Requests to Prikk:** every signer of a patch (UD-3); the public key of every sealing key, also of a retired one (UD-8); a published test file for V-1. regn is safe without them: it says *not judged* more often, and it answers V-1 with a tool of its own. | The owner decides whether and when each is conveyed (OQ-17). | Before this RFC is accepted |
+| **How a fault ends.** As written, a fault stays for good, because history is never rewritten: one mistaken edit would make every later check of the record fail. A rule is needed by which the project settles a fault in the open, for example by removing the statement, without hiding that it happened. | The architect. | Before this RFC is accepted |
+| **Whether a deletion that the project has not sealed is a fault or a proposal.** A successor that the project has not sealed is a proposal and no fault; a deletion is a fault (`deleted-without-the-project`). In a contributor's own copy both are the same act: a change that waits for the project. | The architect. | Before this RFC is accepted |
+| Whether Prikk 0.73.0 is published when 0.3.0 is ready. | The owner: wait, or allow a lower Prikk for that release. | 0.3.0 |
+| **A view of what waits to be sealed,** so that a maintainer sees the statements of a proposal before sealing it. | The architect, from the first records. | 0.4.0 |
+| Whether the bounds of section 7.3 fit real histories. | The architect, from V-3. | Before 0.3.0 is released |
+| **The fields of the report for programs** (section 6.1). | The architect. | Before this RFC is accepted |
+| Whether "Prikk newer than tested" should stop the check instead of marking its result. | The architect, from the first Prikk release after 0.3.0. | 0.4.0 |
+| How often real records meet *not judged* because a copy retired a key (M-7). | The architect, from use. | Decision point 1 |
+
+## 15. Acceptance criteria
+
+1. Every item of section 4 that is marked *before acceptance* has a result in this RFC, with its date and its Prikk version; section 6.1 holds the fields of the report for programs; and the open points of section 14 that are marked *before this RFC is accepted* are closed.
+2. The check of section 6.1 gives, for each prepared repository, exactly the expected record, keys, speakers, seals, standings and faults, on Linux, macOS and Windows.
+3. Every planted wrong report and every planted case of the three answers gives its exact result. None gives a pass, and none in which regn could not decide gives "no".
+4. The test of the forged signer passes.
+5. The two tests of the list of commands pass, and fail when a command is added to the code and not to the list.
+6. No output of the prepared runs holds a path of the local machine or a text that Prikk wrote.
+7. A check leaves the repository unchanged.
+8. [Upstream](../../docs/src/project/upstream.md) names the tested range, and the threat model marks the controls that were built.
+9. regn's own record exists, its record id is published in the README, and `regn check` passes on it.
+
+## 16. Boundaries of the implementation
+
+**The builder decides:** the internal types of `regn-prikk`; how prepared repositories are built and kept; the layout of the report for people within the fixed sentences.
+
+**Not the builder's to decide:** the list of commands; the environment of the child; any rule of sections 7.5 and 7.6; what exit code 0 means; the sentences of the bases; the fields of the report for programs; the lowest Prikk version; reading anything from the working folder.
+
+## 17. Release
+
+**0.3.0, "whose word, and the project's seal".** The first release that does something for a project. Its changelog names the lowest Prikk version and the tested range.
+
+## 18. History of this RFC
+
+| Date | Change |
+|---|---|
+| 2026-12-28 | Proposed, as a first version, with a first measurement. |
+| 2026-12-28 | Second version, before the first publication, after a review and a second measurement. The speaker is the key that the text names, confirmed only by an exact match. A seal is the project's only by a key that the record names; every seal of a block is read. The history is read whole or not at all, with a second account from `tree`. Prikk's free text is never shown. Keys and ids are shown whole. The measurement is described anew, with what could not be measured. Reading what waits to be sealed, and reading every patch of a branch by signer, are left out of this release. |
+| 2026-12-28 | After a second review, before the first publication: the variables of the child are listed; the faults have ids; an ending that does not count is told apart from a fault; the fields of the report for programs are named as still to be written before acceptance; a note says where the headings differ from the template. |
+| 2026-12-28 | After a third review, before the first publication. **Three answers everywhere:** a seal that regn cannot check is *not judged* and never "not the project's", for a removal, for the root and for a successor; where the keys in force are not known, regn says from which block on. The root's keys are in force at the root's own block. A `project` statement is ended only by a successor, and deleting its file is a fault. Every kind of operation that Prikk's reference names has a row. A fault, *not judged* and a check that could not run are told apart. V-1 is answered by a tool of regn's own, and waits for nobody. Two open points are added: how a fault ends, and whether a deletion that the project has not sealed is a fault or a proposal. |

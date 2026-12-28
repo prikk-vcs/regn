@@ -1,0 +1,60 @@
+# regn RFCs
+
+Every change of substance to regn is designed here before it is built: a requirement, a design, a format, a dependency, a rule.
+
+This folder follows the **RFC lifecycle policy** in [`done/000-rfc-lifecycle-policy.md`](done/000-rfc-lifecycle-policy.md), in its variant with five folders. The roles of design and of implementation are separate in this project, so "the design is settled" and "the work has shipped" are two events.
+
+The **schedule**, and the order and priority of the RFCs, are in [`../ROADMAP.md`](../ROADMAP.md). This file is the **index**: it lists every RFC by its state. The folder is the source of truth for the state, and the `Status` field of each file is kept in step with it.
+
+## Folders
+
+```text
+rfcs/
+  README.md      this index
+  proposed/      open for review; nobody builds from it yet
+  accepted/      the owner accepted the design; it may be built
+  done/          shipped; the status names the release
+  archive/       withdrawn or superseded; never deleted
+  handoffs/      how to build an accepted RFC: handoffs/NNN-slug/README.md, and one file for each unit
+  templates/     the fixed forms of an RFC, a handoff, a unit, a review request and a review
+```
+
+A handoff has no state of its own. It inherits the state of its RFC: under an RFC in `proposed/` it is not to be started; under `accepted/` it is; under `done/` it is history.
+
+## Proposed
+
+| No. | RFC | Builds | Note |
+|---|---|---|---|
+| 001 | [The ground](proposed/001-the-ground.md) | 0.1.0 | The workspace, the gates, CI, the policy for dependencies, and what the program does at a defect of its own. Revised after review. |
+| 002 | [Statements and the record format](proposed/002-statements-and-the-record-format.md) | 0.2.0 | A second version: a statement names its speaker's key and its record, and a record names its own keys. Before it is accepted: one measurement of RFC 003, and the owner's answers to OQ-1, OQ-2, OQ-14 and OQ-16. |
+| 003 | [Reading Prikk](proposed/003-reading-prikk.md) | 0.3.0 | A second version: what was measured, what was not, and the design on the measured part. It is not ready to be accepted until its open measurements are made and its open points of design are closed. |
+
+## Accepted
+
+None.
+
+## Implemented
+
+| No. | RFC | Shipped in |
+|---|---|---|
+| 000 | [RFC lifecycle policy](done/000-rfc-lifecycle-policy.md) | The policy that the owner's projects share, as the owner placed it here on 2026-12-28. |
+
+## Archive
+
+None.
+
+## To be written
+
+They get a number when their file is first written. The roadmap gives their order.
+
+| Subject | Builds |
+|---|---|
+| Actors and keys: actors, bindings, acceptance, personal records | 0.4.0 |
+| Pages: the words of each basis, languages, static pages | 0.5.0 |
+| Following: sources, copies with no signing key, observations, storage | Phase 2 |
+| The host: pages and a read API served; sign-in and accounts | Phase 2 |
+| Operation: export, deletion, moderation, backup | Phase 2 |
+
+## Writing an RFC
+
+Start from [`templates/rfc.md`](templates/rfc.md). Name the file `NNN-slug.md` with the next free number, and put it in `proposed/`. A number is never reused and never changes. When an RFC moves to another folder, its `Status` field, this index and the links that lead to it change in the same commit.
