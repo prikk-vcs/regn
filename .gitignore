@@ -26,3 +26,6 @@ rustc-ice-*.txt
 # custom
 /.git-exclude/
 /docs/book/
+
+# Python, for a script of tools/ that was started without -B
+__pycache__/

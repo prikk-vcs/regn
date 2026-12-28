@@ -23,6 +23,8 @@
 | `rust-toolchain.toml` | The one compiler for developers, CI and releases. |
 | `clippy.toml` | The one call that only one function may make. |
 | `crates/regn/` | The command. |
+| `deny.toml` | What a dependency must satisfy. |
+| `tools/` | The script of the gates, the versions of the tools that it needs, the planted faults that prove the gates, and the tests of the script. |
 
 ## 2. How a change is made
 
@@ -83,17 +85,64 @@ The workflow `.github/workflows/docs.yml` publishes the book at <https://prikk-v
 | **What stops it** | A build that fails, and any warning of mdBook. The site then stays as it was. |
 | **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit, and no secret is used. |
 
-## 6. What RFC 001 will add
+## 6. The gates
 
-RFC 001 is accepted since 2026-12-28, and the architect builds it. As its units arrive, this page gains a section for each of these:
+A gate holds one rule of the project. One script runs them, from anywhere in the repository:
 
-- the Cargo workspace, its lints, the lowest Rust version, and what the program does when it meets a defect of its own;
-- the gates: formatting, lints, tests, the lowest Rust version, documentation, dependencies and advisories, the rule of the layers, and the rules of the repository;
+```text
+python3 -B tools/gate.py NAME
+```
+
+The last line of a run is `gate NAME: PASSED` or `gate NAME: FAILED`, with the commit and whether the working tree was clean. The exit code is 0 or 1.
+
+**A gate never skips.** Where a tool is missing, or is there in another version than `tools/versions` names, the gate fails and says which tool. The compiler is such a tool: a gate that builds fails unless the compiler is the one that `rust-toolchain.toml` names. The script needs Python 3.11 or newer, and nothing beyond Python's standard library.
+
+| Gate | It holds that | It runs |
+|---|---|---|
+| `fmt` | the code is formatted | `cargo fmt --all --check` |
+| `lint` | no lint fires | `cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| `test` | the tests pass | `cargo test --workspace --locked` |
+| `msrv` | the workspace builds with the lowest Rust version that it declares | `cargo check` with that version, which `rustup` must have installed |
+| `doc` | the API documentation builds without a warning | `cargo doc --workspace --no-deps --locked`, with warnings as errors |
+| `deps` | no dependency breaks the policy for dependencies | `cargo deny check`, then `cargo audit`, then a look at where every package comes from. It needs the network. |
+| `layers` | no crate depends on a crate that the table of layers forbids | `cargo metadata`, compared with the table at the top of the script |
+| `proof` | every gate above fails on each of its planted faults, and names it | See below. |
+
+### Every gate is proven
+
+A check that was never seen to fail may check nothing. So each gate comes with planted faults, under `tools/fixtures/GATE/`, one folder for each.
+
+The gate `proof` copies the repository **as it is**, plants one fault in the copy, runs the gate on the copy, and is content only with three things together: exit code 1, the last line `gate GATE: FAILED`, and the words of the file `expect` somewhere in the output. A gate that fails for another reason proves nothing.
+
+Because the copy holds the workspace as it is, a rule that is taken out of the workspace is found by its own proof. Switch a lint off in `Cargo.toml`, and `proof` says that the lint's case is not proven.
+
+| In the folder of a case | Meaning |
+|---|---|
+| `add/` | Files that are copied over the copy of the repository. |
+| `append/` | Files whose text is added to the end of the file of the same path. Prefer it: a file that is replaced whole goes stale when the real one changes. |
+| `tags` | Names of tags that are made in the copy, one on a line. |
+| `relock` | If the file is there, the lock file of the copy is made again after planting. A case that plants a crate needs it. |
+| `expect` | One line: the words that the failing run must print. |
+
+Three things follow for whoever changes a rule:
+
+- **A new lint needs its planted fault.** `proof` fails while the workspace names a lint that has no case, and while a case names a lint that the workspace does not have.
+- **A new check needs its case, and the script must know it:** the list `CASES` at the top of `tools/gate.py`.
+- **A copy that did not prove its case stays**, under `target/proof/`, and the gate says where. Read it, then run `proof` again.
+
+The gate also runs the tests of the script, under `tools/tests/`.
+
+## 7. What RFC 001 will still add
+
+RFC 001 is accepted since 2026-12-28, and the architect builds it. With its next units this page gains:
+
+- the gates for the rules of the repository, for the book and for the RFC folder, and the two gates that run others: one before a push, one for everything;
 - how a heavy run is started so that it does not take the whole machine;
-- CI: what runs on a push, and on which systems, and the check of the built book;
-- how a test names the requirement that it holds;
+- CI: what runs on a push, and on which systems;
 - how a release is prepared.
 
-## 7. Where to ask
+The page is brought into its final order when the last of these is built.
+
+## 8. Where to ask
 
 A question about the design is a question to the architect. The answer goes into the RFC or the handoff that it concerns, so that the next reader finds it there.

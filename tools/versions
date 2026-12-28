@@ -1,0 +1,6 @@
+# The versions of the tools that are not part of Rust.
+# A gate fails where a tool is missing or says another version.
+# The compiler is named in rust-toolchain.toml, and the lowest Rust version in Cargo.toml.
+mdbook = 0.5.4
+cargo-deny = 0.20.2
+cargo-audit = 0.22.2

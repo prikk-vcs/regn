@@ -1,0 +1,4 @@
+# Planted: a version that no tool has.
+mdbook = 0.5.4
+cargo-deny = 0.0.1
+cargo-audit = 0.22.2

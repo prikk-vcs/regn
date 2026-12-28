@@ -1,0 +1,27 @@
+# What a dependency must satisfy. The gate `deps` runs `cargo deny check` with this file.
+# The policy is docs/src/project/dependencies.md and RFC 001, section 7.11.
+
+[graph]
+all-features = true
+
+[advisories]
+# No standing exception to an advisory: this list is empty, and stays empty.
+ignore = []
+yanked = "deny"
+
+[licenses]
+# The list grows by decision.
+allow = ["Apache-2.0", "MIT"]
+# An allowed licence that nothing uses is no fault: regn has no dependency yet.
+unused-allowed-license = "allow"
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# The crates of the workspace depend on each other by path.
+allow-wildcard-paths = true
+
+[sources]
+# The public registry only.
+unknown-registry = "deny"
+unknown-git = "deny"
