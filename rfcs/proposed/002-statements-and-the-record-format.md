@@ -190,6 +190,8 @@ RFC 001 shows an argument that regn does not know between quotes, with the chara
 
 **The folder `.regn/statements/` at the root of one branch of a Prikk repository.** The same rule holds for a project that keeps its source in that repository and for one that keeps its source elsewhere: the second has a repository that holds `.regn/` and nothing more.
 
+**The architect recommends the second form for every project: a repository for the record alone.** A record that shares a branch with source shares its fate: a rollback of Prikk empties the whole branch (RFC 003, M-36), and a repository that adopts keys for the sake of its source can come to hold a change of keys that no key of the record sealed (section 7.5). The format does not require it. The guide is to say why it is the safer form.
+
 Under `.regn/` there is one folder, `statements/`, and under it only statement files. Any other entry directly under `.regn/`, and a folder under `statements/`, is refused (`stray-file`). An entry that is neither a plain file nor, for `.regn` and `statements`, a plain folder is refused (`not-a-plain-file`); regn does not open it and does not follow it. A plain file under `statements/` whose name section 7.2 does not permit is refused as `bad-file-name`, and not as a stray file. The format keeps the rest of `.regn/` for later versions.
 
 **A statement belongs to the record that it names, not to the folder that holds it.** A branch may hold statements of more than one record: a fork that began a record of its own still holds the statements of the original. A reader reads one record at a time, and lists the others only as "names another record".
@@ -335,7 +337,7 @@ A pointer in `evidence` is one of `{ "is": "patch", "patch_id": "<64 hex digits>
 
 ### 7.7 Kinds of work
 
-`work` is a word of lower-case ASCII letters, digits and `-`, at most 32 bytes. The list is **open**: regn keeps a word that it does not know and shows it as written, marked as not one of the core list.
+`work` is a word of lower-case ASCII letters, digits and `-`, at most 32 bytes. The list is **open**: regn keeps a word that it does not know and shows it as written, marked as not one of the core list. **A word of the core list is never given another meaning:** a statement that was signed with it must go on meaning what it meant. The list grows, or a word is marked as no longer offered and is still shown.
 
 The proposed core:
 
@@ -590,3 +592,4 @@ Two questions that the first version left open are answered by the measurement o
 | 2026-12-30 | **The rule for changing the keys is examined** (OQ-16), with a measurement (RFC 003, section 3.6). Several seals on one block are refused as an alternative (section 13). A second risk is named in section 7.5: a seal that comes later can make an old proposal count. The open point of section 14 is answered with a recommendation: one key for this format, and agreement as statements in the history as a later change of the format. No rule of this RFC changes. |
 | 2026-12-30 | Section 7.10 follows RFC 003: a deletion that the project has not sealed is a proposal and no fault. Nothing else changes. |
 | 2026-12-30 | **The open point on characters that show nothing is closed.** The format's list stays; regn says where a text holds such a character (section 7.3); the message for an unknown argument escapes everything outside printable ASCII (new section 6.4); section 12 names the tests. With this, no open point that this RFC's acceptance waits for is the architect's. |
+| 2026-12-30 | Two sentences from a review of the owner's open questions. Section 7.1 recommends a repository for the record alone, for every project. Section 7.7: a word of the core list is never given another meaning. No rule of the format changes. |

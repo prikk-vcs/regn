@@ -26,7 +26,9 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Leaning.** (C). The argument and the costs are in the [architecture](../design/architecture.md), section 3, and in [ADR 0006](../adr/0006-records-live-in-prikk-history.md). The costs are real: Prikk's signatures say less than a first design assumed, so a statement must name its speaker's key and its record, and a record must name its own keys ([ADR 0016](../adr/0016-a-record-names-its-own-keys.md)). The owner set the Prikk release that is to bring `prikk remote` as the Prikk to develop against: 0.74.0 or higher since 2026-12-29. The architect reads this as fitting (C), with `remote` as one way in which a record travels between its owner and a host. **That reading is the architect's, and it needs the owner's confirmation.**
 
-**A second part of the same question: what the owner means `prikk remote` to do for regn.** As designed, `remote` is ssh between two sides that arranged it; it has no reading by anyone unnamed. So it can serve regn in two ways. (i) A host *pulls* records from where their owners keep them. (ii) People *push* their records to a host, which keeps a copy with no signing key. The architect leaves the choice to the RFC on following, after `remote` is released and measured ([architecture](../design/architecture.md), DQ-11). If the owner has one of the two in mind, it should be said now.
+**Reviewed on 2026-12-30, after the measurements.** The [architecture](../design/architecture.md), section 3.5, names three findings that would change this decision. The first was put to the test: Prikk's reports do not yet let regn judge every statement, the owner conveyed the request, and Prikk answered that the missing report is to come. In every measured case regn's rules gave no wrong answer: where they could not decide, they said so. The second finding is the one to watch: Prikk changes fast and promises no stable format before its 1.0, so the first format is a trial and the first records are the ecosystem's own. The leaning stays (C).
+
+**A second part of the same question: what the owner means `prikk remote` to do for regn.** As designed, `remote` is ssh between two sides that arranged it; it has no reading by anyone unnamed. So it can serve regn in two ways. (i) A host *pulls* records from where their owners keep them. (ii) People *push* their records to a host, which keeps a copy with no signing key. The architect leaves the choice to the RFC on following, after `remote` is released and measured ([architecture](../design/architecture.md), DQ-11). If the owner has one of the two in mind, it should be said now. One difference is known before any measurement: to pull over ssh, a host must hold a secret of its own that every place which it follows trusts; a host that is pushed to holds none.
 
 **Needed by.** Before RFC 002 is accepted.
 
@@ -37,6 +39,8 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 **Options.** (a) Only projects whose source is kept in Prikk, until decision point 2. (b) Any project from the start, with a small Prikk repository kept for the record alone.
 
 **Leaning.** (b), and it is hardly a choice: on 2026-12-28 Prikk, Planeter and regn themselves publish their source as Git repositories. The ecosystem's own projects are the first users, and each would keep its record in a Prikk repository of its own. What (a) would add, facts derived from the source's own history, comes when a project keeps its source in Prikk.
+
+**Reviewed on 2026-12-30: (b) is more than a way around.** A record that shares a branch with source shares its fate. A rollback of Prikk empties the whole branch, and the record with it (RFC 003, M-36). And a repository that adopts keys for the sake of its source can come to hold a change of keys that no key of the record sealed ([threat model](../design/threat-model.md), RR-12). A repository that holds the record and nothing else adopts the record's keys and no others, and nobody rolls its branch back for the sake of code. **So the architect now recommends a repository for the record alone, also for a project whose source is in Prikk.** Facts from the source's history then need a way to read that history, and not a shared branch.
 
 **Needed by.** Before RFC 002 is accepted.
 
@@ -146,7 +150,7 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Options.** (a) The project, by RFC; communities add their own words beside it. (b) A shared body outside the project.
 
-**Leaning.** (a).
+**Leaning.** (a). **Reviewed on 2026-12-30, with one rule added.** The list is no part of the format: a statement with any word is kept and shown, so the list can grow by RFC without a new format. But a statement that was signed with a word must go on meaning what it meant. **A word of the list is never given another meaning.** A word is added, or it is marked as no longer offered and is still shown. (b) would make every page of regn depend on a body that does not exist.
 
 **Needed by.** Before RFC 002 is accepted.
 
