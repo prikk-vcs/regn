@@ -365,10 +365,10 @@ class Code(unittest.TestCase):
     # holds: SEC-4
     def test_a_manifest_holds_what_the_list_names_and_nothing_else(self):
         root = (
-            '[workspace]\nresolver = "3"\nmembers = ["crates/a", "crates/b"]\n[workspace.package]\nversion = "0.1.0"\nedition = "2024"\n'
+            '[workspace]\nresolver = "3"\nmembers = ["crates/a", "crates/b"]\n[workspace.package]\nversion = "0.1.0"\nedition = "2024"\npublish = false\n'
             '[workspace.lints.rust]\nunsafe_code = "forbid"\n[workspace.dependencies]\nb = { path = "crates/b" }\nc = "1"\n[profile.release]\nlto = true\n'
         )
-        crate = '[package]\nname = "a"\ndescription = "A."\nversion.workspace = true\nedition.workspace = true\n[lints]\nworkspace = true\n'
+        crate = '[package]\nname = "a"\ndescription = "A."\nversion.workspace = true\nedition.workspace = true\npublish.workspace = true\n[lints]\nworkspace = true\n'
         good = {
             "Cargo.toml": root,
             "crates/a/Cargo.toml": crate + "[dependencies]\nb.workspace = true\n[dev-dependencies]\nc = { workspace = true }\n",
@@ -582,7 +582,7 @@ class Code(unittest.TestCase):
             found = gate.rule_one_attribute(tree)
             self.assertEqual(len(found), 1, form)
             self.assertIn("of a lint stands here", found[0][1], form)
-        for harmless in ["#[derive(Debug)]", "#[cfg(unix)]", "#[deny(missing_docs)]", '#[should_panic(expected = "allow(x)")]', "let a = b.expect(c);", "// #[allow(clippy::todo)]", "/* #[allow(clippy::todo)] */", "let allow = 1;"]:
+        for harmless in ["#[derive(Debug)]", '#[should_panic(expected = "allow(x)")]', "let a = b.expect(c);", "// #[allow(clippy::todo)]", "/* #[allow(clippy::todo)] */", "let allow = 1;"]:
             tree = gate.Tree({"clippy.toml": "disallowed-methods = []\n", "crates/a/src/b.rs": f"//! Code.\n{harmless}\n"})
             self.assertEqual(gate.rule_one_attribute(tree), [], harmless)
         made = "macro_rules! a {\n    ($name:ident) => {\n        #[$name(clippy::todo)]\n        fn b() {}\n    };\n}\na!(allow);\n"
@@ -630,6 +630,159 @@ class Code(unittest.TestCase):
 
         in_a_test = gate.Tree({"crates/regn-prikk/tests/a.rs": ONE_FUNCTION + "fn a() {}\n"})
         self.assertEqual(gate.rule_one_process_function(in_a_test), [])
+
+    # holds: PU-8
+    def test_a_source_file_holds_the_attributes_of_the_list(self):
+        def found(line, path="crates/a/src/b.rs", before=""):
+            tree = gate.Tree({"clippy.toml": "disallowed-methods = []\n", path: f"//! Code.\n{before}{line}\nfn b() {{}}\n"})
+            return gate.rule_one_attribute(tree)
+
+        listed = [
+            "#[derive(Debug)]", "#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default,)]", "#[must_use]", '#[must_use = "a text"]',
+            "#[non_exhaustive]", "#[default]", '#[doc = "a text"]', "#[should_panic]", '#[should_panic(expected = "a text")]', "#[test]",
+        ]
+        for line in listed:
+            self.assertEqual(found(line), [], line)
+        others = [
+            "#[rustfmt::skip]", "#[automatically_derived]", "#[check]", "#[inline]", "#[cfg(unix)]", "#[repr(C)]", "#[doc(hidden)]", "#[derive]",
+            "#[derive(Serialize)]", "#[derive(Debug, serde::Serialize)]", "#[::core::prelude::v1::test]", "#[must_use(x)]", "#[must_use = 1]",
+            '#[should_panic(expected = "a", x)]', "#[test(x)]", "#[default = 1]", "#[track_caller]", "#[global_allocator]",
+        ]
+        for line in others:
+            got = found(line)
+            self.assertEqual(len(got), 1, line)
+            self.assertIn("is not on the list of attributes", got[0][1], line)
+        # An attribute of the whole file is the one of test files, and no other, whatever it names.
+        for line in ["#![must_use]", "#![cfg(test)]", '#![doc = "a text"]', "#![no_std]", "#![feature(x)]"]:
+            got = found(line)
+            self.assertEqual(len(got), 1, line)
+            self.assertIn("an attribute of the whole file", got[0][1], line)
+        # A level of a lint, in whichever direction: `warn` lowers what the workspace denies.
+        levels = ["#[warn(warnings, clippy::unwrap_used)]", "#![warn(warnings)]", "#[deny(missing_docs)]", "#[forbid(unsafe_code)]", "#[cfg_attr(test, warn(warnings))]", "#[r#warn(warnings)]"]
+        for line in levels:
+            got = found(line)
+            self.assertEqual(len(got), 1, line)
+            self.assertIn("of a lint stands here: no source file sets the level of a lint in passing", got[0][1], line)
+        # A test file may leave a test out of a build, and nothing more.
+        for line in ["#[cfg(unix)]", '#[cfg(target_os = "linux")]', "#[cfg(all(unix, not(windows)))]"]:
+            self.assertEqual(found(line, "crates/a/tests/t.rs", ATTRIBUTE), [], line)
+            self.assertEqual(len(found(line)), 1, line)
+        for line in ["#[inline]", "#[warn(warnings)]", "#[cfg_attr(unix, ignore)]", "#[ignore]"]:
+            self.assertEqual(len(found(line, "crates/a/tests/t.rs", ATTRIBUTE)), 1, line)
+
+    # holds: PU-8
+    def test_no_use_gives_an_attribute_another_name(self):
+        def found(line):
+            return said(gate.rule_shipped_code(gate.Tree({"crates/a/src/b.rs": f"//! Code.\n{line}\n"})))
+
+        for line, name in [
+            ("use std::prelude::v1::test as default;", "test"),
+            ("use core::prelude::v1::{derive as must_use};", "derive"),
+            ("use std::prelude::v1::global_allocator as non_exhaustive;", "global_allocator"),
+            ("pub(crate) use std::prelude::v1::test;", "test"),
+            ("use std::prelude::v1::r#test as check;", "test"),
+        ]:
+            self.assertIn(f"crates/a/src/b.rs:2: a `use` names `{name}`", found(line), line)
+        for line in ["use crate::test_util::helper;", "use std::fmt;", "fn test() {}", "let derive = 1;", "struct S { test: u8 }"]:
+            self.assertEqual(found(line), "", line)
+
+    # holds: SEC-4
+    def test_the_shared_package_data_says_what_the_gates_rest_on(self):
+        def found(package, crate="version.workspace = true\nedition.workspace = true\npublish.workspace = true\n"):
+            return said(gate.rule_manifests(gate.Tree({
+                "Cargo.toml": f'[workspace]\nresolver = "3"\nmembers = ["crates/a"]\n[workspace.package]\nversion = "0.1.0"\n{package}',
+                "crates/a/Cargo.toml": f'[package]\nname = "a"\ndescription = "A."\n{crate}[lints]\nworkspace = true\n',
+            })))
+
+        self.assertEqual(found('edition = "2024"\npublish = false\n'), "")
+        for package, key in [
+            ('edition = "2018"\npublish = false\n', "edition"),
+            ('edition = "2021"\npublish = false\n', "edition"),
+            ("edition = 2024\npublish = false\n", "edition"),
+            ('edition = "2024"\npublish = true\n', "publish"),
+            ('edition = "2024"\npublish = 0\n', "publish"),
+            ('edition = "2024"\npublish = ["a"]\n', "publish"),
+        ]:
+            self.assertIn(f"Cargo.toml: `workspace.package.{key}` is not", found(package), package)
+        # A key that the workspace does not hold is a key that no crate takes from it: Cargo then reads its own default.
+        crate = "version.workspace = true\n"
+        self.assertIn('Cargo.toml: `workspace.package.edition` is not `"2024"`', found("publish = false\n", crate + "publish.workspace = true\n"))
+        self.assertIn("Cargo.toml: `workspace.package.publish` is not `false`", found('edition = "2024"\n', crate + "edition.workspace = true\n"))
+        # In TOML 1 is not true, whatever Python makes of the two.
+        one = found('edition = "2024"\npublish = false\n', "version.workspace = 1\nedition.workspace = true\npublish.workspace = true\n")
+        self.assertIn("crates/a/Cargo.toml: `package.version` is not inherited from the workspace", one)
+        self.assertFalse(gate.inherited({"workspace": 1}))
+        self.assertFalse(gate.inherited({"workspace": True, "optional": True}))
+        self.assertTrue(gate.inherited({"workspace": True}))
+
+    # holds: SEC-8
+    def test_the_tree_names_a_file_that_git_is_told_not_to_look_at(self):
+        for option in ("--skip-worktree", "--assume-unchanged"):
+            with tempfile.TemporaryDirectory(dir=scratch()) as folder:
+                root = Path(folder)
+                gate.git(root, "-c", "init.defaultBranch=main", "init", "-q")
+                (root / "plain.txt").write_text("one\n", encoding="utf-8")
+                (root / "hidden.yml").write_text("as it is pushed\n", encoding="utf-8")
+                gate.git(root, "add", "-A")
+                gate.git(root, "update-index", option, "hidden.yml")
+                (root / "hidden.yml").write_text("as nobody pushes it\n", encoding="utf-8")
+                changed = gate.Tree.of(root)
+                (root / "hidden.yml").unlink()
+                gone = gate.Tree.of(root)
+            for tree in (changed, gone):
+                self.assertEqual(tree.files, {"plain.txt": b"one\n"}, option)
+                self.assertEqual(list(tree.odd), ["hidden.yml"], option)
+                self.assertIn("Git is told not to look at this file", tree.odd["hidden.yml"], option)
+                self.assertIn("hidden.yml: Git is told not to look at this file", said(gate.rule_plain_text(tree)), option)
+
+    # holds: PU-8
+    def test_a_tag_names_the_version_of_its_commit(self):
+        versions = {"0.1.0": "0.1.0", "0.2.0": "0.1.0", "0.3.0": None}
+        found = gate.rule_tags(versions, versions.get)
+        self.assertEqual([where for where, _ in found], ["the tag `0.2.0`", "the tag `0.3.0`"])
+        self.assertIn("on a commit whose workspace has the version `0.1.0`: a tag names the version of its commit", found[0][1])
+        self.assertIn("on nothing whose `Cargo.toml` names a version", found[1][1])
+        # A tag that is no bare version is said to be that, and nothing more.
+        self.assertEqual(len(gate.rule_tags(["v0.1.0"], versions.get)), 1)
+        with tempfile.TemporaryDirectory(dir=scratch()) as folder:
+            root = Path(folder)
+            gate.git(root, "-c", "init.defaultBranch=main", "init", "-q")
+            (root / "Cargo.toml").write_text('[workspace]\n[workspace.package]\nversion = "0.1.0"\n', encoding="utf-8")
+            gate.git(root, "add", "-A")
+
+            def git(*arguments, text=None):
+                # Git's own parts, so that no setting of whoever runs the test, such as one that signs a commit, has a say.
+                names = {f"GIT_{who}_{what}": value for who in ("AUTHOR", "COMMITTER") for what, value in (("NAME", "nobody"), ("EMAIL", "nobody"))}
+                done = subprocess.run(["git", "-C", folder, *arguments], check=True, input=text, stdout=subprocess.PIPE, env={**os.environ, **names})
+                return done.stdout.decode("ascii").strip()
+
+            commit = git("commit-tree", git("write-tree"), "-m", "a commit")
+            git("update-ref", "refs/tags/0.1.0", commit)
+            git("update-ref", "refs/tags/0.2.0", commit)
+            git("update-ref", "refs/tags/0.3.0", git("hash-object", "-w", "--stdin", text=b"no commit\n"))
+            self.assertEqual([gate.version_at(root, tag) for tag in ("0.1.0", "0.2.0", "0.3.0", "0.4.0")], ["0.1.0", "0.1.0", None, None])
+            self.assertEqual(sorted(gate.tags_of(root)), ["0.1.0", "0.2.0", "0.3.0"])
+
+    # holds: UX-5
+    def test_the_first_page_of_the_book_names_the_version_of_the_workspace(self):
+        def found(page, version="0.1.0"):
+            files = {"Cargo.toml": f'[workspace]\n[workspace.package]\nversion = "{version}"\n'}
+            if page is not None:
+                files[gate.FIRST_PAGE] = page
+            return said(gate.rule_first_page(gate.Tree(files)))
+
+        self.assertEqual(found("# regn\n\nThese pages belong to regn 0.1.0.\n"), "")
+        self.assertEqual(found("These pages belong to **regn 0.1.0**, and regn 0.1.0 does nothing.\n"), "")
+        self.assertIn("the page does not name `regn 0.1.0`", found("# regn\n\nA page.\n"))
+        self.assertIn("the page does not name `regn 0.2.0`", found("These pages belong to regn 0.1.0.\n", "0.2.0"))
+        self.assertIn("the page names `regn 0.1.0`, and the version of the workspace is `0.2.0`", found("These pages belong to regn 0.1.0.\n", "0.2.0"))
+        self.assertIn("the page names `regn 0.3.0`", found("regn 0.1.0 now, regn 0.3.0 later.\n"))
+        # A longer number is another number.
+        self.assertIn("the page does not name `regn 0.1.0`", found("regn 0.1.01\n"))
+        self.assertIn("the first page of the book is missing", found(None))
+        self.assertEqual(gate.rule_first_page(gate.Tree({gate.FIRST_PAGE: "A page.\n"})), [])
+        self.assertEqual(gate.rule_first_page(gate.Tree.of(gate.REPOSITORY)), [])
+        self.assertIn(gate.rule_first_page, gate.RULES)
 
 
 def workflow(top="permissions:\n  contents: read\n", job="", steps="      - run: echo done\n", on="on:\n  push:\n"):
@@ -996,6 +1149,44 @@ class Workflows(unittest.TestCase):
         tags = ["v0.1.0", "0.1", "0.1.0-rc1", "0.1.0+1", "latest", "1.2.3 ", "\u0661.\u0662.\u0663"]
         self.assertEqual([where for where, _ in gate.rule_tags(tags)], [f"the tag `{tag}`" for tag in sorted(tags)])
 
+    # holds: SEC-8
+    def test_a_list_holds_no_list_in_either_form(self):
+        def refused(steps):
+            return "\n".join(why for _, why in gate.read_workflow(workflow(steps=steps)).refused)
+
+        self.assertIn("a list stands in a list", refused("      - run: echo\n        with:\n          x:\n            - - one\n"))
+        self.assertIn("a list stands in a list", refused("      - run: echo\n        with:\n          x:\n            -\n              - one\n"))
+        self.assertIn("a list stands in a list", refused("      -\n        - run: echo\n"))
+        # A dash that holds no text, or a comment alone, begins an entry whose keys stand below it.
+        for steps in ["      -\n        name: A\n        run: echo\n", "      - # a comment\n        name: A\n        run: echo\n", "      -\n        name: A\n      - run: echo\n", "      -\n        with:\n        - one\n"]:
+            self.assertEqual(refused(steps), "", steps)
+        # A dash beside a dash that holds nothing is the next entry of the same list.
+        self.assertNotIn("a list stands in a list", refused("      -\n      - run: echo\n"))
+        hidden = gate.Tree({".github/workflows/ci.yml": workflow(steps="      - # a comment\n        uses: a/b@main\n")})
+        self.assertEqual(len(gate.rule_actions_pinned(hidden)), 1)
+
+    # holds: SEC-8
+    def test_a_line_fits_below_its_opener_only_where_it_stands_deeper(self):
+        # Below a key without a text the first line sets the depth of the block. A line that then stands
+        # to the left of it, and still to the right of the key, belongs to no block.
+        refused = gate.read_workflow(workflow(steps="      - run: echo\n        with:\n                    a:\n                  b: c\n")).refused
+        self.assertEqual(len(refused), 1)
+        self.assertIn("the depth of the line fits no line above it", refused[0][1])
+        self.assertEqual(gate.read_workflow(workflow(steps="      - run: echo\n        with:\n                    a:\n                    b: c\n")).refused, [])
+
+    # holds: UX-5
+    def test_a_refusal_names_the_key_and_the_way_out(self):
+        def refused(steps):
+            return "\n".join(why for _, why in gate.read_workflow(workflow(steps=steps)).refused)
+
+        # The word in a name is a word. The key, at a place where the gate does not read it, is refused.
+        self.assertEqual(refused("      - name: Fix the permissions of a folder\n        run: echo\n"), "")
+        self.assertEqual(refused("      - name: A\n        run: chmod -R a+r . # permissions: none\n"), "")
+        for steps in ["      - run: echo\n        permissions:\n          contents: write\n", "      - permissions:\n          contents: write\n", "      - run: echo\n        permissions :\n"]:
+            self.assertIn("the key `permissions` stands where the gate does not read it", refused(steps), steps)
+        self.assertIn("Write the text in quotes", refused("      - name: Build: the site\n        run: echo\n"))
+        self.assertIn("in a block that `|` begins", refused("      - run: [ -f x ] && echo\n"))
+
 
 def site(**texts):
     """A site from the texts of its pages, with a style sheet in the book."""
@@ -1187,6 +1378,20 @@ class Markdown(unittest.TestCase):
             ("README.md:4", "`rfcs/no/` leads to no file of the repository"),
             ("README.md:5", "`/README.md` leads out of the repository"),
         ])
+
+    # holds: PU-8
+    def test_a_link_is_read_from_the_end_of_its_words(self):
+        def aims(text):
+            return [aim for _, aim in gate.links_of(text)]
+
+        self.assertEqual(aims("[![a picture](a.png)](target.md)\n"), ["a.png", "target.md"])
+        self.assertEqual(aims("Some [words that go\nover two lines](x.md) here.\n"), ["x.md"])
+        self.assertEqual(aims("[a [b] c](x.md)\n"), ["x.md"])
+        self.assertEqual(aims("[x](a_(b).md) and [y](c.md)\n"), ["a_(b).md", "c.md"])
+        self.assertEqual(aims('[x](y.md "a title") and [z](<w.md>)\n'), ["y.md", "w.md"])
+        self.assertEqual(aims("`[x](code.md)` and [y](z.md)\n"), ["z.md"])
+        tree = gate.Tree({"README.md": "[![a picture](a.png)](missing.md)\n", "a.png": "x"})
+        self.assertEqual(said(gate.check_markdown(tree)[0]), "README.md:1: `missing.md` leads to no file of the repository")
 
 
 def rfc(status):

@@ -1,0 +1,2 @@
+crates/regn/src/main.rs
+the attribute `rustfmt : : skip` is not on the list of attributes

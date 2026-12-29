@@ -51,10 +51,17 @@ jobs:
       contents: read
       pages: read
     steps:
-      - name: Check out the repository
+      - name: Check out the repository, with its history and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The rule for tags needs the tags.
+          fetch-depth: 0
           persist-credentials: false
+
+      # Nothing is published from a tree that breaks a rule of the repository. On a tag that
+      # means: the tag is a bare version, and it is the version of its commit.
+      - name: Check the rules of the repository
+        run: python3 -B tools/gate.py repo
 
       - name: Read the address of the site
         id: pages

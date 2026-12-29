@@ -1,0 +1,3 @@
+
+#[rustfmt::skip]
+fn planted() {}
