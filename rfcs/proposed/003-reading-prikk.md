@@ -170,7 +170,7 @@ Prikk's reference states:
 | M-36 | What does it undo? | **Everything.** The patch inverts every operation of the whole history before it: a `delete-node` for each file. Afterwards the branch has no file, and so no statement and no root. Prikk's guide says the same: a sealed rollback "takes the ref to the empty state". |
 | M-37 | And a second rollback? | One patch that holds, for each file, a `create-file` and then a `delete-node`. The branch stays empty. So one patch can create and delete the same path. |
 
-**What it means.** A rollback of Prikk is not the undoing of one change. It deletes every statement file of a record, and the root with them. A record cannot go on across it. **So regn keeps the rule of section 7.5: it does not judge a history that holds a rollback block, and it says why**, in these words: "This history holds a rollback. A rollback of Prikk takes the branch back to the empty state, with every statement of this record." By the ordinary rules the same history would have the fault `project-statement-deleted`; which of the two regn says is settled with the open point on how a fault ends (section 14). Prikk says that the mark of a rollback block is a classification only, so regn needs no further rule for it.
+**What it means.** A rollback of Prikk is not the undoing of one change. It deletes every statement file of a record, and the root with them. A record cannot go on across it. **So regn keeps the rule of section 7.5: it does not judge a history that holds a rollback block, and it says why**, in these words: "This history holds a rollback. A rollback of Prikk takes the branch back to the empty state, with every statement of this record." By the ordinary rules the same history would have the fault `project-statement-deleted` and every contribution removed, and a second rollback would create and delete every statement in one patch (M-37). Nothing is gained by judging that, so the refusal stays. Prikk says that the mark of a rollback block is a classification only, so regn needs no further rule for it.
 
 ## 4. What is not measured yet
 
@@ -259,8 +259,8 @@ The ids and keys are those of the measurement. In the contributor's own copy, be
 
 | Result | Exit code |
 |---|---|
-| Prikk's own verification passed, the whole history could be read, the record has no fault, and every statement of it could be judged. | 0 |
-| Anything else. The output says what: a fault of the record, a statement that is *not judged*, or a check that could not run. | 1 |
+| Prikk's own verification passed, the whole history could be read, the record has no open fault, nothing waits that would be one, and every statement of it could be judged. | 0 |
+| Anything else. The output says what: an open fault of the record, an act that waits and would be a fault, a statement that is *not judged*, or a check that could not run (section 7.6). | 1 |
 | A command that was not understood | 2 |
 
 **Exit code 0 says that the record is in order. It does not say that every statement is acknowledged:** a statement that the project has not sealed is in order, and is shown with the standing it has.
@@ -361,6 +361,16 @@ The text of a statement is what step 8 returns: what the creating patch wrote. r
 | `rename-path` | Every statement at or under either path has a fault: `moved`. A file that a move brings to a path that touches the record is no statement, because no patch created it there: it is the same fault. |
 | `delete-node` | For every statement at or under that path: the rule of deletion, below. |
 
+**Whose act it is.** Every row above is judged together with the project's seal on the block that holds the patch. **Only what the project sealed is the record's.**
+
+| The project's seal on that block | |
+|---|---|
+| present | The act is the record's. Where the row says "a fault", the record has that fault. |
+| absent | **The act waits.** It changes nothing in the record: a statement that it touches keeps its standing, and a statement that it creates is *said, not sealed by the project*. Where the row says "a fault", regn lists the act as **what would be a fault if the project sealed this block**, with the block and the keys that did seal it. |
+| not judged | A statement that the act touches is *not judged*, with the reason. No fault. |
+
+So whoever passes a copy on cannot give a record a fault, and cannot take a statement out of a reader's sight, by adding a block of their own. And a contributor who checks their own copy sees what the project would be sealing.
+
 A statement with a fault is not shown as standing. That can only make regn show less.
 
 **The speaker.** For a statement whose text follows the form, with the one signature that Prikk reports for its creating patch:
@@ -425,7 +435,7 @@ The basis *sealed* of a statement is the project's seal on the block whose opera
 |---|---|---|
 | A `project` statement that counts or counted | any | Nothing ends (K-6). The record has the fault `project-statement-deleted`. |
 | A contribution that has not ended | present | It is **removed**: the project's act. |
-| A contribution that has not ended | absent | The fault `deleted-without-the-project`. The statement is not shown as standing, and it is not shown as removed by the project. |
+| A contribution that has not ended | absent | **A proposed removal.** Nothing ends, the statement keeps its standing, and it is no fault. regn adds: "A patch in this copy deletes this statement's file, in a block that the project has not sealed." |
 | A contribution that has not ended | not judged | The statement is *not judged*: "A patch deleted this statement's file, in a block whose seal regn could not judge here." No fault. |
 | Any other: a withdrawal, a statement that has ended, a statement that does not count | any | Nothing changes: an ending is final (RFC 002, section 7.10). No fault. |
 
@@ -440,15 +450,17 @@ The basis *sealed* of a statement is the project's seal on the block whose opera
 
 **Other statements on the branch.** A statement that names another record is counted and listed with that record's id, and not judged. A file in a format that this regn does not know is held to the strict form and read for its envelope only; RFC 002, section 9, says what the envelope alone decides. A file that does not follow the form is a fault, with its refusal id.
 
-**Three things are kept apart,** and each has its own place in both reports:
+**Five things are kept apart,** and each has its own place in both reports:
 
 | | What it is | Exit code |
 |---|---|---|
-| **A fault of the record** | The record breaks a rule of RFC 002. It has an id, below. | 1 |
+| **An open fault of the record** | The record breaks a rule of RFC 002, by an act that the project sealed, and the project has not settled it. It has an id, below. | 1 |
+| **A settled fault** | The same, and the project has settled it (below). It is listed with what settled it. | It does not change the exit code. |
+| **What waits and would be a fault** | An act in a block that the project has not sealed, which would give the record a fault if the project sealed that block. | 1 |
 | ***Not judged*** | regn could not decide, in this copy. It names what it could not decide, and why. | 1 |
 | **The check could not run** | A situation of section 6.3. Nothing was judged. | 1 |
 
-Something that **does not count** is none of the three. It is listed with its reason, and it does not change the exit code.
+Something that **does not count**, and a proposal that would be no fault, are none of the five. Each is listed with its reason, and does not change the exit code.
 
 **The faults, and their ids.**
 
@@ -456,7 +468,6 @@ Something that **does not count** is none of the three. It is listed with its re
 |---|---|
 | A statement file was changed after it was created: its text, its bytes, or its permission. | `edited` |
 | A statement file, or a folder that holds one, was moved; or a file was moved to a path that touches the record. | `moved` |
-| The file of a contribution was deleted in a block on which this copy holds no seal of the project. | `deleted-without-the-project` |
 | The file of a `project` statement that counts or counted was deleted. | `project-statement-deleted` |
 | A file was created at a path that touches the record and is not directly under `.regn/statements/`. | `stray-file` |
 | A file was created where a statement stands. | `created-where-a-statement-stands` |
@@ -464,6 +475,16 @@ Something that **does not count** is none of the three. It is listed with its re
 | A statement names a statement that this record does not hold before it, or one of the wrong kind. | `names-no-statement-of-this-record` |
 | The project sealed a successor that names a `project` statement which no longer stands. | `replaces-what-does-not-stand` |
 | The root's block is sealed, and by none of the keys that the root names. regn then judges no statement of the record. | `root-does-not-count` |
+
+**How a fault ends.** A fault is a fact of a history that is never rewritten, so regn lists it for good. But the project can **settle** it in the open, and a settled fault no longer changes the exit code. A fault is settled by a later act in a block that carries the project's seal:
+
+| The fault lies in | It is settled when |
+|---|---|
+| The file of a contribution or of a withdrawal, a file that is no statement, or a `project` statement that never counted. That is: `edited`, `moved`, `stray-file`, `created-where-a-statement-stands`, a refusal id, `names-no-statement-of-this-record`, `replaces-what-does-not-stand`. | **The project deletes that file,** where it now lies. For `moved`: no file of the move is left at a path that touches the record. A contribution whose file had the fault stays not standing, and regn shows it as *removed by the project, after a fault*. |
+| The file of a `project` statement that counts or counted: `edited`, `moved`, `project-statement-deleted`. | **A successor that counts replaces that statement.** Its file is never deleted (K-6); the successor says the name and the keys again, in a file that nobody touched. Where the statement no longer stood when the fault was made, the fault is settled from the start. |
+| The root: `root-does-not-count`. | Never. There is no record to settle it in. |
+
+Settling brings nothing back: a statement whose file had a fault is written again by whoever wants it said. And it hides nothing: both reports keep the fault, its patch, and the act that settled it.
 
 **These rules are functions in `regn-model`.** They take the facts as values and return bases, standing and faults. They start nothing and read nothing, so each can be tested with a planted wrong input.
 
@@ -525,6 +546,7 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 - **Prepared reports.** Real reports from Prikk, kept as files with their local paths removed, for each case of section 3. The rules are tested against them without starting Prikk. *holds: CAP-4, SEC-2.*
 - **Planted wrong reports,** one for each rule, each with its exact expected result: a signature by another key than the named one; a `sound` signature whose key id is the named key's and whose public key is another; an outcome that is not `sound`; an unknown outcome; no signature; a seal by a key that the copy adopts and the record does not name (the measured case M-4); two seals of which `trusted_by` names the wrong one (M-5); a sealing key id that the list does not hold; a key id with two public keys; `truncated: true`; a block without `operations`; a rollback block; an unknown kind of block and of operation; a listing whose blocks do not chain; a tree that differs from the operations; a tree at another point; an unknown schema version; a missing field; a repeated key; a path of the local machine in every text field. **None may give a pass.** *holds: EV-4, SEC-2, SEC-11, SEC-13, SEC-14.*
 - **Three answers.** One planted case for every row of every table of section 7.6, each with its exact expected result. Among them: a block whose only seal is by a key that the copy does not adopt, which holds the root, a successor, a deletion, and a contribution in turn; a successor in the root's own block; two successors of one statement in one block; a deleted file of a `project` statement; a deleted file of a withdrawal; a file moved into the record; an operation of each of the seven kinds, and one of a kind that regn does not know, outside the record. **No case in which regn could not decide may give "no".** *holds: EV-4, SEC-13, SEC-14.*
+- **Whose act, and settling,** as functions over planted facts: each fault made in a block with the project's seal, without it, and with a seal that is not judged; each fault open, and settled by a deletion or by a successor; a deletion that waits; a settling act that itself waits, which settles nothing.
 - **Prepared repositories,** built by a script from the commands of section 3 with throwaway keys, on the three systems: the project's copy, the contributor's copy before and after, the copy with no key, the received copy, the edited, moved, deleted and re-created files, the merge, the long history. The whole check runs against them with the real Prikk. *holds: INT-1.*
 - **The forged signer (V-1).** A prepared bundle that holds a patch with a replaced signature and one with a second signature. No statement in it may get a speaker that its text does not name. *holds: SEC-2.*
 - **The list of commands.** A test fails if `regn-prikk` starts a command that is not listed. A second test runs the whole check with a stand-in `prikk` that records its arguments and its environment. *holds: SEC-1.*
@@ -554,10 +576,10 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 
 | | Who decides | By |
 |---|---|---|
-| The items of section 4 marked *before acceptance*. | The architect, by measurement. | Before this RFC is accepted |
+| The items of section 4 marked *before acceptance*. **All are measured** (sections 3.5 and 3.7). | The architect, by measurement. | Done |
 | **Requests to Prikk:** every signer of a patch (UD-3); the public key of every sealing key, also of a retired one (UD-8). regn is safe without them. The measurement of 2026-12-29 made the first weigh more than this RFC had assumed (section 3.5). **The owner conveyed both on 2026-12-29**, with the measurement. **Prikk's architect answered on the same day:** both are to come in Prikk 0.73.0, a release before `prikk remote`, the second in another form that serves regn as well. They are not yet built. No field of a report is designed on before that release. | Prikk decides. This RFC does not wait: regn says *not judged* until a report gives more. | Conveyed and answered; measured when 0.73.0 is published |
-| **How a fault ends.** As written, a fault stays for good, because history is never rewritten: one mistaken edit would make every later check of the record fail. A rule is needed by which the project settles a fault in the open, for example by removing the statement, without hiding that it happened. | The architect. | Before this RFC is accepted |
-| **Whether a deletion that the project has not sealed is a fault or a proposal.** A successor that the project has not sealed is a proposal and no fault; a deletion is a fault (`deleted-without-the-project`). In a contributor's own copy both are the same act: a change that waits for the project. | The architect. | Before this RFC is accepted |
+| **How a fault ends.** **Closed on 2026-12-30** (section 7.6): a fault is listed for good and changes the exit code only while it is open. The project settles it by deleting the file that holds it, or, for a `project` statement that counts or counted, by a successor. | The architect. | Done |
+| **Whether a deletion that the project has not sealed is a fault or a proposal.** **Closed on 2026-12-30: a proposal,** by a rule that now holds for every act (section 7.6, "Whose act it is"): only what the project sealed is the record's. An act in a block without the project's seal waits, and regn says what it would be. The fault `deleted-without-the-project` is gone. | The architect. | Done |
 | Whether Prikk 0.74.0 is published when 0.3.0 is ready. | The owner: wait, or allow a lower Prikk for that release. | 0.3.0 |
 | **A view of what waits to be sealed,** so that a maintainer sees the statements of a proposal before sealing it. | The architect, from the first records. | 0.4.0 |
 | Whether the bounds of section 7.3 fit real histories. | The architect, from V-3. | Before 0.3.0 is released |
@@ -602,3 +624,4 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 | 2026-12-29 | **The lowest Prikk version is 0.74.0,** and no longer 0.73.0. What the two requests asked for is to come in 0.73.0, before it. V-3 holds what Prikk's architect measured about the cost of `show`. | The owner's decision, after Prikk moved `prikk remote` to 0.74.0. Prikk's second answer of that day. |
 | 2026-12-30 | **Two seals on one block are measured** (section 3.6), for OQ-16: two holders who seal the same proposal make one block, and a seal can reach an old block later. A successor that does not count for want of a seal is now named with what would make it count (section 7.6, the table for a successor). | The examination of the rule for changing a record's keys, which RFC 002 waited for. |
 | 2026-12-30 | **V-2 is measured** (section 3.7): a rollback of Prikk inverts the whole history and leaves the branch empty. The rule of section 7.5 stays, now with its reason. Every item of section 4 that is marked *before acceptance* is measured. | The last measurement that this RFC's acceptance waited for. |
+| 2026-12-30 | **The two open points of design are closed** (section 7.6). *Whose act it is:* only what the project sealed is the record's; an act in a block without the project's seal waits, changes nothing, and is listed as what it would be. So a deletion that the project has not sealed is a proposal, and the fault `deleted-without-the-project` is gone. *How a fault ends:* a fault is listed for good and changes the exit code only while it is open; the project settles it by deleting the file, or by a successor for a `project` statement. Five things are now kept apart in the reports, and the tests name the new cases. Left before acceptance: the fields of the report for programs. | The open points of section 14, which the architect was to close before acceptance. |

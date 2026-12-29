@@ -377,7 +377,7 @@ Which of these *counts* is decided from history, by the rules of RFC 003. They a
 - **A removal** ends the project's acknowledgement of a contribution. It says nothing in the speaker's name, and regn shows it as the project's act.
 - **An ending is final.** Nothing brings an ended statement back: not the removal of the withdrawal that ended it, and not the removal of the statement that replaced it. Whoever wants it said again writes it again.
 
-A deletion of a contribution's file in a block on which a copy holds no seal by a key in force is not a removal. It is a fault (`deleted-without-the-project`), as an edit and a move are. Where regn cannot tell whether a key in force sealed the block, the statement is *not judged* (RFC 003, section 7.6).
+A deletion of a contribution's file in a block on which a copy holds no seal by a key in force is not a removal, and it is no fault: it waits, as a proposal, and the statement keeps its standing. **Only what the project sealed is the record's**, for a deletion as for an edit and a move. Where regn cannot tell whether a key in force sealed the block, the statement is *not judged* (RFC 003, section 7.6, which also says how the project settles a fault).
 
 ### 7.11 The rules of a record
 
@@ -385,7 +385,7 @@ A deletion of a contribution's file in a block on which a copy holds no seal by 
 |---|---|
 | R-1. Under `.regn/` there is `statements/` and nothing else. Every entry in it is a plain file with a permitted name. | 0.2.0 |
 | R-2. Every file follows the strict form and has an envelope of the right shape. A file in a format that this regn knows has the keys of its kind of statement, and no other. | 0.2.0 |
-| R-3. A statement file was created by one patch and never edited or moved. A deletion is a removal, or a fault (section 7.10). | 0.3.0, RFC 003 |
+| R-3. A statement file was created by one patch and never edited or moved. A deletion is a removal, a proposal that waits, or, for a `project` statement, a fault (section 7.10). | 0.3.0, RFC 003 |
 | R-4. The root counts (K-1), and from its block on exactly one `project` statement stands at every block (K-2 to K-6). | 0.3.0, RFC 003 |
 | R-5. Every statement id that a file names leads to a statement of the same record that history created before it, and of the right kind: `of` names a contribution, and `replaces` names a statement of the same kind as the file itself. | 0.3.0, RFC 003 |
 
@@ -581,3 +581,4 @@ Two questions that the first version left open are answered by the measurement o
 | 2026-12-29 | One open point of section 14 is changed: whether the first format asks for the seals of more than one key to change the keys is now to be designed and measured before this RFC is accepted. The architect had held that such a rule waits for Prikk; measurement M-5 of RFC 003 says that it may not. Nothing else is changed. |
 | 2026-12-29 | The open point on a replaced or an added signature is closed by measurement (RFC 003, section 3.5). Nothing in the design is changed. |
 | 2026-12-30 | **The rule for changing the keys is examined** (OQ-16), with a measurement (RFC 003, section 3.6). Several seals on one block are refused as an alternative (section 13). A second risk is named in section 7.5: a seal that comes later can make an old proposal count. The open point of section 14 is answered with a recommendation: one key for this format, and agreement as statements in the history as a later change of the format. No rule of this RFC changes. |
+| 2026-12-30 | Section 7.10 follows RFC 003: a deletion that the project has not sealed is a proposal and no fault. Nothing else changes. |

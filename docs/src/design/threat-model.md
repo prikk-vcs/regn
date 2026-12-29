@@ -79,7 +79,7 @@
 **T-6 (Tampering): a statement is changed after the fact.** A later patch edits, renames or deletes a statement file, or somebody changes the file in a working folder, to change what was said or to hide it.
 
 - C-6a. A statement is what its creating patch wrote. A later edit or move of the file is reported as a fault of the record, with the patch that made it.
-- C-6b. A deletion in a block that a key of the record sealed is the project's *removal*. regn shows it as the project's act. It is not a withdrawal, and it says nothing in the speaker's name. A deletion in a block that no key of the record sealed is a fault, and removes nothing.
+- C-6b. A deletion in a block that a key of the record sealed is the project's *removal*. regn shows it as the project's act. It is not a withdrawal, and it says nothing in the speaker's name. A deletion in a block that no key of the record sealed waits as a proposal: it is no fault, and it removes nothing.
 - C-6c. regn reads statements from history as Prikk reports it, never from the files of a working folder (SEC-14).
 
 **T-7 (Repudiation and tampering): history is withheld or shown differently to different readers.** A source hides a newer statement, such as a withdrawal, or serves one history to one host and another to a second.
