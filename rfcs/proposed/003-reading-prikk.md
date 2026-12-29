@@ -265,7 +265,85 @@ The ids and keys are those of the measurement. In the contributor's own copy, be
 
 **Exit code 0 says that the record is in order. It does not say that every statement is acknowledged:** a statement that the project has not sealed is in order, and is shown with the standing it has.
 
-`--format json` gives the same content with `"schema_version": "regn-check-report-v0"`. Neither form holds a path of the local machine or any free text that Prikk wrote (requirement SEC-11). **The fields of that report are not yet written here.** They carry the lines above, one field for each, with the ids of faults and refusals, and they are fixed in this section before the RFC is accepted (section 14).
+**The report for programs.** `--format json` gives the same content as one JSON object. Four rules hold for it:
+
+- **Ids, not words.** Every fixed sentence of the report for people has an id here. A program reads the id and never the words. The reference page of the report, which is written with the build, gives each id with its sentence.
+- **Three answers stay three.** A basis is `present`, `absent` or `not-judged`. No field that can be *not judged* is a true-or-false value.
+- **Every field is always there.** Where it has nothing to say, it is `null` or an empty list. A report with another set of fields or of ids has another `schema_version`, and a program that meets a version which it does not know stops, as regn does with a report of Prikk.
+- **Nothing of the machine, and no words of Prikk's** (requirement SEC-11). A path is a path inside the repository. A key is a public key: a key id is a label that anyone can choose, and it is never copied. The words of a statement are in one field, `statement`, and they are the speaker's.
+
+The object:
+
+| Field | Value |
+|---|---|
+| `schema_version` | `regn-check-report-v0`. |
+| `regn_version` | The version of this regn. |
+| `prikk` | `version`, and `tested`: `yes` or `newer-than-tested`. `null` where Prikk was not found. |
+| `result` | `in-order`, `not-in-order` or `could-not-run`. **The exit code is 0 exactly when this is `in-order` and `prikk.tested` is `yes`.** |
+| `could_not_run` | `null`, or `reason`: the id of a situation of section 6.3; and `records`: the ids of the records on the branch, where the reason is `several-records`. |
+| `read` | `ref`: the branch. `blocks`: how many were read. `newest_block`. `null` where nothing was read. |
+| `record` | The record, below. `null` where the check could not run. |
+| `statements` | One object for each statement of this record, below, in the order in which the history created them. |
+| `open_faults`, `settled_faults` | The faults of the record, below. |
+| `would_be_faults` | The acts that wait and would be a fault, below. |
+| `not_judged` | Everything that regn could not decide. Each: `what` (`record`, `keys-in-force` or `statement`), `statement` (its id, or `null`), `reason` (an id, below), and `from_block` (a block id, or `null`). |
+| `other_records` | For each other record that a statement on the branch names: `id`, and `statements`, their number. They are not judged. |
+
+`record`:
+
+| Field | Value |
+|---|---|
+| `id` | The record id. |
+| `given_by` | `only-record-on-branch` or `command-line`. |
+| `name` | The name that the `project` statement which stands gives. A label. |
+| `root` | `counts`, `does-not-count` or `not-judged`. |
+| `keys_in_force` | `answer`: `known` or `not-known`. `from_block`: the block from which they are not known, or `null`. |
+| `keys` | One object for each key that the record names at the newest block, and for each maintainer key that this copy adopts: `public_key`; `named`: `yes`, `no` or `not-judged`; `adopted_here`: `yes` or `no`. |
+
+A statement:
+
+| Field | Value |
+|---|---|
+| `id` | The statement id. |
+| `kind` | The kind that the file gives. `null` where the file does not follow the form. |
+| `created` | `block` and `patch`. |
+| `statement` | The object of the file as its creating patch wrote it. `null` where the file does not follow the form. |
+| `standing` | One id of the next table. |
+| `reason` | `null`. For `proposal`: `would-count-with-a-seal-in-force`. For `does-not-count`: `replaces-what-does-not-stand`, `key-may-not-end-it` or `already-ended`. |
+| `ended_by` | `null`, or `how`: `withdrawal`, `replacement` or `removal`; with `statement` (the id of the withdrawal or of the replacement, else `null`), `block` and `patch`. |
+| `signed` | `answer`: `present` or `not-judged`. `key`: the key that the statement names. `reason`: `null`, `another-signer-named` or `prikk-outcome`. `prikk_outcome`: `null`; or, with that last reason, Prikk's word for the outcome where this regn knows the word, `none` where Prikk reports no signature, and `unknown` otherwise. |
+| `sealed` | `answer`: `present`, `absent` or `not-judged`. `block`. `key`: the key in force that sealed it, or `null`. `other_keys`: the keys that sealed it, that this copy can name, and that are not in force. `reason`: `null`, `seal-not-checked-or-key-not-named` or `keys-in-force-not-known`. |
+| `evidence` | For each patch that the statement points to (section 7.7): `patch`; `held`: `yes` or `no`; `signed_by`: the public key that Prikk reports, or `null`; `prikk_outcome`, as above. |
+| `notes` | The ids of further sentences that the statement carries: `withdrawal-not-sealed-here`, `unjudged-withdrawal-names-this`, `unjudged-replacement-names-this`, `removal-proposed`, `work-not-in-the-core-list`, `holds-characters-that-show-nothing` (RFC 002, section 7.3). |
+
+`standing`:
+
+| Id | Of | In the report for people |
+|---|---|---|
+| `acknowledged` | a contribution | acknowledged by the project |
+| `said-not-sealed` | a contribution | said, not sealed by the project |
+| `withdrawn`, `replaced`, `removed`, `removed-after-fault` | a contribution; `replaced` also of a `project` statement | It has ended, and `ended_by` says how. |
+| `counts` | a `project` statement that stands; a withdrawal that ended a contribution | It counts. |
+| `proposal` | a successor that the project has not sealed | A proposal. `reason` says what would make it count. |
+| `does-not-count` | a successor, a withdrawal or a replacement | It has no effect. `reason` says why. |
+| `fault` | a statement whose file has a fault, and that is therefore not shown as standing | The fault is in `open_faults` or in `settled_faults`. |
+| `not-judged` | any | The reasons are in `not_judged`. |
+
+A fault, in `open_faults` and in `settled_faults`:
+
+| Field | Value |
+|---|---|
+| `id` | A fault id of section 7.6, or a refusal id of RFC 002. |
+| `statement` | The id of the statement whose file it lies in, or `null`. |
+| `path` | The path inside the repository. |
+| `block`, `patch` | Where the act is. |
+| `settled_by` | `null` in `open_faults`. In `settled_faults`: `how`: `deletion`, `successor` or `from-the-start`; with `block`, `patch`, and `statement`: the id of the successor, else `null`. |
+
+An entry of `would_be_faults` has `id`, `statement`, `path`, `block` and `patch` as a fault has them, and `sealed_by`: the keys that sealed that block and that this copy can name.
+
+The reasons in `not_judged`: `root-seal-not-judged`, `keys-in-force-not-known`, `another-signer-named`, `prikk-outcome`, `seal-not-checked-or-key-not-named`, `deletion-in-a-block-not-judged`. The reasons in `could_not_run`, for the situations of section 6.3 in which nothing was judged: `prikk-not-found`, `prikk-too-old`, `unknown-report-version`, `prikk-verify-failed`, `not-a-repository`, `no-record`, `several-records`, `branch-not-adopted`, `history-too-long`, `block-without-operations`, `unknown-kind-of-block`, `unknown-kind-of-operation`, `rollback-in-history`, `repository-changed`.
+
+**What the report does not carry:** a time of the check, a name of the machine or of its user, a key id, and a message of Prikk. Two runs on the same copy with the same regn and the same Prikk give the same bytes.
 
 ### 6.2 `regn show STATEMENT_ID`
 
@@ -287,6 +365,7 @@ Each has one sentence of regn's own that says what happened, that nothing was ch
 | The branch holds several records and none was named. | Their ids, and `--record`. |
 | The branch was received and not adopted. | "regn cannot read this branch yet: this copy received it and has not adopted it." |
 | The history is longer than regn reads, a block came without its operations, or the history holds a kind of block or of operation that regn does not know. | Which of them, and that nothing was judged. |
+| The history holds a rollback of Prikk (section 3.7). | "This history holds a rollback. A rollback of Prikk takes the branch back to the empty state, with every statement of this record." And that nothing was judged. |
 | The repository changed while regn was reading. | That, and to run the check again. |
 
 ## 7. Design
@@ -583,7 +662,7 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 | Whether Prikk 0.74.0 is published when 0.3.0 is ready. | The owner: wait, or allow a lower Prikk for that release. | 0.3.0 |
 | **A view of what waits to be sealed,** so that a maintainer sees the statements of a proposal before sealing it. | The architect, from the first records. | 0.4.0 |
 | Whether the bounds of section 7.3 fit real histories. | The architect, from V-3. | Before 0.3.0 is released |
-| **The fields of the report for programs** (section 6.1). | The architect. | Before this RFC is accepted |
+| **The fields of the report for programs** (section 6.1). **Written on 2026-12-30.** | The architect. | Done |
 | Whether "Prikk newer than tested" should stop the check instead of marking its result. | The architect, from the first Prikk release after 0.3.0. | 0.4.0 |
 | How often real records meet *not judged* because a copy retired a key (M-7). | The architect, from use. | Decision point 1 |
 
@@ -625,3 +704,4 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 | 2026-12-30 | **Two seals on one block are measured** (section 3.6), for OQ-16: two holders who seal the same proposal make one block, and a seal can reach an old block later. A successor that does not count for want of a seal is now named with what would make it count (section 7.6, the table for a successor). | The examination of the rule for changing a record's keys, which RFC 002 waited for. |
 | 2026-12-30 | **V-2 is measured** (section 3.7): a rollback of Prikk inverts the whole history and leaves the branch empty. The rule of section 7.5 stays, now with its reason. Every item of section 4 that is marked *before acceptance* is measured. | The last measurement that this RFC's acceptance waited for. |
 | 2026-12-30 | **The two open points of design are closed** (section 7.6). *Whose act it is:* only what the project sealed is the record's; an act in a block without the project's seal waits, changes nothing, and is listed as what it would be. So a deletion that the project has not sealed is a proposal, and the fault `deleted-without-the-project` is gone. *How a fault ends:* a fault is listed for good and changes the exit code only while it is open; the project settles it by deleting the file, or by a successor for a `project` statement. Five things are now kept apart in the reports, and the tests name the new cases. Left before acceptance: the fields of the report for programs. | The open points of section 14, which the architect was to close before acceptance. |
+| 2026-12-30 | **The fields of the report for programs are written** (section 6.1): ids and no words, three answers kept three, every field always there, nothing of the machine and no key id. Section 6.3 gains the situation of a rollback. With this, the architect has no open point left that the acceptance of this RFC waits for. | The last open point of section 14 that was the architect's before acceptance. |

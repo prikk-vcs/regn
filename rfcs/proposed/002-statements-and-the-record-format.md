@@ -180,6 +180,10 @@ The words *sound*, *valid* and *verified* do not appear in any output of this re
 
 The report holds no text of a statement. A program that wants the text reads the file.
 
+### 6.4 The message for an unknown argument
+
+RFC 001 shows an argument that regn does not know between quotes, with the characters of this RFC's list written as escapes. **From 0.2.0, every character outside U+0020 to U+007E is written as an escape there,** of the same form, `\u{200b}`. No argument of regn holds such a character, so nothing is lost, and an argument can no longer look like one that regn knows. The rest of RFC 001, section 6.1, stays. A message is not a statement: the list of section 7.3 is for what people write, and it stays as it is.
+
 ## 7. Design
 
 ### 7.1 Where a record is
@@ -236,6 +240,8 @@ A statement file is a JSON text with these further rules. A file that breaks one
 | U+FEFF, U+FFF9 to U+FFFB, U+E0000 to U+E007F | The byte order mark inside a text, annotation marks, and tag characters. |
 
 The joiners U+200C and U+200D are **not** refused: several languages cannot be written correctly without them. No text in a statement is ever compared to decide who somebody is, so two texts that look alike can mislead nobody about a key or a record.
+
+**Characters that show nothing.** Some characters show nothing and are still ordinary text: a zero width space parts the words of Khmer, and a soft hyphen comes along with text that is copied from a page. The format does not refuse them: it would refuse ordinary text, and a list of this kind is never finished, while a format is never added to. **But nobody is to sign or to seal what they cannot see.** So regn says it. `regn write`, before the person commits, and every command that shows a statement say for each text that holds such a character how many it holds, and which, by their code points. The text itself is never changed. The list for this saying is no part of the format, and any release can correct it. Its first value: U+00AD, U+115F, U+1160, U+200B, U+2060 to U+2064, U+206A to U+206F, U+3164 and U+FFA0. The joiners U+200C and U+200D and the variation selectors are not on it, because words and signs need them.
 
 *Why no numbers:* no field needs one, and numbers are where JSON readers differ. *Why one spelling:* a text that can be written in two ways can be shown to a person in one and to a program in the other. **In a format that the reader knows, every key is one that the format defines.** That rule needs the fields, so its refusal, `unknown-key`, stands with them in section 7.11. *Why unknown keys are refused:* a reader that skips what it does not know can be made to show the opposite of what was written. A new field is a new version of the format (section 9).
 
@@ -501,6 +507,7 @@ Nothing for an operator. For a person: a new guide, "A first record", with the c
 - **One spelling.** For every text that the writer can write, exactly one sequence of bytes is accepted as that text. A property test over generated inputs. *holds: SEC-4.*
 - **Written, then read.** Whatever `regn write` can write is accepted by the reader and means what was asked. A property test over generated inputs. *holds: CAP-3.*
 - **The envelope.** Files in a made-up later format, `regn-statement-v999`, with keys that this regn does not know: a withdrawal among them is read as a withdrawal of the statement that it names, and a statement that replaces another is read as replacing it. *holds: OPS-5, PRV-7.*
+- **Characters that show nothing.** For each character of the list of section 7.3 for saying, a text that holds it is accepted, written unchanged, and said to hold it; a joiner and a variation selector are not said. For the message of section 6.4: an argument with a zero width space, with a letter of another script, and with a control character, each with its exact output.
 - **The rules for keys.** K-1 to K-6 are tested as functions, over prepared sequences of blocks: a root that no named key sealed; a contribution in the root's own block; a successor sealed by a key that is not in force; a successor sealed by the key that it introduces; two successors of one statement, in two blocks and in one; a seal by a key that was in force earlier and is no more; a deleted file of the `project` statement that stands; a block whose seal is *not judged*. *holds: SEC-13.*
 - **No panic.** The reader is run over mutated and truncated files; it must refuse or accept, and never stop the program. *holds: SEC-4.*
 - **No process.** A test of the built program fails if `regn write` or `regn check --files-only` starts one. *holds: SEC-1.*
@@ -542,7 +549,7 @@ Nothing for an operator. For a person: a new guide, "A first record", with the c
 | Whether typing `--speaker` and `--record` each time is acceptable to people, or regn should remember them. | The architect, from the first records. | 0.3.0 |
 | Whether `{ "is": "unnamed" }` is the right way to acknowledge someone who has no identifier yet, or whether the RFC on actors and keys finds a better one (design question DQ-6). | The architect | The RFC on actors and keys |
 | Whether the bounds of section 7.3, and its list of refused characters, are right. They are first values. | The architect, from use. | Decision point 1 |
-| **Characters that hide without being control characters.** The list of section 7.3 refuses control characters, and what changes the direction or the lines of a text. It lets through U+200B, U+2060, U+00AD and their kind, which show nothing: two texts that differ in one of them look alike. For a statement that misleads nobody about a key or a record (section 7.3), and some of these are ordinary text in some scripts. RFC 001 uses the same list for a message of the command (its section 6.1), where an argument can then look like one that regn knows, and names the same question (its section 14). The two lists may have to differ. | The architect, with RFC 001's open point | Before this RFC is accepted |
+| **Characters that hide without being control characters.** **Closed on 2026-12-30.** The list of section 7.3 stays: such a character can be ordinary text, and the format refuses none of them. regn says where a text holds one, so that nobody signs or seals what they cannot see (section 7.3). The message for an unknown argument shows every character outside printable ASCII as an escape (section 6.4), which answers RFC 001's open point: the two lists differ. | The architect | Done |
 | **Whether the first format already asks for the seals of more than one key to change the keys.** **Examined on 2026-12-30: no, and not in that shape in any format** (section 13). What is sound is agreement as statements in the history: the successor in one block, and each further holder's agreement as a statement of its own in a later block, which that holder seals. The change counts from the block after the last agreement that it needs, if the statement that it replaces still stands there. Every step then has its place in the history, and every block needs one seal, as today. That is a new kind of statement and a number in the `project` statement, so it is a change of the format. The architect recommends it as the change of format that the development plan asks for before decision point 1, in an RFC of its own, and rule K-2 as it stands for this first format. | The owner decides with this RFC (OQ-16). | Before this RFC is accepted |
 | A waiting time, and a way to end a record (design question DQ-13). | The architect | The RFC on actors and keys |
 
@@ -553,7 +560,7 @@ Two questions that the first version left open are answered by the measurement o
 1. Every file of the set that must be accepted is accepted, and every file that must be refused gets exactly its refusal id.
 2. Every refusal id of sections 7.1 to 7.3 and of section 7.11 has a file in the set that must get it, and the order of section 7.11 decides between two rules that one value breaks.
 3. `regn write` writes each kind of section 6.2, prints the five parts and the extra sentences, refuses what section 6.2 says it refuses, and starts no process.
-4. `regn check --files-only` behaves as section 6.3 says, for people and for programs.
+4. `regn check --files-only` behaves as section 6.3 says, for people and for programs, and the message for an unknown argument as section 6.4 says.
 5. The rules K-1 to K-6 pass the prepared sequences of section 12.
 6. The test of the envelope passes.
 7. The reference pages `record-format.md` and `kinds-of-work.md` exist and say what was built, and [Concepts](../../docs/src/design/concepts.md) agrees with them.
@@ -582,3 +589,4 @@ Two questions that the first version left open are answered by the measurement o
 | 2026-12-29 | The open point on a replaced or an added signature is closed by measurement (RFC 003, section 3.5). Nothing in the design is changed. |
 | 2026-12-30 | **The rule for changing the keys is examined** (OQ-16), with a measurement (RFC 003, section 3.6). Several seals on one block are refused as an alternative (section 13). A second risk is named in section 7.5: a seal that comes later can make an old proposal count. The open point of section 14 is answered with a recommendation: one key for this format, and agreement as statements in the history as a later change of the format. No rule of this RFC changes. |
 | 2026-12-30 | Section 7.10 follows RFC 003: a deletion that the project has not sealed is a proposal and no fault. Nothing else changes. |
+| 2026-12-30 | **The open point on characters that show nothing is closed.** The format's list stays; regn says where a text holds such a character (section 7.3); the message for an unknown argument escapes everything outside printable ASCII (new section 6.4); section 12 names the tests. With this, no open point that this RFC's acceptance waits for is the architect's. |
