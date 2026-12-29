@@ -8,7 +8,7 @@ It is a companion to [Prikk](https://github.com/prikk-vcs/prikk), a version cont
 
 ## Where the project stands
 
-**regn is at its foundation. Its program can be built and does nothing yet:** it prints its version and its help. The owner decided that the architect builds this ground ([ADR 0017](adr/0017-the-architect-builds-the-ground.md)). It is built, and not yet released. **These pages belong to regn 0.1.0**, the version under which this ground is to be released.
+**regn is at its foundation. Its program can be built and does nothing yet:** it prints its version and its help. The owner decided that the architect builds this ground ([ADR 0017](adr/0017-the-architect-builds-the-ground.md)). It is built, and not yet released. **These pages belong to regn 0.1.0**, the version under which this ground is to be released. From that release on the published site is built from a release, and stands still until the next. The pages in the repository then run ahead of it, and `ROADMAP.md` and `CHANGELOG.md` there say where the work stands.
 
 This book holds the foundation that the architect proposed on 2026-12-28: what regn is for, what it must do, how it is to be built, and in which order. Almost all of it is a **proposal that awaits the owner's authorization**. Every document of the project and of the design says at its top what its status is, and each [decision record](adr/index.md) says whether it is established or proposed.
 

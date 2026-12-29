@@ -582,7 +582,7 @@ class Code(unittest.TestCase):
             found = gate.rule_one_attribute(tree)
             self.assertEqual(len(found), 1, form)
             self.assertIn("of a lint stands here", found[0][1], form)
-        for harmless in ["#[derive(Debug)]", '#[should_panic(expected = "allow(x)")]', "let a = b.expect(c);", "// #[allow(clippy::todo)]", "/* #[allow(clippy::todo)] */", "let allow = 1;"]:
+        for harmless in ["#[derive(Debug)]", '#[must_use = "allow(x)"]', "let a = b.expect(c);", "// #[allow(clippy::todo)]", "/* #[allow(clippy::todo)] */", "let allow = 1;"]:
             tree = gate.Tree({"clippy.toml": "disallowed-methods = []\n", "crates/a/src/b.rs": f"//! Code.\n{harmless}\n"})
             self.assertEqual(gate.rule_one_attribute(tree), [], harmless)
         made = "macro_rules! a {\n    ($name:ident) => {\n        #[$name(clippy::todo)]\n        fn b() {}\n    };\n}\na!(allow);\n"
@@ -639,7 +639,7 @@ class Code(unittest.TestCase):
 
         listed = [
             "#[derive(Debug)]", "#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default,)]", "#[must_use]", '#[must_use = "a text"]',
-            "#[non_exhaustive]", "#[default]", '#[doc = "a text"]', "#[should_panic]", '#[should_panic(expected = "a text")]', "#[test]",
+            "#[non_exhaustive]", "#[default]", '#[doc = "a text"]', "#[test]",
         ]
         for line in listed:
             self.assertEqual(found(line), [], line)
@@ -647,6 +647,10 @@ class Code(unittest.TestCase):
             "#[rustfmt::skip]", "#[automatically_derived]", "#[check]", "#[inline]", "#[cfg(unix)]", "#[repr(C)]", "#[doc(hidden)]", "#[derive]",
             "#[derive(Serialize)]", "#[derive(Debug, serde::Serialize)]", "#[::core::prelude::v1::test]", "#[must_use(x)]", "#[must_use = 1]",
             '#[should_panic(expected = "a", x)]', "#[test(x)]", "#[default = 1]", "#[track_caller]", "#[global_allocator]",
+            # An attribute of a test belongs to a test file.
+            "#[should_panic]", '#[should_panic(expected = "a text")]',
+            # Two words are two words, though the compiler would refuse each of these.
+            "#[de rive(Clone)]", "#[derive(Partial Eq)]", "#[must _use]", "#[non exhaustive]",
         ]
         for line in others:
             got = found(line)
@@ -667,7 +671,10 @@ class Code(unittest.TestCase):
         for line in ["#[cfg(unix)]", '#[cfg(target_os = "linux")]', "#[cfg(all(unix, not(windows)))]"]:
             self.assertEqual(found(line, "crates/a/tests/t.rs", ATTRIBUTE), [], line)
             self.assertEqual(len(found(line)), 1, line)
-        for line in ["#[inline]", "#[warn(warnings)]", "#[cfg_attr(unix, ignore)]", "#[ignore]"]:
+        for line in ["#[should_panic]", '#[should_panic(expected = "a text")]', "#[should_panic ( expected = \"a\" ) ]"]:
+            self.assertEqual(found(line, "crates/a/tests/t.rs", ATTRIBUTE), [], line)
+            self.assertEqual(found(line, "crates/a/src/b/tests.rs", ATTRIBUTE), [], line)
+        for line in ["#[inline]", "#[warn(warnings)]", "#[cfg_attr(unix, ignore)]", "#[ignore]", "#[should panic]"]:
             self.assertEqual(len(found(line, "crates/a/tests/t.rs", ATTRIBUTE)), 1, line)
 
     # holds: PU-8
@@ -711,6 +718,14 @@ class Code(unittest.TestCase):
         # In TOML 1 is not true, whatever Python makes of the two.
         one = found('edition = "2024"\npublish = false\n', "version.workspace = 1\nedition.workspace = true\npublish.workspace = true\n")
         self.assertIn("crates/a/Cargo.toml: `package.version` is not inherited from the workspace", one)
+        # The workspace names a version of three numbers: a tag and the first page of the book name it.
+        def versioned(line):
+            return said(gate.rule_manifests(gate.Tree({"Cargo.toml": f'[workspace]\nresolver = "3"\nmembers = []\n[workspace.package]\n{line}edition = "2024"\npublish = false\n'})))
+
+        self.assertEqual(versioned('version = "0.1.0"\n'), "")
+        for line in ["", 'version = "0.1"\n', 'version = "v0.1.0"\n', 'version = "0.1.0-rc.1"\n', "version = 1\n", 'version = ["0.1.0"]\n', 'version = "0.1.0\\n"\n']:
+            self.assertIn("Cargo.toml: `workspace.package.version` is not three numbers with dots between them", versioned(line), line)
+        self.assertEqual(gate.rule_manifests(gate.Tree({})), [])
         self.assertFalse(gate.inherited({"workspace": 1}))
         self.assertFalse(gate.inherited({"workspace": True, "optional": True}))
         self.assertTrue(gate.inherited({"workspace": True}))
@@ -734,6 +749,25 @@ class Code(unittest.TestCase):
                 self.assertEqual(list(tree.odd), ["hidden.yml"], option)
                 self.assertIn("Git is told not to look at this file", tree.odd["hidden.yml"], option)
                 self.assertIn("hidden.yml: Git is told not to look at this file", said(gate.rule_plain_text(tree)), option)
+
+    # holds: SEC-8
+    def test_a_file_in_a_merge_conflict_is_said_to_be_that(self):
+        with tempfile.TemporaryDirectory(dir=scratch()) as folder:
+            root = Path(folder)
+            gate.git(root, "-c", "init.defaultBranch=main", "init", "-q")
+            (root / "plain.txt").write_text("one\n", encoding="utf-8")
+            gate.git(root, "add", "-A")
+            # The three sides of a conflict, as a merge leaves them in the index.
+            sides = b""
+            for stage, text in enumerate((b"base\n", b"ours\n", b"theirs\n"), 1):
+                blob = subprocess.run(["git", "-C", folder, "hash-object", "-w", "--stdin"], check=True, input=text, stdout=subprocess.PIPE).stdout.strip()
+                sides += b"100644 " + blob + b" " + str(stage).encode("ascii") + b"\tboth.txt\n"
+            subprocess.run(["git", "-C", folder, "update-index", "--index-info"], check=True, input=sides)
+            (root / "both.txt").write_text("<<<<<<< ours\n", encoding="utf-8")
+            tree = gate.Tree.of(root)
+        self.assertEqual(tree.files, {"plain.txt": b"one\n"})
+        self.assertEqual(tree.odd, {"both.txt": "it is in a merge conflict: a gate reads a tree whose merge is finished"})
+        self.assertNotIn("Git is told not to look", said(gate.rule_plain_text(tree)))
 
     # holds: PU-8
     def test_a_tag_names_the_version_of_its_commit(self):
@@ -779,6 +813,11 @@ class Code(unittest.TestCase):
         self.assertIn("the page names `regn 0.3.0`", found("regn 0.1.0 now, regn 0.3.0 later.\n"))
         # A longer number is another number.
         self.assertIn("the page does not name `regn 0.1.0`", found("regn 0.1.01\n"))
+        # The page names it where a reader sees it: not in a comment, and not in code.
+        for hidden in ["<!-- regn 0.1.0 -->\n", "```text\nregn 0.1.0\n```\n", "The command prints `regn 0.1.0`.\n"]:
+            self.assertIn("the page does not name `regn 0.1.0`", found(f"# regn\n\n{hidden}"), hidden)
+            self.assertEqual(found(f"# regn\n\n{hidden}\nThese pages belong to regn 0.1.0.\n"), "", hidden)
+        self.assertEqual(found("# regn\n\n```text\nregn 0.3.0\n```\n\nThese pages belong to regn 0.1.0.\n"), "")
         self.assertIn("the first page of the book is missing", found(None))
         self.assertEqual(gate.rule_first_page(gate.Tree({gate.FIRST_PAGE: "A page.\n"})), [])
         self.assertEqual(gate.rule_first_page(gate.Tree.of(gate.REPOSITORY)), [])

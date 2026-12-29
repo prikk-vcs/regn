@@ -137,11 +137,11 @@ PROCESS_ATTRIBUTE = "allow(clippy::disallowed_methods)"
 # so the gate holds a list of them, and not a list of the ones that it fears.
 DERIVED = "(?:Clone|Copy|Debug|Default|PartialEq|Eq|PartialOrd|Ord|Hash)"
 ATTRIBUTES = re.compile(
-    r'cfg\(test\)|test|should_panic(?:\(expected=""\))?|must_use(?:="")?|doc=""|non_exhaustive|default'
+    r'cfg\(test\)|test|must_use(?:="")?|doc=""|non_exhaustive|default'
     rf"|derive\({DERIVED}(?:,{DERIVED})*,?\)"
 )
 # A test file may also leave a test out of a build: a test of what one system does runs there alone.
-ATTRIBUTES_OF_TESTS = re.compile(r"cfg\(.*\)")
+ATTRIBUTES_OF_TESTS = re.compile(r'cfg\(.*\)|should_panic(?:\(expected=""\))?')
 LINT_LEVELS = ("allow", "expect", "warn", "deny", "forbid")
 # The attributes of the standard library that are macros. Under another name, which a `use`
 # can give one of them, such an attribute would stand in a file as one of the list.
@@ -680,6 +680,8 @@ class Tree:
             how, kind = head.split()[:2]
             if not_text(name):
                 odd[path] = "its name is not UTF-8"
+            elif how == b"M":
+                odd[path] = "it is in a merge conflict: a gate reads a tree whose merge is finished"
             elif how != b"H":
                 # `skip-worktree`, a sparse checkout, `assume-unchanged`: Git then calls the tree clean whatever the file holds.
                 odd[path] = "Git is told not to look at this file in the working tree (`git update-index`, or a sparse checkout): a gate would then read another file than the one that is pushed, or none"
@@ -1074,6 +1076,7 @@ INHERITED = {"workspace": True}
 # What the shared package data says, where a gate rests on it: the reader of source files
 # reads the tokens of this edition, and nothing is published until the owner decides.
 SHARED = {"edition": "2024", "publish": False}
+VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 NOT_LISTED = "the list of what a manifest holds does not name it (RFC 001, section 7.1): Cargo would read it, and no gate does"
 
 
@@ -1096,6 +1099,8 @@ def rule_manifests(tree):
         if key not in shared or type(shared[key]) is not type(wanted) or shared[key] != wanted:
             written = f'"{wanted}"' if isinstance(wanted, str) else str(wanted).lower()
             findings.append(("Cargo.toml", f"`workspace.package.{key}` is not `{written}`: every crate takes it from here, and the gates rest on it (RFC 001, section 7.1)"))
+    if "Cargo.toml" in held and not (isinstance(shared.get("version"), str) and VERSION.fullmatch(shared["version"])):
+        findings.append(("Cargo.toml", "`workspace.package.version` is not three numbers with dots between them: every crate takes its version from here, and a tag and the first page of the book name it (RFC 001, section 7.1)"))
     for name, value in sorted(declared.items()):
         where = value.get("path") if isinstance(value, dict) else None
         if where is not None and not (isinstance(where, str) and CRATE_PLACE.fullmatch(f"{where}/Cargo.toml") and f"{where}/Cargo.toml" in tree.files):
@@ -1232,7 +1237,11 @@ def rule_one_attribute(tree):
         for first, last, inner in attributes:
             where = f"{path}:{tokens[first][2]}"
             held = plain[first + 2 + inner : last]
-            said = "".join('""' if kind == "text" else text for kind, text in held)
+            # As it is written, without its spaces; but two words stay two words.
+            said = "".join(
+                (" " if index and kind != "mark" and held[index - 1][0] != "mark" else "") + ('""' if kind == "text" else text)
+                for index, (kind, text) in enumerate(held)
+            )
             if ("mark", "$") in held:
                 findings.append((where, "the attribute holds a variable of a macro: an attribute is written out, so that it can be read"))
                 continue
@@ -1791,7 +1800,12 @@ def rule_first_page(tree):
         return []  # The rule for the workspace says what is wrong with the manifest.
     if page is None:
         return [(FIRST_PAGE, "the first page of the book is missing, or is not text")]
-    named = set(re.findall(r"\bregn ([0-9]+\.[0-9]+\.[0-9]+)", page))
+    named = set()
+    for _, line, spans in read_markdown(page)[0]:
+        # Outside code and comments: where a reader of the page sees it.
+        for first, last in spans:
+            line = line[:first] + " " * (last - first) + line[last:]
+        named.update(re.findall(r"\bregn ([0-9]+\.[0-9]+\.[0-9]+)", line))
     findings = [(FIRST_PAGE, f"the page names `regn {other}`, and the version of the workspace is `{version}`") for other in sorted(named - {version})]
     if version not in named:
         findings.append((FIRST_PAGE, f"the page does not name `regn {version}`, the version of the workspace: the site is built from a release, and its first page says which one its pages belong to"))
