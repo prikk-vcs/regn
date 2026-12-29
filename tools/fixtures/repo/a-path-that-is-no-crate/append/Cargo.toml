@@ -1,0 +1,4 @@
+
+# Planted: a dependency by a path. Cargo makes a crate of the workspace of whatever lies there.
+[workspace.dependencies.planted]
+path = "tools/planted"

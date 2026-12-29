@@ -1,0 +1,2 @@
+crates/planted/Cargo.toml: `project`: the list of what a manifest holds does not name it
+crates/planted/Cargo.toml: the manifest holds no `[package]`

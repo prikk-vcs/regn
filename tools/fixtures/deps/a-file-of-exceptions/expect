@@ -1,0 +1,1 @@
+deny.exceptions.toml: cargo-deny reads exceptions for licences from this file

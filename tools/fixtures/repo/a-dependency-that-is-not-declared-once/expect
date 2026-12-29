@@ -1,1 +1,1 @@
-the dependency `planted` of `target.cfg(all()).dependencies` does not say `workspace = true`
+the dependency `planted` of `dependencies` is not written as `planted.workspace = true`

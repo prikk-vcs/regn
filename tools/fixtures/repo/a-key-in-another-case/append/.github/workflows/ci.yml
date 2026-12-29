@@ -1,0 +1,3 @@
+
+      # Planted: a key in another case. The gate reads `uses` by its name, and cannot say how the host reads this.
+      - Uses: actions/checkout@main

@@ -1,0 +1,2 @@
+# Planted: an exception for one crate, in the second file that cargo-deny reads beside the policy.
+exceptions = [{ crate = "planted", allow = ["GPL-3.0-only"] }]

@@ -6,6 +6,7 @@ forbids: a test puts such a text together when it runs.
 """
 
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -178,6 +179,19 @@ class Private(unittest.TestCase):
         self.assertIsNone(tree.text("notes.txt"))
 
     # holds: SEC-8
+    def test_no_file_begins_with_a_byte_order_mark(self):
+        # One reader drops the mark and another keeps it, so the two read different files.
+        mark = "\ufeff".encode("utf-8")
+        tree = gate.Tree(
+            {"crates/a/src/b.rs": mark + b"//! Code.\n", "notes.md": mark + b"# Notes\n", "plain.txt": b"a \xef\xbb\xbf inside\n"},
+            planted={"tools/fixtures/repo/a/add/marked.rs": mark + b"//! Planted.\n"},
+        )
+        self.assertEqual(gate.rule_plain_text(tree), [
+            ("crates/a/src/b.rs", "it begins with a byte order mark, which one reader drops and another keeps: the gates read plain files of text, and nothing else"),
+            ("notes.md", "it begins with a byte order mark, which one reader drops and another keeps: the gates read plain files of text, and nothing else"),
+        ])
+
+    # holds: SEC-8
     @unittest.skipUnless(os.name == "posix", "the test makes a link")
     def test_the_tree_reads_what_git_tracks_and_names_what_is_no_plain_file(self):
         with tempfile.TemporaryDirectory(dir=scratch()) as folder:
@@ -195,6 +209,28 @@ class Private(unittest.TestCase):
         self.assertEqual(tree.planted, {"tools/fixtures/repo/a/expect": b"words\n"})
         self.assertEqual(tree.odd, {"link": "it is a link", "plain.txt": "it is no plain file"})
         self.assertEqual(tree.tracked, {"link", "plain.txt", "tools/fixtures/repo/a/expect"})
+
+
+    # holds: SEC-8
+    @unittest.skipUnless(os.name == "posix", "the test makes a name that is not UTF-8")
+    def test_the_tree_names_a_repository_inside_it_and_a_name_that_is_not_utf_8(self):
+        with tempfile.TemporaryDirectory(dir=scratch()) as folder:
+            root = Path(folder)
+            gate.git(root, "-c", "init.defaultBranch=main", "init", "-q")
+            (root / "plain.txt").write_text("one\n", encoding="utf-8")
+            try:
+                with open(os.path.join(os.fsencode(folder), b"caf\xe9.txt"), "wb") as file:
+                    file.write(b"one\n")
+            except OSError:
+                self.skipTest("this file system takes no name that is not UTF-8")
+            gate.git(root, "add", "-A")
+            # A repository inside the repository is an entry of its own kind: it names a commit, and holds no file.
+            form = subprocess.run(["git", "-C", folder, "rev-parse", "--show-object-format"], check=True, stdout=subprocess.PIPE, encoding="ascii").stdout.strip()
+            gate.git(root, "update-index", "--add", "--cacheinfo", f"160000,{'1' * (64 if form == 'sha256' else 40)},inner")
+            tree = gate.Tree.of(root)
+        self.assertEqual(tree.files, {"plain.txt": b"one\n"})
+        self.assertEqual(tree.odd, {"caf\ufffd.txt": "its name is not UTF-8", "inner": "it is a repository inside the repository"})
+        self.assertEqual(said(gate.rule_plain_text(tree)), "caf\ufffd.txt: its name is not UTF-8: the gates read plain files of text, and nothing else\ninner: it is a repository inside the repository: the gates read plain files of text, and nothing else")
 
 
 class Code(unittest.TestCase):
@@ -237,17 +273,6 @@ class Code(unittest.TestCase):
             self.assertEqual(gate.rule_tests_in_test_files(gate.Tree({"crates/a/src/b.rs": f"//! Code.\n{form}\n"})), [], form)
         inside = gate.Tree({"crates/a/src/b/tests.rs": "//! Tests.\nmod tests;\nmod helper;\n"})
         self.assertEqual(gate.rule_tests_in_test_files(inside), [])
-        moved = gate.Tree({
-            "crates/a/Cargo.toml": '[package]\nname = "a"\n[[bin]]\nname = "a"\npath = "tests/a.rs"\n',
-            "crates/b/Cargo.toml": '[package]\nname = "b"\n[lib]\npath = "src/b/tests.rs"\n',
-            "crates/c/Cargo.toml": '[package]\nname = "c"\nbuild = false\n[lib]\nname = "c"\n[[bin]]\nname = "c"\n',
-            "crates/d/Cargo.toml": '[package]\nname = "d"\nbuild = "tests/build.rs"\n',
-        })
-        self.assertEqual(gate.rule_tests_in_test_files(moved), [
-            ("crates/a/Cargo.toml", "`bin` names the file of a target: the gate knows a test file by its place"),
-            ("crates/b/Cargo.toml", "`lib` names the file of a target: the gate knows a test file by its place"),
-            ("crates/d/Cargo.toml", "`build` names the file of the build script: the gate knows a test file by its place"),
-        ])
 
     # holds: SEC-4
     def test_a_source_file_is_read_as_the_compiler_reads_it(self):
@@ -256,6 +281,7 @@ class Code(unittest.TestCase):
         self.assertEqual(words('r"a\\" b'), [("text", ""), ("word", "b")])
         self.assertEqual(words('br##"a "# b"## c'), [("text", ""), ("word", "c")])
         self.assertEqual(words('b"a" c"a" b\'a\' x'), [("text", ""), ("text", ""), ("text", ""), ("word", "x")])
+        self.assertEqual(words('cr"a\\" b cr#"c"d"# e'), [("text", ""), ("word", "b"), ("text", ""), ("word", "e")])
         self.assertEqual(words("'a' '\\'' '\\u{1b}' 'a 'static"), [("text", ""), ("text", ""), ("text", ""), ("life", "a"), ("life", "static")])
         self.assertEqual(words("r#allow r#fn"), [("word", "allow"), ("word", "fn")])
         self.assertEqual(words("a\u200eb\u2028c"), [("word", "a"), ("word", "b"), ("word", "c")])
@@ -268,6 +294,9 @@ class Code(unittest.TestCase):
             'a r#"b"': "a raw text does not end",
             "'\\n": "a character in quotes does not end",
             "#!/usr/bin/env run\nfn main() {}": "the file begins with a line for a shell",
+            # The compiler drops the mark and then takes `#!/*` for a line for a shell.
+            "\ufeff#!/*\n#![allow(clippy::unwrap_used)]\n// */\nfn main() {}": "the file begins with a byte order mark",
+            "\ufefffn main() {}": "the file begins with a byte order mark",
         }.items():
             with self.assertRaises(gate.Unread, msg=text) as raised:
                 gate.rust_tokens(text)
@@ -286,12 +315,29 @@ class Code(unittest.TestCase):
             self.assertIn("a `cfg` stands in shipped code", found(form), form)
         self.assertIn("`cfg_attr` stands in shipped code", found("#[cfg_attr(windows, path = \"a.rs\")]\nmod a;"))
         self.assertIn("`include!` brings in code from a file that the gate does not read", found('include!("a.txt");'))
+        # Under another name, `include!` is a macro like any other. So no `use` names it.
+        for form in ["use std::include as bring;", "use core::{include as bring, fmt};", "pub(crate) use ::std::{fmt, include};", "use std::{\n    fmt,\n    include as bring,\n};"]:
+            self.assertIn("a `use` names `include`", found(form), form)
+        # What a macro writes is not in the file: neither the gate nor most of the lints read it.
+        for form in [
+            "macro_rules! with { ($t:tt $i:item) => { # $t $i }; }",
+            "macro_rules! module { ($n:ident) => { mod $n; } }",
+            "macro_rules ! call { ($m:ident) => { $m!(\"a.txt\"); } }",
+            "#[macro_export]\nmacro_rules! a { () => {} }",
+        ]:
+            self.assertIn("`macro_rules!` defines a macro in shipped code", found(form), form)
+        self.assertIn("`cfg_select!` stands in shipped code", found("cfg_select! { unix => { fn a() {} } _ => { fn a() {} } }"))
         self.assertIn("an attribute `path` names the file of a module", found('#[path = "a.txt"]\nmod a;'))
         self.assertIn("crates/a/src/b.rs:2: a text does not end: the gate cannot read this file as Rust source", found('const A: &str = "a;'))
-        for harmless in ["#[cfg(test)]\nmod tests;", 'const A: &str = include_str!("a.txt");', "let path = a;", "// #[cfg(unix)]", 'const A: &str = "cfg(unix)";', "fn cfg_of() {}"]:
+        harmless_forms = [
+            "#[cfg(test)]\nmod tests;", 'const A: &str = include_str!("a.txt");', "let path = a;", "// #[cfg(unix)]", 'const A: &str = "cfg(unix)";', "fn cfg_of() {}",
+            "use std::fmt;\nfn include() {}", "use std::fmt;\nconst A: u8 = include;", "fn a() -> impl Sized + use<> { include }", "fn macro_rules() {}", "use a::include_str;", "// macro_rules! a { () => {} }",
+        ]
+        for harmless in harmless_forms:
             self.assertEqual(found(harmless), "", harmless)
+        # A test file is no shipped code: it may define a macro, and hold a `cfg`.
         for path in ["crates/a/tests/c.rs", "crates/a/src/b/tests.rs"]:
-            self.assertEqual(found('#[cfg(unix)]\nfn a() {}\ninclude!("a.rs");', path), "", path)
+            self.assertEqual(found('#[cfg(unix)]\nfn a() {}\ninclude!("a.rs");\nmacro_rules! a { () => {} }\nuse std::include as bring;', path), "", path)
 
     # holds: PU-8
     def test_one_workspace_holds_every_crate(self):
@@ -305,8 +351,6 @@ class Code(unittest.TestCase):
             "tools/d/Cargo.toml": crate,
         })
         found = said(gate.rule_one_workspace(bad))
-        self.assertIn("Cargo.toml: the manifest at the root holds a package", found)
-        self.assertIn("Cargo.toml: the workspace leaves a folder out", found)
         self.assertIn("Cargo.toml: the member `crates/*` is not the folder of one crate", found)
         self.assertIn("Cargo.toml: the member `tools/d` is not the folder of one crate", found)
         self.assertIn("Cargo.toml: the workspace names `crates/gone`, and no manifest is there", found)
@@ -314,6 +358,98 @@ class Code(unittest.TestCase):
         self.assertIn("crates/b/Cargo.toml: the workspace does not name this crate", found)
         self.assertNotIn("crates/a/Cargo.toml", found)
         self.assertEqual(gate.rule_one_workspace(gate.Tree({})), [("Cargo.toml", "the manifest of the workspace is missing, or cannot be read")])
+        # A manifest is a crate by its place, whatever it says of itself.
+        unnamed = gate.Tree({"Cargo.toml": '[workspace]\nmembers = []\n', "crates/a/Cargo.toml": '[project]\nname = "a"\n'})
+        self.assertEqual(said(gate.rule_one_workspace(unnamed)), "crates/a/Cargo.toml: the workspace does not name this crate: no gate that builds would read it")
+
+    # holds: SEC-4
+    def test_a_manifest_holds_what_the_list_names_and_nothing_else(self):
+        root = (
+            '[workspace]\nresolver = "3"\nmembers = ["crates/a", "crates/b"]\n[workspace.package]\nversion = "0.1.0"\nedition = "2024"\n'
+            '[workspace.lints.rust]\nunsafe_code = "forbid"\n[workspace.dependencies]\nb = { path = "crates/b" }\nc = "1"\n[profile.release]\nlto = true\n'
+        )
+        crate = '[package]\nname = "a"\ndescription = "A."\nversion.workspace = true\nedition.workspace = true\n[lints]\nworkspace = true\n'
+        good = {
+            "Cargo.toml": root,
+            "crates/a/Cargo.toml": crate + "[dependencies]\nb.workspace = true\n[dev-dependencies]\nc = { workspace = true }\n",
+            "crates/b/Cargo.toml": crate.replace('"a"', '"b"'),
+        }
+        self.assertEqual(gate.rule_manifests(gate.Tree(good)), [])
+        self.assertEqual(gate.rule_manifests(gate.Tree({})), [])
+
+        def found(**changed):
+            files = dict(good)
+            for name, text in changed.items():
+                files[{"root": "Cargo.toml", "a": "crates/a/Cargo.toml"}.get(name, name)] = text
+            return said(gate.rule_manifests(gate.Tree(files)))
+
+        def beyond(key):
+            return f"`{key}`: the list of what a manifest holds does not name it (RFC 001, section 7.1): Cargo would read it, and no gate does"
+
+        def not_inherited(key):
+            return f"`package.{key}` is not inherited from the workspace: it is written as `{key}.workspace = true`"
+
+        at_the_root = {
+            '[package]\nname = "root"\n': "package",
+            '[dependencies]\nc = "1"\n': "dependencies",
+            "[lints]\nworkspace = true\n": "lints",
+            '[patch.crates-io]\nc = { path = "crates/b" }\n': "patch",
+            '[replace]\n"c:1.0.0" = { path = "crates/b" }\n': "replace",
+            "[features]\nx = []\n": "features",
+            "[workspace.metadata]\na = 1\n": "workspace.metadata",
+        }
+        for more, key in at_the_root.items():
+            self.assertEqual(found(root=root + more), "Cargo.toml: " + beyond(key), more)
+        for line, key in {'exclude = ["crates/b"]\n': "exclude", 'default-members = ["crates/a"]\n': "default-members"}.items():
+            changed = root.replace('resolver = "3"\n', 'resolver = "3"\n' + line)
+            self.assertEqual(found(root=changed), "Cargo.toml: " + beyond(f"workspace.{key}"), line)
+        self.assertEqual(found(root='cargo-features = ["x"]\n' + root), "Cargo.toml: " + beyond("cargo-features"))
+        # A path makes a crate of any folder, and a member of the workspace of what lies inside it.
+        for path in ["tools/fixtures/repo/a/add/crates/b", "crates/gone", "../b", "crates/b/", "./crates/b", "crates/b/src", "crates/B"]:
+            changed = root.replace('b = { path = "crates/b" }', 'b = { path = "' + path + '" }')
+            self.assertEqual(found(root=changed), f"Cargo.toml: the dependency `b` comes from the path `{path}`, which is not the folder of a crate under `crates/`", path)
+
+        in_a_crate = {
+            # Below edition 2024 Cargo reads the old name of the table as a package.
+            crate.replace("[package]", "[project]"): [beyond("project"), "the manifest holds no `[package]`"],
+            crate.replace("edition.workspace = true", 'edition = "2021"'): [not_inherited("edition")],
+            crate.replace("edition.workspace = true\n", ""): [not_inherited("edition")],
+            crate.replace("version.workspace = true", "version = { workspace = false }"): [not_inherited("version")],
+            crate.replace('name = "a"', 'name = "other"'): ["the name of the crate is not the name of its folder, `a`"],
+            crate.replace('description = "A."\n', ""): ["the crate has no `description`"],
+            crate.replace('description = "A."', 'description = " "'): ["the crate has no `description`"],
+            # Each of these leaves a test unrun, or moves what is built.
+            crate.replace("[lints]", "autotests = false\n[lints]"): [beyond("package.autotests")],
+            crate.replace("[lints]", 'build = "tests/build.rs"\n[lints]'): [beyond("package.build")],
+            crate.replace("[lints]", "build = false\n[lints]"): [beyond("package.build")],
+            crate.replace("[lints]", 'license = "MIT"\n[lints]'): [beyond("package.license")],
+            crate.replace("[lints]", 'links = "a"\n[lints]'): [beyond("package.links")],
+            crate + "[lib]\ntest = false\n": [beyond("lib")],
+            crate + '[[bin]]\nname = "a"\npath = "tests/a.rs"\n': [beyond("bin")],
+            crate + '[[test]]\nname = "a"\npath = "src/a.rs"\n': [beyond("test")],
+            crate + '[[example]]\nname = "a"\npath = "src/a.rs"\n': [beyond("example")],
+            crate + '[[bench]]\nname = "a"\npath = "src/a.rs"\n': [beyond("bench")],
+            crate + '[dev_dependencies]\nc = "1"\n': [beyond("dev_dependencies")],
+            crate + '[build_dependencies]\nc = "1"\n': [beyond("build_dependencies")],
+            crate + '[build-dependencies]\nc = "1"\n': [beyond("build-dependencies")],
+            crate + "[target.'cfg(unix)'.dependencies]\nc = \"1\"\n": [beyond("target")],
+            crate + "[features]\nx = []\n": [beyond("features")],
+            crate + '[patch.crates-io]\nc = { path = "../b" }\n': [beyond("patch")],
+            crate + '[profile.dev]\npanic = "unwind"\n': [beyond("profile")],
+            crate + "[workspace]\n": [beyond("workspace")],
+            crate + "[badges]\n": [beyond("badges")],
+        }
+        for text, sentences in in_a_crate.items():
+            self.assertEqual(found(a=text), "\n".join(f"crates/a/Cargo.toml: {sentence}" for sentence in sentences), text)
+        # No manifest stands anywhere else.
+        for path in ["tools/d/Cargo.toml", "crates/a/b/Cargo.toml", "crates/a/tests/c/Cargo.toml", "crates/Cargo.toml", "crates/A/Cargo.toml", "docs/Cargo.toml"]:
+            self.assertEqual(found(**{path: crate}), f"{path}: a manifest stands here: the workspace has one at the root, and each crate one in its own folder under `crates/`", path)
+        # Cargo finds a build script by its name, without a line in the manifest.
+        for path in ["crates/a/build.rs", "crates/a/Build.rs"]:
+            self.assertEqual(found(**{path: "fn main() {}\n"}), f"{path}: a build script: Cargo finds it beside the manifest, and runs it on the machine that builds", path)
+        self.assertEqual(found(**{"crates/a/src/build.rs": "//! Code.\n", "build.rs": "", "tools/build.rs": ""}), "")
+        # The manifests of the repository are in the form of the list.
+        self.assertEqual(gate.rule_manifests(gate.Tree.of(gate.REPOSITORY)), [])
 
     # holds: SEC-4
     def test_every_crate_inherits_the_lints(self):
@@ -324,28 +460,33 @@ class Code(unittest.TestCase):
             "crates/b/Cargo.toml": crate,
             "crates/c/Cargo.toml": crate + '[lints.clippy]\nunwrap_used = "deny"\n',
             "crates/d/Cargo.toml": "[package\n",
+            # Under the old name of the table Cargo still reads a package, below edition 2024.
+            "crates/e/Cargo.toml": '[project]\nname = "e"\nedition = "2021"\n',
+            "crates/f/Cargo.toml": crate + "[lints]\nworkspace = true\n[lints.rust]\nunsafe_code = \"allow\"\n",
+            "crates/g/Cargo.toml": crate + "[lints]\nworkspace = false\n",
         })
         found = said(gate.rule_lints_inherited(tree))
         self.assertNotIn("crates/a/", found)
-        self.assertIn("crates/b/Cargo.toml: the crate does not inherit", found)
-        self.assertIn("crates/c/Cargo.toml: the crate does not inherit", found)
+        for name in "bcefg":
+            self.assertIn(f"crates/{name}/Cargo.toml: the crate does not inherit the lints of the workspace: its `[lints]` holds `workspace = true`, and nothing else", found)
         self.assertIn("crates/d/Cargo.toml: the manifest cannot be read", found)
+        self.assertNotIn("\nCargo.toml", "\n" + found)
 
     # holds: SEC-9
     def test_every_dependency_is_declared_once(self):
         tree = gate.Tree({
             "Cargo.toml": '[workspace.dependencies]\na = "1"\n',
             "crates/a/Cargo.toml": (
-                '[package]\nname = "a"\n[dependencies]\nb = { workspace = true }\nc = "1"\n'
-                '[dev-dependencies]\nd = { path = "../d" }\n[build-dependencies]\ne = { workspace = false }\n'
-                "[target.'cfg(unix)'.dependencies]\nf = { git = \"https://example.invalid/f\" }\n"
+                '[package]\nname = "a"\n[dependencies]\nb = { workspace = true }\nc = "1"\ng.workspace = true\n'
+                '[dev-dependencies]\nd = { path = "../d" }\ne = { workspace = false }\nf = { workspace = true, features = ["x"] }\nh = { workspace = true }\n'
             ),
         })
         found = said(gate.rule_declared_once(tree))
-        self.assertNotIn("`b`", found)
-        for name in "cdef":
-            self.assertIn(f"the dependency `{name}`", found)
-        self.assertIn("`target.cfg(unix).dependencies`", found)
+        for name in "bgh":
+            self.assertNotIn(f"`{name}`", found)
+        self.assertIn("crates/a/Cargo.toml: the dependency `c` of `dependencies` is not written as `c.workspace = true`: a dependency is declared once, in the workspace", found)
+        for name in "def":
+            self.assertIn(f"the dependency `{name}` of `dev-dependencies` is not written as `{name}.workspace = true`", found)
 
     # holds: SEC-4
     def test_a_panic_can_be_caught(self):
@@ -359,17 +500,33 @@ class Code(unittest.TestCase):
         self.assertEqual([where for where, _ in gate.rule_panic_caught(tree)], ["Cargo.toml", "crates/b/Cargo.toml"])
         self.assertIn("crates/c/Cargo.toml: the manifest cannot be read", said(gate.rule_lints_inherited(tree)))
 
-    # holds: SEC-4
-    def test_no_folder_of_cargo_is_tracked(self):
+    # holds: SEC-4, SEC-9
+    def test_no_folder_of_cargo_is_tracked_and_no_file_of_exceptions(self):
         tree = gate.Tree({
             ".cargo/config.toml": '[build]\nrustflags = ["-C", "panic=abort"]\n',
             ".cargo/config": "",
             ".cargo/audit.toml": "",
+            ".cargo/deny.exceptions.toml": "",
             "crates/a/.cargo/config.toml": "[alias]\n",
+            # There are file systems that do not tell these names from `.cargo`.
+            ".Cargo/config.toml": "",
+            "crates/a/.CARGO/config.toml": "",
             "notes/.cargo": "a file of this name is no folder\n",
             "cargo/config.toml": "",
+            # cargo-deny reads these beside its policy file.
+            "deny.exceptions.toml": 'exceptions = [{ crate = "a", allow = ["GPL-3.0-only"] }]\n',
+            ".deny.exceptions.toml": "",
+            "crates/a/Deny.Exceptions.toml": "",
+            "deny.toml": "",
+            "docs/deny.exceptions.toml.md": "",
         })
-        self.assertEqual([where for where, _ in gate.rule_no_cargo_folder(tree)], [".cargo/audit.toml", ".cargo/config", ".cargo/config.toml", "crates/a/.cargo/config.toml"])
+        found = gate.rule_no_cargo_folder(tree)
+        folder = "a file in a folder `.cargo`: such a file can change what every build and every check of the dependencies does, and the repository holds none"
+        second = "a file of exceptions: cargo-deny reads it beside the policy file, and the policy has no exception"
+        self.assertEqual(found, [
+            (".Cargo/config.toml", folder), (".cargo/audit.toml", folder), (".cargo/config", folder), (".cargo/config.toml", folder), (".cargo/deny.exceptions.toml", folder),
+            (".deny.exceptions.toml", second), ("crates/a/.CARGO/config.toml", folder), ("crates/a/.cargo/config.toml", folder), ("crates/a/Deny.Exceptions.toml", second), ("deny.exceptions.toml", second),
+        ])
 
     # holds: SEC-4
     def test_the_attribute_of_test_files_is_where_it_belongs(self):
@@ -431,6 +588,13 @@ class Code(unittest.TestCase):
         made = "macro_rules! a {\n    ($name:ident) => {\n        #[$name(clippy::todo)]\n        fn b() {}\n    };\n}\na!(allow);\n"
         tree = gate.Tree({"clippy.toml": "disallowed-methods = []\n", "crates/a/src/b.rs": "//! Code.\n" + made})
         self.assertEqual(gate.rule_one_attribute(tree), [("crates/a/src/b.rs:4", "the attribute holds a variable of a macro: an attribute is written out, so that it can be read")])
+        # A variable in place of the bracket writes the whole attribute, and the file shows none.
+        for form in ["macro_rules! with { ($t:tt $i:item) => { # $t $i }; }", "macro_rules! with { ($t:tt) => { #! $t }; }", "macro_rules! with { ($t:tt) => { #\n    /* a note */ $t }; }"]:
+            tree = gate.Tree({"clippy.toml": "disallowed-methods = []\n", "crates/a/tests/b.rs": "//! Tests.\n" + ATTRIBUTE + "\n" + form + "\n"})
+            found = gate.rule_one_attribute(tree)
+            self.assertEqual([what for _, what in found], ["a variable of a macro follows `#`: an attribute is written out, so that it can be read"], form)
+        tree = gate.Tree({"clippy.toml": "disallowed-methods = []\n", "crates/a/tests/b.rs": "//! Tests.\n" + ATTRIBUTE + "\nmacro_rules! a { ($b:expr) => { $b # [derive(Debug)] struct C; }; }\n"})
+        self.assertEqual(gate.rule_one_attribute(tree), [])
 
     # holds: SEC-4
     def test_clippy_has_one_configuration_with_one_key(self):
@@ -440,6 +604,9 @@ class Code(unittest.TestCase):
         self.assertIn("clippy.toml: the key `allow-unwrap-in-tests`", found)
         self.assertIn("crates/a/.clippy.toml: a second configuration of Clippy", found)
         self.assertIn("crates/b/clippy.toml: a second configuration of Clippy", found)
+        self.assertIn(".clippy.toml: a second configuration of Clippy", said(gate.rule_one_attribute(gate.Tree({"clippy.toml": "disallowed-methods = []\n", ".clippy.toml": ""}))))
+        self.assertIn("clippy.toml: the file cannot be read", said(gate.rule_one_attribute(gate.Tree({"clippy.toml": "disallowed-methods = [\n"}))))
+        self.assertEqual(gate.rule_one_attribute(gate.Tree({"clippy.toml": "disallowed-methods = []\n"})), [])
 
     # holds: SEC-4
     def test_one_function_starts_a_process(self):
@@ -482,7 +649,7 @@ class Workflows(unittest.TestCase):
     }
 
     def found(self, name, text):
-        return said(gate.rule_workflows(gate.Tree({f".github/workflows/{name}": text}), self.ALLOWED))
+        return said(gate.rule_workflows(gate.Tree({f".github/workflows/{name}": text}), self.ALLOWED, commits={"a/b": COMMIT}))
 
     def refused(self, text):
         return said(gate.read_workflow(text).refused)
@@ -510,6 +677,8 @@ class Workflows(unittest.TestCase):
             [(expression, script) for _, expression, script in read.expressions],
             [("matrix.system", False), ("runner.temp", False), ("matrix.python", True), ("github.ref == 'refs/heads/main'", False), ("matrix.python", True)],
         )
+        # A list may stand at the depth of its key, and the next key of that depth ends it.
+        self.assertEqual(self.refused("on:\n  push:\npermissions: {}\njobs:\n  build:\n    steps:\n    - run: echo done\n    - name: A\n      run: echo done\n    name: A\n"), "")
 
     # holds: SEC-8
     def test_a_line_ends_with_a_line_feed_alone(self):
@@ -568,6 +737,39 @@ class Workflows(unittest.TestCase):
             "permissions:\n  contents: read\nenv:\n  A: |2\n      one\n": "a block of text states its own indentation",
             "permissions:\n  contents: read\nenv:\n  A:\u00a0one\n": "the line holds U+00A0",
             "permissions:\n  contents: read\nenv:\n\u3000\u3000A: one\n": "the line holds U+3000",
+            "\ufeffpermissions:\n  contents: read\n": "the line holds U+FEFF",
+            "permissions: {}\n  contents: write\n": "only as a block",
+            "Permissions:\n  contents: read\n": "the key `Permissions` is `permissions` in another case",
+            # An anchor and a tag, whatever their names, and wherever they stand.
+            "permissions:\n  contents: read\nenv:\n  A: &-a b\n": "an anchor",
+            "permissions:\n  contents: read\nenv:\n  A: *-a\n": "an anchor",
+            "permissions:\n  contents: read\nenv:\n  &-a A: b\n": "an anchor",
+            "permissions:\n  contents: read\nenv:\n  <<: *-a\n": "an anchor",
+            "permissions:\n  contents: read\nenv:\n  !x A: b\n": "a tag",
+            "permissions:\n  contents: read\nenv:\n  [a]: b\n": brackets,
+            # A text in a form that the gate does not read.
+            "permissions:\n  contents: read\nenv:\n  A : b\n": "a text holds a colon that a space follows",
+            "permissions:\n  contents: read\nenv:\n  A: b: c\n": "a text holds a colon that a space follows",
+            "permissions:\n  contents: read\nenv:\n  A: b:\n": "a text holds a colon that a space follows, or ends in one",
+            "permissions:\n  contents: read\nenv:\n  A: 'it''s'\n": "a text in single quotes holds a doubled quote",
+            "permissions:\n  contents: read\nenv:\n  A: \"b\" c\n": "something follows a text in quotes",
+            "permissions:\n  contents: read\nenv:\n  A: 'b' c\n": "something follows a text in quotes",
+            "permissions:\n  contents: read\nenv:\n  A: 'b\n": "a text in quotes does not end on its line",
+            "permissions:\n  contents: read\nenv:\n  A: ~\n": "a text is in no form that the gate reads",
+            "permissions:\n  contents: read\nenv:\n  A: -1\n": "a text is in no form that the gate reads",
+            "permissions:\n  contents: read\nenv:\n  A: |-+\n": "a text is in no form that the gate reads",
+            "permissions:\n  contents: read\nenv:\n  A: | b\n": "a text is in no form that the gate reads",
+            "permissions:\n  contents: read\nenv:\n  A: @b\n": "a text is in no form that the gate reads",
+            "permissions:\n  contents: read\nenv:\n  A: {}\n": brackets,
+            # The lines form one tree.
+            "permissions:\n  contents: read\nenv:\n    A: b\n  C: d\n": "the depth of the line fits no line above it",
+            "permissions:\n  contents: read\nenv:\n  A: b\n    C: d\n": "a line stands deeper than the text above it",
+            "permissions:\n  contents: read\nenv:\n  A: b\n    - c\n": "a line stands deeper than the text above it",
+            "permissions:\n  contents: read\nenv:\n  A: b\n  - c\n": "the depth of the line fits no line above it",
+            "permissions:\n  contents: read\nenv:\n  - a\n  B: c\n": "the depth of the line fits no line above it",
+            # A block of text, and what stands to the left of it.
+            "permissions:\n  contents: read\nenv:\n  A: |\n      one\n    two\n": "a line of a block of text stands to the left of the block's first line",
+            "permissions:\n  contents: read\nenv:\n  A: |\n      one\n# a note\n      B: ${{ github.ref }}\n": "a line stands deeper than the text above it",
         }
         for top, reason in forms.items():
             self.assertIn(reason, self.refused(workflow(top=top)), top)
@@ -596,8 +798,47 @@ class Workflows(unittest.TestCase):
         self.assertIn("a job that the gate cannot read", self.refused("permissions: {}\njobs:\n  build: *other\n"))
         self.assertIn("a job that the gate cannot read", self.refused("permissions: {}\njobs:\n  build:\n    name: a\n  build:\n    name: b\n"))
         self.assertIn(brackets, self.refused("permissions: {}\njobs: { build: { name: a } }\n"))
-        for on in ["on: push\n", "on: [push, pull_request]\n", "on:\n", "on:\n  - push\n", "on:\n  push:\n  push:\n", "on:\n  push:\non:\n  pull_request:\n"]:
+        for on in ["on: push\n", "on: [push, pull_request]\n", "on:\n", "on:\n  - push\n", "on:\n  push:\n  push:\n", "on:\n  push:\non:\n  pull_request:\n", "on:\n    push:\n  pull_request_target:\n", "on:\n- push\n"]:
             self.assertRegex(self.refused(workflow(on=on)), "only as a block of lines, one for each event|in brackets or braces|stands twice", on)
+        self.assertIn("`jobs:` stands twice", self.refused(workflow() + "jobs:\n  other:\n    name: b\n"))
+        self.assertIn("the jobs are not written as a block", self.refused("permissions: {}\njobs: build\n"))
+        self.assertIn("the indentation of a job cannot be read", self.refused("permissions: {}\njobs:\n  build:\n      name: a\n    permissions: write-all\n"))
+        for whole in ["  name: A\n  on:\n    push:\n", "- a\n", " - a\nname: A\n", "name: A\n- \non:\n  push:\n", "- |\nname: A\n"]:
+            self.assertIn("the depth of the line fits no line above it", self.refused(whole), whole)
+        more_steps = {
+            "      - - run: echo done\n": "a list stands in a list",
+            "      - Uses: a/b@main\n": "the key `Uses` is `uses` in another case",
+            "      - RUN: echo done\n": "the key `RUN` is `run` in another case",
+            "      - run: echo done\n        Continue-On-Error: true\n": "the key `Continue-On-Error` is `continue-on-error` in another case",
+            "      - run: echo done\n        If: always()\n": "the key `If` is `if` in another case",
+            # A condition is one text on the line of its key. With braces, it holds nothing beside them.
+            "      - run: echo done\n        if: |\n          always()\n": "a condition stands on the line of its `if:`",
+            "      - run: echo done\n        if:\n": "a condition stands on the line of its `if:`",
+            "      - run: echo done\n        if: ${{ github.ref }} == 'a'\n": "a condition that holds braces holds nothing beside them",
+            "      - run: echo done\n        if: ${{ matrix.a }}${{ matrix.b }}\n": "a condition that holds braces holds nothing beside them",
+            "      - run: echo done\n        if: \"${{ matrix.a }} \"\n": "a condition that holds braces holds nothing beside them",
+            # A script that goes on in the next line is one text for another reader.
+            "      - run: echo done\n          - ${{ github.ref }}\n": "a line stands deeper than the text above it",
+            "      - run: echo done\n          env: a\n": "a line stands deeper than the text above it",
+        }
+        for step, reason in more_steps.items():
+            self.assertIn(reason, self.refused(workflow(steps=step)), step)
+        # Every key that the gate reads by its name, and in each case that is not the lower one.
+        self.assertEqual(gate.NAMED, {"on", "jobs", "permissions", "uses", "run", "shell", "if", "strategy", "matrix", "secrets", "continue-on-error"})
+        for name in sorted(gate.NAMED):
+            for written in (name.upper(), name.title()):
+                step = f"      - run: echo done\n        {written}: a\n"
+                self.assertIn(f"the key `{written}` is `{name}` in another case", self.refused(workflow(steps=step)), step)
+        in_the_matrix = [
+            "    strategy:\n      matrix:\n        a:\n          - ${{ runner.temp }}\n",
+            "    strategy: ${{ matrix.a }}\n",
+            "    strategy:\n      matrix: ${{ matrix.a }}\n",
+            "    strategy:\n      matrix:\n        a: |\n          ${{ runner.temp }}\n",
+            "    strategy:\n      matrix:\n        include:\n        - a: ${{ runner.temp }}\n",
+        ]
+        for job in in_the_matrix:
+            self.assertIn("an expression stands in or below `strategy:`", self.refused(workflow(job=job)), job)
+        self.assertEqual(self.refused(workflow(job="    strategy:\n      matrix:\n        a:\n          - b\n    name: A (${{ matrix.a }})\n")), "")
 
     # holds: SEC-8
     def test_a_workflow_is_held_to_the_list(self):
@@ -628,6 +869,21 @@ class Workflows(unittest.TestCase):
         self.assertIn("the action `a/b` is not on the list", self.found("b.yml", workflow(on="on:\n  push:\n  pull_request:\n", steps=f"      - uses: a/b@{COMMIT}\n")))
         called = workflow().replace("    runs-on: ubuntu-24.04\n", f"    uses: a/b/.github/workflows/c.yml@{COMMIT}\n")
         self.assertIn("the action `a/b/.github/workflows/c.yml` is not on the list", self.found("a.yml", called))
+        # The list holds one commit for each action, for the whole repository.
+        other = "f" * 40
+        self.assertIn("a.yml:10: the action `a/b` is named at another commit than the list of actions holds for it", self.found("a.yml", workflow(steps=f"      - uses: a/b@{other}\n")))
+        self.assertIn("the action `a/b` is named at another commit", self.found("a.yml", workflow(steps="      - uses: a/b\n")))
+        self.assertEqual(set(gate.ACTIONS), set().union(*(entry["actions"] for entry in gate.WORKFLOWS.values())))
+        for commit in gate.ACTIONS.values():
+            self.assertRegex(commit, r"^[0-9a-f]{40}$")
+        # The list of what an expression may read is the table of RFC 001, section 7.9, and holds no name beyond it.
+        self.assertEqual(
+            gate.READABLE,
+            {
+                "anywhere": [r"matrix\.[a-z][a-z0-9_]*"],
+                "outside scripts": [r"github\.ref", r"github\.ref_type", r"runner\.temp", r"steps\.[a-z][a-z0-9_-]*\.outputs\.[a-z][a-z0-9_]*"],
+            },
+        )
 
     # holds: SEC-8
     def test_an_expression_reads_what_the_list_holds_and_nothing_else(self):
@@ -640,24 +896,34 @@ class Workflows(unittest.TestCase):
             "      - name: A (${{ matrix.system }})\n        run: echo done\n",
             "      - run: echo done\n        env:\n          A: ${{ steps.pages.outputs.base_path }}/docs/\n",
             "      - run: echo done\n        if: github.ref == 'refs/heads/main'\n",
+            "      - run: echo done\n        if: github.ref == 'a' # a note\n",
+            "      - run: echo done\n        if: github.ref_type == 'tag'\n",
+            "      - run: echo done\n        if: \"github.ref == 'refs/heads/main'\"\n",
+            "      - run: echo done\n        if: 'matrix.a != matrix.b'\n",
             "      - run: echo done\n        if: ${{ github.ref != 'refs/heads/main' && matrix.a == 'it''s' }}\n",
             "      - run: echo done\n        with:\n          path: ${{ runner.temp }}/site\n",
             "      - run: echo 'the word secrets alone, and github.com'\n",
+            "      - run: echo done\n        shell: ${{ matrix.shell }} {0}\n",
         ]:
             self.assertEqual(found(step), "", step)
         more = {
             "      - run: echo ${{ github.ref }}\n": "an expression reads `github.ref` in a script, which the list",
             "      - run: |\n          # ${{ runner.temp }}\n": "an expression reads `runner.temp` in a script, which the list",
+            # The host runs the text of `shell:` with the script. What stands below a script key without a text is read as one.
+            "      - run: echo done\n        shell: bash ${{ steps.a.outputs.b }}\n": "an expression reads `steps.a.outputs.b` in a script, which the list",
+            "      - run:\n          - echo ${{ github.ref }}\n": "an expression reads `github.ref` in a script, which the list",
+            "      - run:\n          a: |\n            echo ${{ github.ref }}\n": "an expression reads `github.ref` in a script, which the list",
             "      - run: echo done\n        env:\n          A: ${{ github.event.pull_request.title }}\n": "an expression reads `github.event.pull_request.title`, which the list",
             "      - run: echo done\n        env:\n          A: ${{ github.head_ref }}\n": "an expression reads `github.head_ref`, which the list",
             "      - run: echo done\n        env:\n          A: ${{ env.B }}\n": "an expression reads `env.B`, which the list",
             "      - run: echo done\n        env:\n          A: ${{ vars.B }}\n": "an expression reads `vars.B`, which the list",
             "      - run: echo done\n        env:\n          A: ${{ GITHUB.REF }}\n": "an expression reads `GITHUB.REF`, which the list",
             "      - run: echo done\n        if: always()\n": "holds more than names, texts in quotes and comparisons",
-            "      - run: echo done\n        if: github.ref == 'a' # a note\n": "holds more than names, texts in quotes and comparisons",
             "      - run: echo done\n        env:\n          A: ${{ toJSON(matrix) }}\n": "holds more than names, texts in quotes and comparisons",
             "      - run: echo done\n        env:\n          A: ${{ matrix.a[0] }}\n": "holds more than names, texts in quotes and comparisons",
-            "      - run: echo done\n        env:\n          A: ${{ true }}\n": "an expression reads `true`, which the list",
+            "      - run: echo done\n        env:\n          A: ${{ true }}\n": "holds more than names, texts in quotes and comparisons",
+            "      - run: echo done\n        if: matrix.a == true\n": "holds more than names, texts in quotes and comparisons",
+            "      - run: echo done\n        if: matrix.a != NULL\n": "holds more than names, texts in quotes and comparisons",
         }
         for step, reason in more.items():
             self.assertIn(reason, found(step), step)
@@ -673,6 +939,7 @@ class Workflows(unittest.TestCase):
             "${{ " + token + " }}",
             "${{ github" + "['token'] }}",
             "${{ GitHub" + ".Token }}",
+            "${{ github" + " . token }}",
         ]
         for use in uses:
             tree = gate.Tree({".github/workflows/ci.yml": workflow(on="on:\n  push:\n  pull_request:\n", steps=f"      - run: echo {use}\n")})
@@ -706,6 +973,22 @@ class Workflows(unittest.TestCase):
         self.assertEqual(sorted(name for _, name, _ in gate.workflows(tree)), sorted(gate.WORKFLOWS))
         self.assertEqual(gate.rule_workflows(tree), [])
         self.assertEqual(gate.rule_actions_pinned(tree), [])
+
+    # holds: SEC-8
+    def test_the_gate_takes_the_workflow_of_the_site_in_the_form_of_the_first_release(self):
+        # RFC 001, section 7.9: from 0.1.0 the site is published from a tag. The edit is
+        # made in the commit that is tagged; the lists of the gate stay as they are.
+        path = ".github/workflows/docs.yml"
+        text = (gate.REPOSITORY / path).read_text(encoding="utf-8")
+        first, last = text.index("    branches:\n"), text.index("  # A manual run")
+        released = text[:first] + '    tags:\n      - "[0-9]*.[0-9]*.[0-9]*"\n' + text[last:]
+        condition = "    if: github.ref == 'refs/heads/main'\n"
+        self.assertEqual(released.count(condition), 1)
+        released = released.replace(condition, "    if: github.ref_type == 'tag'\n")
+        tree = gate.Tree({path: released})
+        self.assertEqual(gate.rule_workflows(tree), [])
+        self.assertEqual(gate.rule_actions_pinned(tree), [])
+        self.assertEqual(gate.read_workflow(released).events, {"push", "workflow_dispatch"})
 
     # holds: PU-8
     def test_a_tag_is_a_bare_version(self):
@@ -755,6 +1038,15 @@ class Site(unittest.TestCase):
         self.assertIn("/docs/index.html: `/docs/a.html` starts at the root of the host", found)
 
     # holds: PU-8
+    def test_a_page_is_read_as_a_browser_reads_it(self):
+        # Of two attributes of one name a browser takes the first. A set of pictures names several files.
+        page = gate.Page('<a href="a.html" href="no.html">a</a><img src="b.png" srcset="c.png 1x, d.png 2x,e.png" src="no.png"><p id="one" id="two">')
+        self.assertEqual(page.references, ["a.html", "b.png", "c.png", "d.png", "e.png"])
+        self.assertEqual(page.ids, {"one"})
+        found = self.found(**{"/index.html": ROOT, "/docs/index.html": '<a href="no.html" href="a.html">a</a><img srcset="a.png 1x, no.png 2x">', "/docs/a.html": "<p>a</p>", "/docs/a.png": ""})
+        self.assertEqual(found, "/docs/index.html: `no.html` leads nowhere\n/docs/index.html: `no.png` leads nowhere")
+
+    # holds: PU-8
     def test_the_pages_that_mdbook_makes_are_read_for_files_only(self):
         texts = {
             "/index.html": ROOT,
@@ -796,13 +1088,86 @@ class Markdown(unittest.TestCase):
     # holds: PU-8
     def test_a_block_of_code_ends_where_its_own_fence_ends(self):
         text = (
-            "[a](one.md)\n````markdown\n```text\n[b](two.md)\n```\n[c](three.md)\n````\n[d](four.md)\n"
-            "~~~\n```\n[e](five.md)\n~~~\n[f](six.md)\n"
-            "```text\n[g](seven.md)\n``` not the end\n[h](eight.md)\n```\n[i](nine.md)\n"
-            "  - a list\n\n    ```text\n    [j](ten.md)\n    ```\n    [k](eleven.md)\n"
+            "[a](one.md)\n\n````markdown\n```text\n[b](two.md)\n```\n[c](three.md)\n````\n[d](four.md)\n\n"
+            "~~~ `words`\n```\n[e](five.md)\n~~~\n[f](six.md)\n\n"
+            "```text\n[g](seven.md)\n``` not the end\n    ```\n\n[h](eight.md)\n```\n[i](nine.md)\n"
+            "- a list\n\n  ```text\n  [j](ten.md)\n\n    [k](eleven.md)\n   ```\n  [l](twelve.md)\n"
         )
-        self.assertEqual([target for _, target in gate.links_of(text)], ["one.md", "four.md", "six.md", "nine.md", "eleven.md"])
-        self.assertEqual([number for number, _ in gate.outside_code("a\n```\nb\n```\nc\n")], [1, 5, 6])
+        self.assertEqual(gate.read_markdown(text)[1], [])
+        self.assertEqual([target for _, target in gate.links_of(text)], ["one.md", "four.md", "six.md", "nine.md", "twelve.md"])
+        self.assertEqual([number for number, _ in gate.outside_code("a\n\n```\nb\n```\nc\n")], [1, 2, 6, 7])
+        # A text may begin with a block, and a run of backticks with a backtick in its words is no fence.
+        self.assertEqual([target for _, target in gate.links_of("```\n[a](one.md)\n```\n[b](two.md)\n")], ["two.md"])
+        self.assertEqual([target for _, target in gate.links_of("```` ``` ```` fences a block, see [a](one.md)\n")], ["one.md"])
+        self.assertEqual(gate.read_markdown("```` ``` ```` fences a block\n")[1], [])
+
+    # holds: PU-8
+    def test_a_span_of_code_and_a_comment_are_passed_over(self):
+        text = (
+            "`[a](one.md)` and ``[b](two.md) ` [c](three.md)`` and [d](four.md) and `` ` `` and [`e`](five.md)\n\n"
+            "<!-- [f](six.md) -->\n[g](seven.md)\n\n"
+            "<!--\n[h](eight.md)\n\n[i](nine.md)\n--> [j](ten.md)\n[k](eleven.md)\n"
+            "Text <!-- inline --> with [l](twelve.md).\n\n<details>\n[m](thirteen.md)\n</details>\n\n"
+            "| `a \\| b` | [n](fourteen.md) |\n"
+        )
+        self.assertEqual(gate.read_markdown(text)[1], [])
+        self.assertEqual([target for _, target in gate.links_of(text)], ["four.md", "five.md", "seven.md", "eleven.md", "twelve.md", "thirteen.md", "fourteen.md"])
+
+    # holds: PU-8
+    def test_code_in_a_form_that_the_gate_does_not_know_is_refused(self):
+        inside = "a backtick stands inside a tag of HTML, an address in angle brackets or the aim of a link"
+        html = "a block of HTML begins that may hold empty lines"
+        cases = {
+            # What stands below is no code for a renderer, or is code for one renderer only.
+            "Text.\n\n    ```\n\n[a](x.md)\n": [(3, "a fence stands deeper than three spaces")],
+            "Text.\n\n\t```\ncode\n\t```\n": [(3, "a fence stands deeper than three spaces")],
+            "Text.\n```\ncode\n```\n": [(2, "a fence follows a line of text")],
+            "<div>\n```\n</div>\n\n[a](x.md)\n": [(2, "a fence follows a line of text")],
+            "- item\n\n  ```\n  code\n\nText, with [a](x.md).\n": [(6, "a line of a block of code stands to the left of the block's fence"), (3, "a block of code does not end")],
+            "- item\n\n  ```\n  code\n     ```\n  [a](x.md)\n  ```\n": [(5, "a fence stands deeper than three spaces, in a block whose own fence is indented")],
+            "Text.\n\n```\ncode\n": [(3, "a block of code does not end")],
+            "<!-- a\n\n[a](x.md)\n": [(1, "a comment does not end")],
+            "Text.\n<!-- a comment -->\n": [(2, "a comment follows a line of text")],
+            "<div>\n<!-- a\n\n[a](x.md)\n-->\n": [(2, "a comment follows a line of text")],
+            "| a |\n|---|\n<!-- a --> [a](x.md)\n": [(3, "a comment follows a line of text")],
+            "A ` mark, then [a](x.md), then `` two.\n": [(1, "a run of backticks has no partner of its length on its line")],
+            "A `span that goes on\nin the next line`.\n": [(1, "a run of backticks has no partner of its length on its line"), (2, "a run of backticks has no partner of its length on its line")],
+            "A \\` mark, then [a](x.md), then \\` another.\n": [(1, "a backtick follows a backslash")],
+            "<a title=\"`\"> [a](x.md) `\n": [(1, inside)],
+            "<https://example.invalid/`> [a](x.md) `\n": [(1, inside)],
+            "[a](y.md \"`\") [b](x.md) `\n": [(1, inside)],
+            "| a | b | c |\n|---|---|---|\n| `d | [a](x.md) | e` |\n": [(3, "a span of code in a row of a table holds a pipe that no backslash precedes")],
+            "<pre>\n\n[a](x.md)\n</pre>\n": [(1, html)],
+            "<script>\n": [(1, html)],
+            "  <STYLE media=\"x\">\n": [(1, html)],
+            "<textarea\n": [(1, html)],
+            "<?php\n": [(1, html)],
+            "<!DOCTYPE html>\n": [(1, html)],
+            "<![CDATA[\n": [(1, html)],
+        }
+        for text, wanted in cases.items():
+            self.assertEqual([(number, why.split(":")[0]) for number, why in gate.read_markdown(text)[1]], wanted, text)
+        # A link beside what is refused is still read, where the reader can go on.
+        self.assertEqual([target for _, target in gate.links_of("A ` mark, then [a](x.md), then `` two.\n")], ["x.md"])
+        # No form of HTML that ends at an empty line is refused, and no word that only begins like one.
+        for text in ["<details>\n", "<div>\n", "<prefix>\n", "<!-- a comment -->\n", "Text with <pre> inside.\n", "    <script>\n"]:
+            self.assertEqual(gate.read_markdown(text)[1], [], text)
+
+    # holds: PU-8
+    def test_what_the_gate_cannot_read_in_a_page_fails_it(self):
+        tree = gate.Tree({"README.md": "Text.\n```\n[a](no.md)\n```\n", "rfcs/proposed/001-a.md": "**Status.** Proposed\n\nA ` mark.\n", "rfcs/README.md": "[a](proposed/001-a.md)\n", "docs/src/a.md": "Text.\n```\ncode\n```\n"})
+        self.assertEqual(gate.check_markdown(tree)[0], [
+            ("README.md:2", "a fence follows a line of text: a block of code begins after an empty line, so that every reader takes it for one"),
+            ("rfcs/proposed/001-a.md:3", "a run of backticks has no partner of its length on its line: the gate reads a span of code on one line"),
+        ])
+        self.assertEqual(gate.check_rfcs(tree), [("rfcs/proposed/001-a.md:3", "a run of backticks has no partner of its length on its line: the gate reads a span of code on one line")])
+
+    # holds: PU-8
+    def test_the_markdown_files_of_the_repository_are_in_the_form_that_the_gate_reads(self):
+        tree = gate.Tree.of(gate.REPOSITORY)
+        for path in tree.paths(".md"):
+            if not path.startswith("docs/src/"):
+                self.assertEqual(gate.read_markdown(tree.text(path) or "")[1], [], path)
 
     # holds: PU-8
     def test_a_relative_link_leads_to_a_file_of_the_repository(self):
@@ -978,31 +1343,37 @@ class Prepush(unittest.TestCase):
             self.assertTrue(gate.guard_wanted({}, lock))
             self.assertFalse(gate.guard_wanted({"CI": "true"}, lock))
             self.assertTrue(gate.guard_wanted({"CI": "", "REGN_HEAVY": ""}, lock))
-            # The mark alone is a leftover. With the lock held, it is a guarded run.
-            self.assertTrue(gate.guard_wanted({"REGN_HEAVY": "1"}, lock))
+            # Only `true` says that this is CI: any other text is no reason to leave a machine unguarded.
+            for other in ("false", "1", "TRUE", "yes", " true"):
+                self.assertTrue(gate.guard_wanted({"CI": other}, lock), other)
+            # The mark alone is a leftover. Where it names the run that holds the lock, it is a guarded run.
+            self.assertTrue(gate.guard_wanted({"REGN_HEAVY": "a1"}, lock))
             held, why = gate.heavy.try_lock(lock)
             self.assertIsNone(why)
             try:
-                self.assertFalse(gate.guard_wanted({"REGN_HEAVY": "1"}, lock))
+                self.assertTrue(gate.heavy.name_lock(held, "a1"))
+                self.assertFalse(gate.guard_wanted({"REGN_HEAVY": "a1"}, lock))
+                self.assertTrue(gate.guard_wanted({"REGN_HEAVY": "b2"}, lock))
                 self.assertTrue(gate.guard_wanted({}, lock))
             finally:
                 os.close(held)
 
     # holds: PU-8
     def test_every_heavy_step_of_a_pre_push_goes_through_the_guard(self):
-        guarded, plain, gates = [], [], []
+        guarded, plain, gates, sentences = [], [], [], []
 
         class Session:
             interrupted = None
 
             def __init__(self, say):
-                pass
+                sentences.append(say)
 
             def __enter__(self):
+                guarded.append("the session begins")
                 return self
 
             def __exit__(self, *_):
-                pass
+                guarded.append("the session ends")
 
             def run(self, argv, cwd=None, env=None):
                 guarded.append(argv)
@@ -1034,10 +1405,190 @@ class Prepush(unittest.TestCase):
             gate.heavy.Session, gate.subprocess.run, gate.run_gate, gate.changed_files, gate.guard_wanted = kept
         self.assertTrue(passed)
         self.assertEqual(gates, [("fmt", False), ("lint", True), ("test", True), ("repo", False), ("rfcs", False)])
-        self.assertEqual([argv[2:] for argv in guarded], [[str(gate.SCRIPT), "proof", "--root", str(gate.REPOSITORY)]])
+        # The session is entered before the first heavy step, and left after the last.
+        self.assertEqual(guarded[0], "the session begins")
+        self.assertEqual(guarded[-1], "the session ends")
+        self.assertEqual([argv[2:] for argv in guarded[1:-1]], [[str(gate.SCRIPT), "proof", "--root", str(gate.REPOSITORY)]])
         self.assertEqual([argv for argv in plain if "proof" in argv], [])
         self.assertIn("prepush: the heavy steps run through the guard", said_lines)
         self.assertIn("heavy: the cost", said_lines)
+        # A sentence of the guard that nobody reads fails as an error of the system, which the
+        # guard passes over. It never ends the gate in the middle of a guarded step.
+        written = []
+        run.write = lambda text="": written.append(text)
+        sentences[0]("a sentence")
+        self.assertEqual(written, ["heavy: a sentence"])
+
+        def nobody_reads(text=""):
+            raise BrokenPipeError
+
+        run.write = nobody_reads
+        with self.assertRaises(OSError):
+            sentences[0]("a sentence")
+
+    # holds: PU-8
+    def test_lint_and_test_are_heavy_steps_and_a_light_step_is_not_guarded(self):
+        steps = []
+
+        class Run(gate.Run):
+            def say(self, text=""):
+                pass
+
+            def command(self, argv, env=None, heavy_step=False):
+                steps.append((argv, heavy_step))
+                return 0
+
+        kept = gate.need_compiler
+        gate.need_compiler = lambda run: None
+        try:
+            self.assertTrue(gate.gate_lint(Run("lint", gate.REPOSITORY), crates={"regn"}))
+            self.assertTrue(gate.gate_test(Run("test", gate.REPOSITORY)))
+            self.assertTrue(gate.gate_fmt(Run("fmt", gate.REPOSITORY)))
+        finally:
+            gate.need_compiler = kept
+        self.assertEqual(steps, [
+            (["cargo", "clippy", "-p", "regn", "--all-targets", "--locked", "--", "-D", "warnings"], True),
+            (["cargo", "test", "--workspace", "--locked"], True),
+            (["cargo", "fmt", "--all", "--check"], False),
+        ])
+
+        class Session:
+            interrupted = None
+
+            def run(self, argv, cwd=None, env=None):
+                steps.append("through the guard")
+                return 7
+
+        run = gate.Run("lint", gate.REPOSITORY, Session())
+        run.say = lambda text="": None
+        self.assertEqual(run.command([sys.executable, "-c", "raise SystemExit(3)"]), 3)
+        self.assertEqual(run.command([sys.executable, "-c", "raise SystemExit(3)"], heavy_step=True), 7)
+        self.assertEqual(steps[-1], "through the guard")
+        # Without a session, a heavy step runs as any other.
+        run.session = None
+        self.assertEqual(run.command([sys.executable, "-c", "raise SystemExit(3)"], heavy_step=True), 3)
+
+    # holds: PU-8
+    def test_a_pre_push_checks_what_would_be_pushed_and_starts_no_step_without_its_guard(self):
+        def git(*arguments):
+            who = ["-c", "user.name=a", "-c", "user.email=a" + "@" + "example.invalid", "-c", "commit.gpgsign=false"]
+            gate.git(root, *who, *arguments)
+
+        lines = []
+        kept = gate.guard_wanted, gate.run_gate, os.environ.get("REGN_HEAVY_PAUSE_AT")
+        gate.guard_wanted = lambda environment: True
+        gate.run_gate = lambda name, root, session=None, **options: lines.append(f"the gate {name} ran") or True
+        try:
+            with tempfile.TemporaryDirectory(dir=scratch()) as folder:
+                root = Path(folder)
+                run = gate.Run("prepush", root)
+                run.say = lambda text="": lines.append(text)
+                git("-c", "init.defaultBranch=main", "init", "-q")
+                (root / "kept.txt").write_text("one\n", encoding="utf-8")
+                # A file that is not committed is not what would be pushed.
+                with self.assertRaisesRegex(gate.Failed, "the working tree holds changes that are not committed"):
+                    gate.gate_prepush(run)
+                self.assertEqual(lines, ["    ?? kept.txt"])
+                git("add", "-A")
+                git("commit", "-q", "-m", "first")
+                # A limit that the guard refuses: the gate fails, and runs no step unguarded.
+                os.environ["REGN_HEAVY_PAUSE_AT"] = "95"
+                with self.assertRaisesRegex(gate.Failed, "the guard for heavy runs does not start"):
+                    gate.gate_prepush(run)
+        finally:
+            gate.guard_wanted, gate.run_gate = kept[:2]
+            if kept[2] is None:
+                os.environ.pop("REGN_HEAVY_PAUSE_AT", None)
+            else:
+                os.environ["REGN_HEAVY_PAUSE_AT"] = kept[2]
+        self.assertEqual([line for line in lines if "ran" in line], [])
+
+    # holds: PU-8
+    def test_the_steps_of_a_pre_push(self):
+        gates, commands = [], []
+
+        class Run(gate.Run):
+            def say(self, text=""):
+                pass
+
+            def command(self, argv, env=None, heavy_step=False):
+                commands.append((argv[2:], heavy_step))
+                return 0
+
+        kept = gate.run_gate
+        gate.run_gate = lambda name, root, session=None, **options: gates.append((name, session is not None, options.get("crates"))) or name != "repo"
+        try:
+            run = Run("prepush", gate.REPOSITORY)
+            # The whole workspace, without the guard, as in CI: the proof is a gate like the others.
+            results = gate.prepush_steps(run, None, None, False)
+            self.assertEqual(results, [("fmt", True), ("lint", True), ("test", True), ("repo", False), ("rfcs", True), ("proof", True)])
+            self.assertEqual(gates, [("fmt", False, None), ("lint", False, None), ("test", False, None), ("repo", False, None), ("rfcs", False, None), ("proof", False, None)])
+            self.assertEqual(commands, [])
+            # With the guard, the proof is one guarded run.
+            del gates[:]
+            results = gate.prepush_steps(run, object(), None, True)
+            self.assertEqual([name for name, _ in results], ["fmt", "lint", "test", "repo", "rfcs", "book", "proof"])
+            self.assertEqual(gates, [("fmt", False, None), ("lint", True, None), ("test", True, None), ("repo", False, None), ("rfcs", False, None), ("book", False, None)])
+            self.assertEqual(commands, [([str(gate.SCRIPT), "proof", "--root", str(gate.REPOSITORY)], True)])
+            # Some crates, or none: no proof, and without a crate neither lint nor test.
+            del gates[:]
+            self.assertEqual([name for name, _ in gate.prepush_steps(run, object(), {"regn"}, False)], ["fmt", "lint", "test", "repo", "rfcs"])
+            self.assertEqual(gates[1:3], [("lint", True, {"regn"}), ("test", True, {"regn"})])
+            self.assertEqual([name for name, _ in gate.prepush_steps(run, object(), set(), True)], ["fmt", "repo", "rfcs", "book"])
+        finally:
+            gate.run_gate = kept
+        self.assertFalse(gate.summary(run, [("fmt", True), ("repo", False)]))
+        self.assertTrue(gate.summary(run, [("fmt", True), ("repo", True)]))
+
+    # holds: PU-8
+    def test_a_pre_push_that_is_interrupted_says_its_cost_and_stays_interrupted(self):
+        class Session:
+            interrupted = None
+
+            def __init__(self, say):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_):
+                pass
+
+            def cost(self):
+                return "the cost"
+
+        lines = []
+
+        def interrupted(run, session, crates, book):
+            raise gate.Interrupted(2)
+
+        def lost(text=""):
+            lines.append(text)
+            if text == "heavy: the cost":
+                raise gate.Interrupted(gate.LOST)
+
+        kept = gate.heavy.Session, gate.prepush_steps, gate.changed_files, gate.guard_wanted, gate.subprocess.run
+        gate.heavy.Session, gate.prepush_steps = Session, interrupted
+        gate.changed_files, gate.guard_wanted = lambda root: (["tools/gate.py"], set()), lambda environment: True
+
+        class Clean:
+            returncode, stdout = 0, ""
+
+        gate.subprocess.run = lambda argv, **_: Clean()
+        try:
+            run = gate.Run("prepush", gate.REPOSITORY)
+            run.say = lambda text="": lines.append(text)
+            with self.assertRaises(gate.Interrupted) as raised:
+                gate.gate_prepush(run)
+            self.assertEqual(raised.exception.number, 2)
+            self.assertEqual(lines[-1], "heavy: the cost")
+            # Where nobody reads the cost any more, what ended the run stays what it was.
+            run.say = lost
+            with self.assertRaises(gate.Interrupted) as raised:
+                gate.gate_prepush(run)
+            self.assertEqual(raised.exception.number, 2)
+        finally:
+            gate.heavy.Session, gate.prepush_steps, gate.changed_files, gate.guard_wanted, gate.subprocess.run = kept
 
     # holds: SEC-9
     def test_the_policy_file_holds_the_policy_and_no_exception(self):

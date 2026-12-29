@@ -1,0 +1,8 @@
+# Planted: a manifest in a folder that is no crate of the workspace.
+[package]
+name = "planted"
+version = "0.0.0"
+edition = "2024"
+
+[lints]
+workspace = true

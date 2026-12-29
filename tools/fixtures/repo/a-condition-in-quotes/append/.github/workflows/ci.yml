@@ -1,0 +1,4 @@
+
+      # Planted: a condition in quotes. The host takes the quotes off, and reads a call.
+      - run: echo planted
+        if: 'always()'

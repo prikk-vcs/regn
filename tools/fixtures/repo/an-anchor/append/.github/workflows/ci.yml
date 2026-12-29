@@ -1,0 +1,4 @@
+
+      # Planted: an anchor whose name begins with a hyphen. Another reader takes what follows it for the text.
+      - name: &-a planted
+        run: echo planted

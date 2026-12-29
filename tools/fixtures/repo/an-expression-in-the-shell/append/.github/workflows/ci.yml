@@ -1,0 +1,5 @@
+
+      # Planted: the shell of a step, built from what another step wrote. The host runs it with the script.
+      - id: planted
+        run: echo planted
+        shell: bash ${{ steps.planted.outputs.shell }}

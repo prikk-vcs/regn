@@ -1,0 +1,4 @@
+
+      # Planted: a script that goes on below its line. A reader of lines sees an entry of a list there.
+      - run: echo planted
+          - ${{ github.ref }}

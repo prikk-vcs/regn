@@ -1,0 +1,6 @@
+# Planted: the old name of the table of a package. Below edition 2024 Cargo reads it as one, and
+# a rule that looks for `[package]` would take this file for no crate at all.
+[project]
+name = "planted"
+version = "0.0.0"
+edition = "2021"

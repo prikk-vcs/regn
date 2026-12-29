@@ -1,0 +1,10 @@
+
+  # Planted: a matrix that holds an expression. A script may read the matrix, so it holds plain texts only.
+  planted:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        ref:
+          - ${{ github.ref }}
+    steps:
+      - run: echo planted

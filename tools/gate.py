@@ -71,7 +71,7 @@ TOOLS = {
 # What each workflow may do. Source: RFC 001, section 7.9. A workflow file that this list
 # does not name fails the gate, and so does whatever a file does beyond its entry.
 #   on        the events that start it: these, and no other
-#   actions   the actions that it may use, each named by a commit
+#   actions   the actions that it may use, each at the commit that ACTIONS names
 #   jobs      what each job may do with the token of the run; `*` stands for every job
 WORKFLOWS = {
     "ci.yml": {
@@ -89,12 +89,24 @@ WORKFLOWS = {
     },
 }
 
+# The commit of each action: one for the whole repository. Moving an action is one change of
+# this list and of every workflow that uses the action. Whoever reviews it compares the commit
+# with the release in the action's own repository: the host also finds a commit of a fork
+# under the action's name, and no gate can tell the two apart.
+ACTIONS = {
+    "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",  # v7.0.1
+    "actions/configure-pages": "45bfe0192ca1faeb007ade9deae92b16b8254a0d",  # v6.0.0
+    "actions/upload-pages-artifact": "184611a949513b20f61dfa428290541c8711cfdf",  # v5.0.1
+    "actions/deploy-pages": "368f82528645a54fb793d4d04e342629a3f51346",  # v5.0.1
+}
+
 # What an expression of a workflow may read: RFC 001, section 7.9. Neither list holds a
 # secret, the token of the run, or anything that somebody outside the project writes. A
-# script reads the matrix alone: what stands in a script is run as it is.
+# script reads the matrix alone: what stands in a script is run as it is, and the matrix
+# holds plain texts of the file.
 READABLE = {
     "anywhere": [r"matrix\.[a-z][a-z0-9_]*"],
-    "outside scripts": [r"github\.ref", r"runner\.temp", r"steps\.[a-z][a-z0-9_-]*\.outputs\.[a-z][a-z0-9_]*"],
+    "outside scripts": [r"github\.ref", r"github\.ref_type", r"runner\.temp", r"steps\.[a-z][a-z0-9_-]*\.outputs\.[a-z][a-z0-9_]*"],
 }
 
 # What `deny.toml` holds: RFC 001, section 7.11. The list of licences is the one part that
@@ -134,8 +146,8 @@ CASES = {
     "test": {"a-test-that-fails"},
     "msrv": {"a-call-newer-than-the-lowest-version"},
     "doc": {"a-link-that-leads-nowhere"},
-    "deps": {"a-licence-that-is-not-allowed", "a-tool-in-another-version", "an-exception-in-the-policy-file"},
-    "layers": {"a-dependency-that-its-row-forbids", "a-crate-that-the-table-does-not-name"},
+    "deps": {"a-licence-that-is-not-allowed", "a-tool-in-another-version", "an-exception-in-the-policy-file", "a-file-of-exceptions"},
+    "layers": {"a-dependency-that-its-row-forbids", "a-crate-that-the-table-does-not-name", "a-crate-that-lies-elsewhere"},
     "repo": {
         "a-home-directory-path",
         "a-private-thing-in-a-file-name",
@@ -181,6 +193,25 @@ CASES = {
         "the-token-of-the-run",
         "a-tag-with-a-prefix",
         "a-dependency-that-is-not-declared-once",
+        "a-byte-order-mark",
+        "a-macro-in-shipped-code",
+        "an-include-under-another-name",
+        "a-variable-in-place-of-an-attribute",
+        "a-program-named-tests",
+        "a-manifest-under-the-old-name-of-its-table",
+        "a-build-script",
+        "a-manifest-outside-the-crates",
+        "a-path-that-is-no-crate",
+        "a-file-of-exceptions",
+        "an-anchor",
+        "a-script-that-goes-on-in-the-next-line",
+        "a-condition-in-quotes",
+        "an-escape-in-double-quotes",
+        "an-action-at-another-commit",
+        "an-expression-in-the-matrix",
+        "an-expression-in-the-shell",
+        "a-key-in-another-case",
+        "a-space-of-another-kind",
     },
     "book": {
         "a-link-to-a-page-that-does-not-exist",
@@ -190,6 +221,7 @@ CASES = {
         "a-root-page-that-leads-nowhere",
         "a-page-that-the-summary-does-not-name",
         "a-link-outside-the-book-that-leads-nowhere",
+        "a-block-of-code-that-the-gate-cannot-read",
     },
     "rfcs": {
         "a-name-of-another-form",
@@ -219,6 +251,10 @@ class Interrupted(BaseException):
         self.number = number
 
 
+# What a gate ends as when nobody reads it any more: as a program whose reader went away.
+LOST = getattr(signal, "SIGPIPE", 13)
+
+
 class Run:
     """One run of one gate on one root.
 
@@ -231,8 +267,16 @@ class Run:
         self.session = session
         self.findings = 0
 
-    def say(self, text=""):
+    def write(self, text=""):
+        """Prints one line, and fails as the system fails where nobody reads it."""
         print(text, flush=True)
+
+    def say(self, text=""):
+        """Says one line. A gate that nobody reads any more says nothing about itself, and ends."""
+        try:
+            self.write(text)
+        except OSError:
+            raise Interrupted(LOST) from None
 
     def finding(self, where, what):
         """Reports one thing that the gate found, and fails the gate."""
@@ -403,7 +447,10 @@ def gate_deps(run):
     need_compiler(run)
     need_tool(run, "cargo-deny")
     need_tool(run, "cargo-audit")
-    passed = run.command(["cargo", "deny", "--locked", "check"]) == 0
+    for file, what in second_files(run.root, os.environ):
+        run.finding(file, what)
+    # The policy file is named, so that the tool reads the file that the gate reads.
+    passed = run.command(["cargo", "deny", "--config", "deny.toml", "--locked", "check"]) == 0
     passed = run.command(["cargo", "audit", "--deny", "warnings"]) == 0 and passed
     argv = ["cargo", "metadata", "--format-version", "1", "--locked"]
     run.say("$ " + shlex.join(argv))
@@ -420,6 +467,41 @@ def gate_deps(run):
     for what in check_deny(policy):
         run.finding("deny.toml", what)
     return passed
+
+
+# Where cargo-deny looks for exceptions beside its policy file: under these names, in the folder
+# of the manifest and in every folder above it (cargo-deny 0.20.2, src/cargo-deny/common.rs).
+# No option switches that off.
+EXCEPTIONS = ("deny.exceptions.toml", ".deny.exceptions.toml", ".cargo/deny.exceptions.toml")
+
+
+def second_files(root, environment):
+    """The files beside the policy from which a tool of the gate `deps` would read: each that exists, and what it is.
+
+    They are looked for and never read. Most of the places are outside the repository, on
+    the machine that runs the gate: no rule for tracked files can hold them.
+    """
+    place = Path(os.path.realpath(root))
+    found = []
+    for folder in (place, *place.parents):
+        for name in EXCEPTIONS:
+            if (folder / name).exists():
+                found.append((folder / name, "cargo-deny reads exceptions for licences from this file, beside the policy"))
+    # cargo-audit reads its configuration from the folder that it runs in, or else from the
+    # home of Cargo. Such a file can name advisories to pass over.
+    home = environment.get("CARGO_HOME")
+    try:
+        home = place / home if home else Path.home() / ".cargo"
+    except RuntimeError:
+        home = None  # This user has no home, so that Cargo has none either.
+    for file in (place / ".cargo" / "audit.toml", home and home / "audit.toml"):
+        if file is not None and file.exists():
+            found.append((file, "cargo-audit reads its configuration from this file, which can name advisories to pass over"))
+    said = []
+    for file, what in found:
+        shown = file.relative_to(place).as_posix() if place == file or place in file.parents else str(file)
+        said.append((shown, f"{what}: the gate could not say what the policy alone allows. The policy has no second file, and the gate does not run beside one"))
+    return said
 
 
 def check_deny(text):
@@ -474,9 +556,30 @@ def gate_layers(run):
     if code != 0:
         run.say(text)
         raise Failed("`cargo metadata` failed")
-    for crate, what in check_layers(json.loads(text)["packages"], LAYERS):
+    metadata = json.loads(text)
+    for crate, what in [*check_places(metadata), *check_layers(metadata["packages"], LAYERS)]:
         run.finding(crate, what)
     return True
+
+
+def check_places(metadata):
+    """Where Cargo finds each crate: every crate of the workspace, and every crate that one of them takes from a path, in its own folder under `crates/`."""
+    root = Path(metadata["workspace_root"])
+
+    def shown(path):
+        return path.relative_to(root).as_posix() if root in path.parents else str(path)
+
+    findings = []
+    for package in sorted(metadata["packages"], key=lambda package: package["name"]):
+        crate = package["name"]
+        manifest = Path(package["manifest_path"])
+        if manifest != root / "crates" / crate / "Cargo.toml":
+            findings.append((crate, f"its manifest is `{shown(manifest)}`, and not `crates/{crate}/Cargo.toml`: every crate stands in a folder of its own under `crates/`"))
+        for dependency in sorted(package["dependencies"], key=lambda entry: entry["name"]):
+            name, path = dependency["name"], dependency.get("path")
+            if path is not None and Path(path) != root / "crates" / name:
+                findings.append((crate, f"it takes `{name}` from the path `{shown(Path(path))}`, and not from `crates/{name}`: every crate stands in a folder of its own under `crates/`"))
+    return findings
 
 
 def check_layers(packages, layers):
@@ -619,11 +722,18 @@ def is_test_file(path):
     return place == "tests" or (place == "src" and bool(below) and (below[-1] == "tests.rs" or "tests" in below[:-1]))
 
 
+BYTE_ORDER_MARK = b"\xef\xbb\xbf"
+
+
 def rule_plain_text(tree):
     """Every tracked file is a plain file of text: the gates can read nothing else."""
     found = dict(tree.odd)
     for path, data in {**tree.files, **tree.planted}.items():
         why = not_text(data)
+        # One reader drops a byte order mark and another keeps it: the two read different
+        # files. A planted fault may begin with one: it must look like what the gate forbids.
+        if not why and path in tree.files and data.startswith(BYTE_ORDER_MARK):
+            why = "it begins with a byte order mark, which one reader drops and another keeps"
         if why:
             found[path] = why
     return [(path, f"{what}: the gates read plain files of text, and nothing else") for path, what in sorted(found.items())]
@@ -768,6 +878,10 @@ def rust_tokens(text):
     what follows from that.
     """
     tokens, index, line, end = [], 0, 1, len(text)
+    if text.startswith("\ufeff"):
+        # The compiler drops the mark and then looks for a line for a shell: with both, a
+        # file could hide its first lines from a reader that keeps the mark.
+        raise Unread(1, "the file begins with a byte order mark")
     if text.startswith("#!") and text[2:].lstrip(RUST_SPACE)[:1] != "[":
         raise Unread(1, "the file begins with a line for a shell")
     while index < end:
@@ -924,6 +1038,57 @@ def manifests(tree, findings=None):
                 findings.append((path, f"the manifest cannot be read: {error}"))
 
 
+# What a manifest holds: RFC 001, section 7.1. Cargo reads more from a manifest than a
+# search can name, so the gate holds each manifest to these lists, and to nothing beyond them.
+ROOT_TABLES = {"workspace", "profile"}
+WORKSPACE_KEYS = {"resolver", "members", "package", "lints", "dependencies"}
+CRATE_TABLES = {"package", "lints", "dependencies", "dev-dependencies"}
+CRATE_PLACE = re.compile(r"crates/([a-z0-9]+(?:-[a-z0-9]+)*)/Cargo\.toml")
+INHERITED = {"workspace": True}
+NOT_LISTED = "the list of what a manifest holds does not name it (RFC 001, section 7.1): Cargo would read it, and no gate does"
+
+
+def rule_manifests(tree):
+    """A manifest holds what the list names, and nothing else."""
+    findings = []
+    held = dict(manifests(tree))
+    root = held.get("Cargo.toml", {})
+    workspace = root.get("workspace") if isinstance(root.get("workspace"), dict) else {}
+    shared = workspace.get("package") if isinstance(workspace.get("package"), dict) else {}
+    declared = workspace.get("dependencies") if isinstance(workspace.get("dependencies"), dict) else {}
+    findings += [("Cargo.toml", f"`{key}`: {NOT_LISTED}") for key in sorted(set(root) - ROOT_TABLES)]
+    findings += [("Cargo.toml", f"`workspace.{key}`: {NOT_LISTED}") for key in sorted(set(workspace) - WORKSPACE_KEYS)]
+    for name, value in sorted(declared.items()):
+        where = value.get("path") if isinstance(value, dict) else None
+        if where is not None and not (isinstance(where, str) and CRATE_PLACE.fullmatch(f"{where}/Cargo.toml") and f"{where}/Cargo.toml" in tree.files):
+            findings.append(("Cargo.toml", f"the dependency `{name}` comes from the path `{where}`, which is not the folder of a crate under `crates/`"))
+    for path, manifest in sorted(held.items()):
+        if path == "Cargo.toml":
+            continue
+        place = CRATE_PLACE.fullmatch(path)
+        if not place:
+            findings.append((path, "a manifest stands here: the workspace has one at the root, and each crate one in its own folder under `crates/`"))
+            continue
+        findings += [(path, f"`{key}`: {NOT_LISTED}") for key in sorted(set(manifest) - CRATE_TABLES)]
+        package = manifest.get("package")
+        if not isinstance(package, dict):
+            findings.append((path, "the manifest holds no `[package]`"))
+            continue
+        if package.get("name") != place.group(1):
+            findings.append((path, f"the name of the crate is not the name of its folder, `{place.group(1)}`"))
+        if not (isinstance(package.get("description"), str) and package["description"].strip()):
+            findings.append((path, "the crate has no `description`"))
+        for key in sorted(shared):
+            if package.get(key) != INHERITED:
+                findings.append((path, f"`package.{key}` is not inherited from the workspace: it is written as `{key}.workspace = true`"))
+        findings += [(path, f"`package.{key}`: {NOT_LISTED}") for key in sorted(set(package) - set(shared) - {"name", "description"})]
+    for path in tree.paths():
+        parts = PurePosixPath(path).parts
+        if len(parts) == 3 and parts[0] == "crates" and parts[2].lower() == "build.rs":
+            findings.append((path, "a build script: Cargo finds it beside the manifest, and runs it on the machine that builds"))
+    return findings
+
+
 def rule_tests_in_test_files(tree):
     """A test stands in a test file, and a test file is built for tests only."""
     findings = []
@@ -938,16 +1103,6 @@ def rule_tests_in_test_files(tree):
                 continue
             if plain[max(0, index - len(CFG_TEST)) : index] != CFG_TEST or plain[index + 2 : index + 3] != marks(";"):
                 findings.append((f"{path}:{tokens[index][2]}", "`mod tests` is not written as `#[cfg(test)] mod tests;`: a test file is built for tests only"))
-    # A target that a manifest moves could be a test file that is shipped.
-    for path, manifest in manifests(tree):
-        for kind in ("lib", "bin", "test", "example", "bench"):
-            held = manifest.get(kind)
-            for target in held if isinstance(held, list) else [held]:
-                if isinstance(target, dict) and "path" in target:
-                    findings.append((path, f"`{kind}` names the file of a target: the gate knows a test file by its place"))
-        package = manifest.get("package")
-        if isinstance(package, dict) and isinstance(package.get("build"), str):
-            findings.append((path, "`build` names the file of the build script: the gate knows a test file by its place"))
     return findings
 
 
@@ -955,9 +1110,8 @@ def rule_lints_inherited(tree):
     """Every crate inherits the lints of the workspace."""
     findings = []
     for path, manifest in manifests(tree, findings):
-        lints = manifest.get("lints")
-        if "package" in manifest and not (isinstance(lints, dict) and lints.get("workspace") is True):
-            findings.append((path, "the crate does not inherit the lints of the workspace: it lacks `[lints] workspace = true`"))
+        if path != "Cargo.toml" and manifest.get("lints") != INHERITED:
+            findings.append((path, "the crate does not inherit the lints of the workspace: its `[lints]` holds `workspace = true`, and nothing else"))
     return findings
 
 
@@ -970,10 +1124,6 @@ def rule_one_workspace(tree):
     findings = []
     workspace = root.get("workspace") if isinstance(root.get("workspace"), dict) else {}
     members = workspace.get("members") if isinstance(workspace.get("members"), list) else []
-    if "package" in root:
-        findings.append(("Cargo.toml", "the manifest at the root holds a package: every crate has a folder of its own under `crates/`"))
-    if "exclude" in workspace:
-        findings.append(("Cargo.toml", "the workspace leaves a folder out: it names every crate, and leaves none out"))
     for member in members:
         if not isinstance(member, str) or not re.fullmatch(r"crates/[a-z0-9]+(?:-[a-z0-9]+)*", member):
             findings.append(("Cargo.toml", f"the member `{member}` is not the folder of one crate under `crates/`: the workspace names each crate, and holds no pattern"))
@@ -984,34 +1134,22 @@ def rule_one_workspace(tree):
             continue
         if "workspace" in manifest:
             findings.append((path, "a second manifest holds a workspace: one workspace holds every crate"))
-        if "package" in manifest and path[: -len("/Cargo.toml")] not in members:
+        if path[: -len("/Cargo.toml")] not in members:
             findings.append((path, "the workspace does not name this crate: no gate that builds would read it"))
     return findings
-
-
-def dependencies_of(manifest):
-    """Every dependency that a manifest names, of any sort and for any target: its table, its name, its value."""
-    sorts = ("dependencies", "dev-dependencies", "build-dependencies")
-    tables = [(sort, manifest.get(sort)) for sort in sorts]
-    targets = manifest.get("target")
-    for target, held in (targets.items() if isinstance(targets, dict) else []):
-        if isinstance(held, dict):
-            tables += [(f"target.{target}.{sort}", held.get(sort)) for sort in sorts]
-    for table, entries in tables:
-        if isinstance(entries, dict):
-            for name, value in entries.items():
-                yield table, name, value
 
 
 def rule_declared_once(tree):
     """Every dependency is declared once, in the workspace, and a crate inherits it."""
     findings = []
     for path, manifest in manifests(tree):
-        if "package" not in manifest:
+        if path == "Cargo.toml":
             continue
-        for table, name, value in dependencies_of(manifest):
-            if not (isinstance(value, dict) and value.get("workspace") is True):
-                findings.append((path, f"the dependency `{name}` of `{table}` does not say `workspace = true`"))
+        for table in ("dependencies", "dev-dependencies"):
+            entries = manifest.get(table)
+            for name, value in sorted(entries.items()) if isinstance(entries, dict) else []:
+                if value != INHERITED:
+                    findings.append((path, f"the dependency `{name}` of `{table}` is not written as `{name}.workspace = true`: a dependency is declared once, in the workspace"))
     return findings
 
 
@@ -1027,12 +1165,19 @@ def rule_panic_caught(tree):
 
 
 def rule_no_cargo_folder(tree):
-    """No folder `.cargo` is tracked: what stands in one changes every build, and no gate reads it."""
-    return [
-        (path, "a file in a folder `.cargo`: such a file can change what every build and every check of the dependencies does, and the repository holds none")
-        for path in tree.paths()
-        if ".cargo" in PurePosixPath(path).parts[:-1]
-    ]
+    """No folder `.cargo` is tracked, and no file of exceptions: what stands in one changes every build or every check, and no gate reads it.
+
+    The names are read without regard to case: there are file systems that do not tell
+    `.Cargo` from `.cargo`, and Cargo reads the folder there.
+    """
+    findings = []
+    for path in tree.paths():
+        parts = [part.lower() for part in PurePosixPath(path).parts]
+        if ".cargo" in parts[:-1]:
+            findings.append((path, "a file in a folder `.cargo`: such a file can change what every build and every check of the dependencies does, and the repository holds none"))
+        elif parts[-1] in EXCEPTIONS:
+            findings.append((path, "a file of exceptions: cargo-deny reads it beside the policy file, and the policy has no exception"))
+    return findings
 
 
 def rule_one_attribute(tree):
@@ -1059,6 +1204,10 @@ def rule_one_attribute(tree):
                 continue  # The rule for the one function that starts a process judges it.
             else:
                 findings.append((where, f"an `{switch}` of a lint stands here: no source file switches a lint off in passing"))
+        for index, token in enumerate(plain):
+            after = index + 1 + (plain[index + 1 : index + 2] == marks("!"))
+            if token == ("mark", "#") and plain[after : after + 1] == marks("$"):
+                findings.append((f"{path}:{tokens[index][2]}", "a variable of a macro follows `#`: an attribute is written out, so that it can be read"))
         if test_file and not carried:
             findings.append((path, "this test file does not hold the attribute of test files"))
     for path in tree.paths():
@@ -1089,14 +1238,26 @@ def rule_shipped_code(tree):
     for path, test_file, plain, tokens, attributes in sources(tree):
         if test_file:
             continue
+        used = None  # Inside a `use`: where it ends.
         for index, token in enumerate(plain):
             where = f"{path}:{tokens[index][2]}"
-            if token == word("cfg_attr"):
+            follows = plain[index + 1 : index + 2]
+            if used is not None and index > used:
+                used = None
+            if token == word("use") and follows != marks("<"):
+                used = next((place for place in range(index, len(plain)) if plain[place] == ("mark", ";")), len(plain))
+            if token == word("macro_rules") and follows == marks("!"):
+                findings.append((where, "`macro_rules!` defines a macro in shipped code: what a macro writes is not in the file, and neither the gate nor most of the lints read it"))
+            elif token == word("cfg_attr"):
                 findings.append((where, "`cfg_attr` stands in shipped code: an attribute there is the same in every build"))
+            elif token == word("cfg_select"):
+                findings.append((where, "`cfg_select!` stands in shipped code: the lints read one system and one build, so shipped code is the same in all of them"))
             elif token == word("cfg") and not (index >= 2 and plain[index - 2 : index + 5] == CFG_TEST and plain[index + 5 : index + 8] == MOD_TESTS):
                 findings.append((where, "a `cfg` stands in shipped code: the lints read one system and one build, so shipped code is the same in all of them. The one `cfg` is `#[cfg(test)]` before `mod tests;`"))
-            elif token == word("include") and plain[index + 1 : index + 2] == marks("!"):
+            elif token == word("include") and follows == marks("!"):
                 findings.append((where, "`include!` brings in code from a file that the gate does not read"))
+            elif token == word("include") and used is not None:
+                findings.append((where, "a `use` names `include`: under another name it brings in code from a file that the gate does not read"))
         for first, last, _ in attributes:
             for index in range(first, last):
                 if plain[index] == word("path") and plain[index + 1 : index + 2] == marks("="):
@@ -1145,11 +1306,24 @@ def rule_one_process_function(tree):
 # --- the gate `repo`: the workflows -----------------------------------------------------
 
 LEVELS = {"none": 0, "read": 1, "write": 2}
-PLAIN_KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_-]*)\s*:(?:\s+(.*))?$")
-PAIR = re.compile(r"([^\s:#\"'\[{&*!|>?][^:]*?)\s*:(?:\s+(.*))?$")
-QUOTED = r"""(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')"""
+# A key is a plain name that a colon follows directly, and then nothing or a space.
+KEYED = re.compile(r"([A-Za-z_][A-Za-z0-9_-]*):(?: +(.*))?$")
+# What may stand behind a key or a dash, beside a plain text.
+BLOCK = re.compile(r"[|>]([-+0-9]*)(?: +#.*| *)$")
+BRACES = re.compile(r"\{ *\}(?: +#.*| *)$")
+QUOTED = re.compile(r"""(?:"([^"\\]*)"|'([^']*)')(?: +#.*| *)$""")
+PLAIN = re.compile(r"[A-Za-z0-9_./$]")
+# The keys that the gate reads by their name, and of them the two whose text is run.
+NAMED = {"on", "jobs", "permissions", "uses", "run", "shell", "if", "strategy", "matrix", "secrets", "continue-on-error"}
+SCRIPTS = ("run", "shell")
 FORM = "the gate reads `permissions:` only as a block of lines `name: level`, or as `{}` for none"
 EVENTS = "the gate reads `on:` only as a block of lines, one for each event"
+BRACKETS = "a list or a mapping is written in brackets or braces: the gate reads blocks only"
+TEXTS = (
+    "a text is in no form that the gate reads: it begins with a letter, a digit or one of `_ . / $`, "
+    "or it stands in quotes on its line, or it is a block that `|` or `>` begins"
+)
+MATRIX = "an expression stands in or below `strategy:`: the matrix holds plain texts, so that a script may read it"
 EXPRESSION = re.compile(r"\$\{\{(.*?)\}\}")
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_-]*(?:\.[A-Za-z_*][A-Za-z0-9_-]*)*")
 SECRET = re.compile(r"(?<![\w.-])secrets(?![\w-])|(?<![\w.-])github\s*(?:\.\s*token(?![\w-])|\[)", re.IGNORECASE)
@@ -1162,7 +1336,7 @@ class Workflow:
         self.top = None  # The permissions at the top of the file: None where there are none.
         self.jobs = {}  # Each job with its own permissions: None where it has none of its own.
         self.events = None  # The events that start the workflow: None where the file names none.
-        self.keys = []  # (line, key) of every line that is a key with a plain name.
+        self.keys = []  # (line, key) of every line that is a key.
         self.uses = []  # (line, what a `uses:` names)
         self.expressions = []  # (line, the text of an expression, whether it stands in a script)
         self.refused = []  # (line, what the reader refuses)
@@ -1176,88 +1350,193 @@ def workflows(tree):
             yield path, path[len(folder) :], tree.text(path) or ""
 
 
+def text_behind(rest):
+    """Reads what stands behind a key or a dash: its kind, and its text.
+
+    The kinds are "none" for nothing but a comment, "block" for the beginning of a block
+    of text, "braces" for `{}`, and "text". Where it stands in no form that the gate
+    reads, the kind is None, and the text says why.
+    """
+    if not rest or rest.startswith("#"):
+        return "none", ""
+    block = BLOCK.match(rest)
+    if block:
+        if re.search("[0-9]", block.group(1)):
+            return None, "a block of text states its own indentation"
+        return ("block", "") if len(block.group(1)) < 2 else (None, TEXTS)
+    if BRACES.match(rest):
+        return "braces", ""
+    quoted = QUOTED.match(rest)
+    if quoted:
+        return "text", quoted.group(2) if quoted.group(1) is None else quoted.group(1)
+    if rest[0] == '"':
+        ends = re.match(r'"(?:[^"\\]|\\.)*"', rest)
+        if ends and "\\" in ends.group(0):
+            # An escape could spell what the gate looks for, such as the beginning of an expression.
+            return None, "a text in double quotes holds an escape: the gate reads a text as it stands"
+        return None, "something follows a text in quotes" if ends else "a text in quotes does not end on its line"
+    if rest[0] == "'":
+        ends = re.match(r"'(?:[^']|'')*'(?!')", rest)
+        if ends and "''" in ends.group(0)[1:-1]:
+            return None, "a text in single quotes holds a doubled quote: the gate reads a text as it stands"
+        return None, "something follows a text in quotes" if ends else "a text in quotes does not end on its line"
+    cut = rest.find(" #")
+    value = (rest if cut < 0 else rest[:cut]).rstrip(" ")
+    if PLAIN.match(value):
+        if ": " in value or value.endswith(":"):
+            return None, "a text holds a colon that a space follows, or ends in one: another reader takes what stands before it for a key"
+        return "text", value
+    if rest[0] in "&*":
+        return None, "an anchor, or a reference to one"
+    if rest[0] == "!":
+        return None, "a tag"
+    if rest[0] in "[{":
+        return None, BRACKETS
+    return None, TEXTS
+
+
 def read_workflow(text):
     """Reads what a workflow may do, as far as it can be read with certainty.
 
-    Python's standard library reads no YAML, so this reader knows plain block structure
-    only. Whatever could say something in a way that it does not see is refused: a
-    character that another reader takes for the end of a line or for a space, a list or a
-    mapping in brackets or braces, a tag, an anchor, a key in quotes or in its long form, a
-    text in quotes that goes on or that holds an escape, a text on a line of its own, a
-    block of text that states its own indentation, and a second document.
+    Python's standard library reads no YAML. So this reader knows one plain form of a
+    workflow, accepts that form, and refuses every other. A line is a key, a key with its
+    text, or an entry of a list. A key is a plain name. A text stands on the line of its
+    key or of its dash, plain or in quotes, and nothing goes on below it; or it is a block.
+    The lines form one tree: a line stands beside the lines of its block, or below a key or
+    a dash that holds no text. What the reader refuses is a list of reasons and not the
+    rule: the rule is the form.
     """
     read = Workflow()
-    refused = read.refused
+    refused, first = read.refused, set()
+
+    def refuse(number, why):
+        """Keeps the first thing that the reader refuses on a line."""
+        if number not in first:
+            first.add(number)
+            refused.append((number, why))
+
     structure = []  # (line, indentation, text) of every line that is structure
-    block, script = None, False  # Inside a text block: the column of what holds it, and whether it is a script.
+    block, depth, script = None, None, False  # A block of text: the column of what holds it, the depth of its first line, whether it is run.
+    tree = []  # The blocks that are open: the depth of each, and whether it is a list.
+    opener = None  # Where the line above allows a block below it: its column, and whether it is a key. None where it holds a text.
+    above = None  # The column of the line above, where that line holds a text.
+    matrix = None  # The column of a `strategy:` whose lines are being read.
+    scripts = None  # The column of a `run:` or `shell:` without a text: what stands below it is read as a script.
     for number, line in numbered(text):
         # A line ends with a line feed alone. No checkout adds a carriage return: `.gitattributes`.
         odd = sorted({f"U+{ord(char):04X}" for char in line if char != " " and (char.isspace() or ord(char) < 32 or 127 <= ord(char) < 160 or char in "\u2028\u2029\ufeff")})
         if odd:
-            refused.append((number, f"the line holds {', '.join(odd)}: a workflow holds no control character and no space other than U+0020, so that every reader sees the same lines"))
+            refuse(number, f"the line holds {', '.join(odd)}: a workflow holds no control character and no space other than U+0020, so that every reader sees the same lines")
         bare = line.strip()
         if not bare:
             continue
         indentation = len(line) - len(line.lstrip())
         inside = block is not None and indentation > block
         if not inside and bare.startswith("#"):
-            block = None
+            block = None  # A comment to the left of a block of text ends it.
             continue
         # The host puts the value of an expression into the text before anything reads it,
         # also inside a script and inside a comment of a script. So every line is looked at.
         found = EXPRESSION.findall(line)
         if "${{" in EXPRESSION.sub("", line):
-            refused.append((number, "an expression does not end on its line"))
+            refuse(number, "an expression does not end on its line")
         if inside:
+            if depth is None:
+                depth = indentation
+            elif indentation < depth:
+                refuse(number, "a line of a block of text stands to the left of the block's first line")
+            if matrix is not None and "${{" in line:
+                refuse(number, MATRIX)
             read.expressions += [(number, expression.strip(), script) for expression in found]
             continue
         block = None
-        token, offset, dash = bare, 0, None
-        while token.startswith("- ") or token == "-":
-            dash = indentation + offset
-            rest = token[1:].lstrip()
-            offset += len(token) - len(rest)
-            token = rest
-        pair = PAIR.match(token)
-        key = pair.group(1) if pair else None
-        scalar = (pair.group(2) or "") if pair else token
+
+        token, column, dash = bare, indentation, None
+        if token == "-" or token.startswith("- "):
+            dash = indentation
+            token = token[1:].lstrip(" ")
+            column = indentation + len(bare) - len(token)
+        if matrix is not None and (indentation < matrix or (indentation == matrix and dash is None)):
+            matrix = None
+        if scripts is not None and (indentation < scripts or (indentation == scripts and dash is None)):
+            scripts = None
+        # The place of the line in the tree: beside the lines of an open block, or the first line of a new one.
+        while tree and tree[-1][0] > indentation:
+            tree.pop()
+        if dash is None and tree[-2:] == [(indentation, False), (indentation, True)]:
+            tree.pop()  # A list at the depth of its key ends where the next key of that depth stands.
+        listed = dash is not None
+        if not tree:
+            fits = not listed and indentation == 0
+        elif tree[-1] == (indentation, listed):
+            fits = True
+        else:
+            fits = opener is not None and (indentation > opener[0] or (indentation == opener[0] and opener[1] and listed))
+        if not tree or tree[-1] != (indentation, listed):
+            tree.append((indentation, listed))
+        keyed = KEYED.match(token)
+        key = keyed.group(1) if keyed else None
+        rest = (keyed.group(2) or "") if keyed else token
+        kind, value = text_behind(rest)
+        holder = column if keyed or dash is None else dash  # The column that a text of this line belongs to.
+
+        if bare in ("---", "...") or bare.startswith(("--- ", "... ")):
+            refuse(number, "the file holds more than one document")
+        elif token == "-" or token.startswith("- "):
+            refuse(number, "a list stands in a list: the gate reads a list of texts, or of keys with their texts")
+        elif token == "?" or token.startswith("? "):
+            refuse(number, "a key is written in its long form")
+        elif re.match(r"""(?:"[^"]*"|'[^']*') *:""", token):
+            refuse(number, "a key stands in quotes")
+        elif token.startswith("<<"):
+            refuse(number, "an anchor, or a reference to one")
+        elif kind is None:
+            refuse(number, value)
+        elif keyed is None and dash is None:
+            refuse(number, "a text stands on a line of its own: the gate reads a text on the line of its key, or as a block")
+        elif not fits and above is not None and indentation > above:
+            refuse(number, "a line stands deeper than the text above it: a text stands on the line of its key, and nothing goes on below it")
+        elif not fits:
+            refuse(number, "the depth of the line fits no line above it: a line stands beside the lines of its block, or below a key or a dash that holds no text")
+        elif kind == "braces" and key != "permissions":
+            refuse(number, BRACKETS)
+        elif key is not None and key != key.lower() and key.lower() in NAMED:
+            refuse(number, f"the key `{key}` is `{key.lower()}` in another case: the gate cannot say how the host reads it")
+
         if key is not None:
             read.keys.append((number, key))
-        if bare in ("---", "...") or bare.startswith(("--- ", "... ")):
-            refused.append((number, "the file holds more than one document"))
-        elif token == "?" or token.startswith("? "):
-            refused.append((number, "a key is written in its long form"))
-        elif re.match(QUOTED + r"\s*:", token):
-            refused.append((number, "a key stands in quotes"))
-        elif re.match(r"<<\s*:", token) or any(re.match(r"[&*][A-Za-z0-9_]", part) for part in (token, scalar)):
-            refused.append((number, "an anchor, or a reference to one"))
-        elif token.startswith("!") or scalar.startswith("!"):
-            refused.append((number, "a tag"))
-        elif not re.fullmatch(r"permissions\s*:\s*\{\s*\}\s*(?:#.*)?", token) and (token.startswith(("[", "{")) or scalar.startswith(("[", "{"))):
-            refused.append((number, "a list or a mapping is written in brackets or braces: the gate reads blocks only"))
-        elif scalar[:1] in ('"', "'") and not re.fullmatch(QUOTED + r"\s*(?:#.*)?", scalar):
-            refused.append((number, "a text in quotes does not end on its line"))
-        elif scalar[:1] == '"' and "\\" in re.match(QUOTED, scalar).group(0):
-            # An escape could spell what the gate looks for, such as the beginning of an expression.
-            refused.append((number, "a text in double quotes holds an escape: the gate reads a text as it stands"))
-        elif pair is None and dash is None:
-            refused.append((number, "a text stands on a line of its own: the gate reads a text on the line of its key, or as a block"))
-        elif re.fullmatch(r"[|>][-+0-9]*\s*(?:#.*)?", scalar):
-            if re.search(r"[0-9]", scalar.split("#")[0]):
-                refused.append((number, "a block of text states its own indentation"))
-            block = indentation + offset if pair else dash
-            script = key == "run"
+        if listed and keyed:
+            tree.append((column, False))  # The keys of an entry of a list are a block of their own.
+        above = None if kind == "none" else holder
+        opener = (column, True) if keyed and kind == "none" else (dash, False) if listed and not token else None
+        run = key in SCRIPTS or scripts is not None  # Whether a text of this line is run.
+        if kind == "block":
+            block, depth, script = holder, None, run
+        if key in ("strategy", "matrix") and matrix is None:
+            matrix = column
+        if key in SCRIPTS and kind == "none" and scripts is None:
+            scripts = column
+        if matrix is not None and "${{" in line:
+            refuse(number, MATRIX)
         structure.append((number, indentation, bare))
-        read.expressions += [(number, expression.strip(), key == "run") for expression in found]
-        if key == "if" and not found:
-            read.expressions.append((number, scalar.strip(), False))  # A condition is an expression, written with or without the braces.
+        read.expressions += [(number, expression.strip(), run) for expression in found]
+        if key == "if":
+            # A condition is an expression, with or without the braces, and with or without quotes.
+            if kind != "text":
+                refuse(number, "a condition stands on the line of its `if:`, as one text")
+            elif "{{" not in value:
+                read.expressions.append((number, value, False))
+            else:
+                whole = EXPRESSION.fullmatch(value)
+                if not whole or "{{" in whole.group(1) or "}}" in whole.group(1):
+                    refuse(number, "a condition that holds braces holds nothing beside them: the gate cannot say what the host makes of the rest")
         if key == "uses":
-            read.uses.append((number, re.sub(r"\s+#.*$", "", scalar).strip().strip("\"'")))
+            read.uses.append((number, value if kind == "text" else rest))
 
-    seen, index = set(), 0  # The lines on which a `permissions:` was read.
+    seen, index, jobs = set(), 0, False  # The lines on which a `permissions:` was read. Whether `jobs:` was read.
     while index < len(structure):
         number, indentation, bare = structure[index]
-        key = PLAIN_KEY.match(bare) if indentation == 0 else None
+        key = KEYED.match(bare) if indentation == 0 else None
         if key and key.group(1) == "permissions":
             if read.top is not None:
                 refused.append((number, "`permissions:` stands twice at the top"))
@@ -1268,9 +1547,11 @@ def read_workflow(text):
                 refused.append((number, "`on:` stands twice"))
             read.events, index = read_events(structure, index, refused)
         elif key and key.group(1) == "jobs":
+            if jobs:
+                refused.append((number, "`jobs:` stands twice"))
             if (key.group(2) or "").split("#")[0].strip():
                 refused.append((number, "the jobs are not written as a block"))
-            index = read_jobs(structure, index + 1, read.jobs, seen, refused)
+            jobs, index = True, read_jobs(structure, index + 1, read.jobs, seen, refused)
         else:
             index += 1
     for number, _, bare in structure:
@@ -1294,14 +1575,14 @@ def read_permissions(structure, index, refused):
     value = re.sub(r"\s*#.*$", "", bare.split(":", 1)[1]).strip()
     held, after = below(structure, index)
     given = {}
-    if re.fullmatch(r"\{\s*\}", value):
+    if re.fullmatch(r"\{ *\}", value):
         if held:
             refused.append((held[0][0], FORM))
     elif value or not held:
         refused.append((number, FORM))
     else:
         for line, deep, text in held:
-            found = re.fullmatch(r"([a-z][a-z-]*)\s*:\s+(none|read|write)\s*(?:#.*)?", text)
+            found = re.fullmatch(r"([a-z][a-z-]*): +(none|read|write)(?: +#.*)?", text)
             if deep != held[0][1] or not found or found.group(1) in given:
                 refused.append((line, FORM))
             else:
@@ -1317,10 +1598,10 @@ def read_events(structure, index, refused):
     if re.sub(r"\s*#.*$", "", bare.split(":", 1)[1]).strip() or not held:
         refused.append((number, EVENTS))
     for line, deep, text in held:
-        if deep != held[0][1]:
+        if deep > held[0][1]:
             continue  # What narrows an event stands below it.
-        found = re.fullmatch(r"([a-z][a-z_]*)\s*:.*", text)
-        if not found or found.group(1) in events:
+        found = re.fullmatch(r"([a-z][a-z_]*):.*", text)
+        if deep < held[0][1] or not found or found.group(1) in events:
             refused.append((line, EVENTS))
         else:
             events.add(found.group(1))
@@ -1332,7 +1613,7 @@ def read_jobs(structure, index, jobs, seen, refused):
     names = structure[index][1] if index < len(structure) else 0
     while index < len(structure) and structure[index][1] > 0:
         number, indentation, bare = structure[index]
-        name = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_-]*)\s*:\s*(?:#.*)?", bare)
+        name = re.fullmatch(r"([A-Za-z_][A-Za-z0-9_-]*):(?: +#.*)?", bare)
         index += 1
         if indentation != names or not name or name.group(1) in jobs:
             refused.append((number, "a job that the gate cannot read"))
@@ -1342,7 +1623,7 @@ def read_jobs(structure, index, jobs, seen, refused):
         keys = structure[index][1] if index < len(structure) else 0
         while index < len(structure) and structure[index][1] > names:
             line, deep, text = structure[index]
-            key = PLAIN_KEY.match(text) if deep == keys else None
+            key = KEYED.match(text) if deep == keys else None
             if deep < keys:
                 refused.append((line, "the indentation of a job cannot be read"))
                 index += 1
@@ -1359,12 +1640,13 @@ def read_jobs(structure, index, jobs, seen, refused):
 def names_read(expression):
     """The names that an expression of a workflow reads.
 
-    None where it holds more than names, texts in quotes and comparisons: a call, an index
-    or a number. What such an expression reads cannot be said with certainty.
+    None where it holds more than names, texts in quotes and comparisons: a call, an index,
+    a number, or one of the words `true`, `false` and `null`. What such an expression reads
+    cannot be said with certainty.
     """
     rest = re.sub(r"'(?:[^']|'')*'", " ", expression)
     names = NAME.findall(rest)
-    if re.sub(r"==|!=|&&|\|\||!|\s", "", NAME.sub(" ", rest)):
+    if re.sub(r"==|!=|&&|\|\||!|\s", "", NAME.sub(" ", rest)) or any(name.lower() in ("true", "false", "null") for name in names):
         return None
     return names
 
@@ -1379,10 +1661,11 @@ def rule_actions_pinned(tree):
     return findings
 
 
-def rule_workflows(tree, allowed=None, readable=None):
+def rule_workflows(tree, allowed=None, readable=None, commits=None):
     """A workflow may do what the list gives it, and nothing more."""
     allowed = WORKFLOWS if allowed is None else allowed
     readable = READABLE if readable is None else readable
+    commits = ACTIONS if commits is None else commits
     findings = []
     for path, name, text in workflows(tree):
         read = read_workflow(text)
@@ -1415,8 +1698,11 @@ def rule_workflows(tree, allowed=None, readable=None):
         elif read.events != may["on"]:
             findings.append((path, f"the workflow starts on {', '.join(sorted(read.events))}, and the list names {', '.join(sorted(may['on']))}"))
         for number, named in read.uses:
-            if named.split("@")[0] not in may["actions"]:
-                findings.append((f"{path}:{number}", f"the action `{named.split('@')[0]}` is not on the list of what this workflow may use"))
+            action, _, commit = named.partition("@")
+            if action not in may["actions"]:
+                findings.append((f"{path}:{number}", f"the action `{action}` is not on the list of what this workflow may use"))
+            elif commit != commits.get(action):
+                findings.append((f"{path}:{number}", f"the action `{action}` is named at another commit than the list of actions holds for it: an action moves in one change, of the list and of every workflow"))
         if read.top is None:
             findings.append((path, "the workflow has no `permissions:` at its top"))
         if not read.jobs:
@@ -1471,6 +1757,7 @@ RULES = [
     rule_tests_in_test_files,
     rule_lints_inherited,
     rule_one_workspace,
+    rule_manifests,
     rule_one_attribute,
     rule_shipped_code,
     rule_panic_caught,
@@ -1507,7 +1794,9 @@ class Page(html.parser.HTMLParser):
         self.close()
 
     def handle_starttag(self, tag, attrs):
-        named = dict(attrs)
+        named = {}
+        for key, value in attrs:
+            named.setdefault(key, value)  # Of two attributes of one name a browser takes the first.
         if named.get("id"):
             self.ids.add(named["id"])
         if tag == "a" and named.get("name"):
@@ -1518,6 +1807,10 @@ class Page(html.parser.HTMLParser):
         for key in ("href", "src"):
             if named.get(key) is not None:
                 self.references.append(named[key])
+        # A set of pictures: each entry is an address, and then how large the picture is.
+        for entry in (named.get("srcset") or "").split(","):
+            if entry.strip():
+                self.references.append(entry.split()[0])
         if tag == "meta" and (named.get("http-equiv") or "").lower() == "refresh":
             found = re.search(r"url\s*=\s*(.+)", named.get("content") or "", re.IGNORECASE)
             if found:
@@ -1601,27 +1894,104 @@ def check_pages(tree, files):
 
 INLINE_LINK = re.compile(r"\[[^\]]*\]\(\s*<?([^)\s>]+)>?[^)]*\)")
 LINK_DEFINITION = re.compile(r" {0,3}\[(?!\^)[^\]]+\]:\s*<?([^\s>]+)>?")
+# A fence, wherever it stands in its line: what stands before it, its run, and what follows.
+FENCE = re.compile(r"([ \t]*)(`{3,}|~{3,})(.*)$")
+# The beginning of a block of HTML that may hold empty lines, other than a comment.
+RAW_HTML = re.compile(r" {0,3}<(?:(?:pre|script|style|textarea)(?:[ \t>]|$)|\?|![A-Za-z]|!\[CDATA\[)", re.IGNORECASE)
 
 
-FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)$")
+def spans_of(line):
+    """The spans of code of a line: where each begins and ends. With them, why the line cannot be read, or None.
+
+    A span stands between two runs of backticks of one length, on one line.
+    """
+    spans, index = [], 0
+    while True:
+        start = line.find("`", index)
+        if start < 0:
+            return spans, None
+        if start and line[start - 1] == "\\":
+            return spans, "a backtick follows a backslash: the gate cannot say whether a span of code begins there"
+        if re.search(r"<[A-Za-z/!?][^>]*$|\]\([^)]*$", line[index:start]):
+            return spans, "a backtick stands inside a tag of HTML, an address in angle brackets or the aim of a link: the gate cannot say whether a span of code begins there"
+        length = len(line) - start - len(line[start:].lstrip("`"))
+        search = start + length
+        while True:
+            close = line.find("`", search)
+            if close < 0:
+                return spans, "a run of backticks has no partner of its length on its line: the gate reads a span of code on one line"
+            run = len(line) - close - len(line[close:].lstrip("`"))
+            if run == length:
+                break
+            search = close + run
+        spans.append((start, close + length))
+        index = close + length
+
+
+def read_markdown(text):
+    """Reads a Markdown text in the house form: RFC 001, section 6.2.
+
+    Returns the lines outside code and comments, each as (number, line, spans of code), and
+    what the reader refuses, each as (number, why). The reader is no renderer. It knows one
+    form of a block of code, of a span of code and of a comment, and refuses the forms of
+    which it cannot say what a reader of the page would see.
+    """
+    lines, refused = [], []
+    block = None  # A block of code: the character of its fence, its length, its depth, its line, whether it is in the house form.
+    comment = None  # A comment: the line where it began.
+    empty = True  # Whether the line above is empty. The beginning of the text is.
+    for number, line in numbered(text):
+        fence = FENCE.match(line)
+        before = len(fence.group(1)) if fence and set(fence.group(1)) <= {" "} else None  # The depth of a fence that only spaces precede.
+        if block is not None:
+            char, length, depth, _, plain = block
+            closes = bool(fence) and fence.group(2)[0] == char and len(fence.group(2)) >= length and not fence.group(3).strip()
+            if not plain:
+                block = None if closes else block  # The block was refused where it began: nothing more is said of it.
+            elif depth and line.strip() and len(line) - len(line.lstrip(" ")) < depth:
+                refused.append((number, "a line of a block of code stands to the left of the block's fence: the gate cannot say whether the block ends there"))
+            elif closes and before is not None and before <= 3:
+                block = None
+            elif closes and depth:
+                refused.append((number, "a fence stands deeper than three spaces, in a block whose own fence is indented: the gate cannot say whether the block ends there"))
+            empty = False
+            continue
+        if comment is not None:
+            comment = None if "-->" in line else comment
+            empty = False
+            continue
+        if re.match(r" {0,3}<!--", line):
+            if not empty:
+                refused.append((number, "a comment follows a line of text: it begins after an empty line, so that every reader takes it for a comment"))
+            comment = None if "-->" in line else number
+        elif fence and not (fence.group(2)[0] == "`" and "`" in fence.group(3)):
+            if before is None or before > 3:
+                refused.append((number, "a fence stands deeper than three spaces: the gate reads a block of code between two fences that stand no deeper"))
+            elif not empty:
+                refused.append((number, "a fence follows a line of text: a block of code begins after an empty line, so that every reader takes it for one"))
+            house = before is not None and before <= 3 and empty
+            block = (fence.group(2)[0], len(fence.group(2)), before or 0, number, house)
+        else:
+            if RAW_HTML.match(line):
+                refused.append((number, "a block of HTML begins that may hold empty lines: the gate cannot say where it ends"))
+            spans, why = spans_of(line)
+            if not why and line.lstrip().startswith("|") and any(re.search(r"(?<!\\)\|", line[first:last]) for first, last in spans):
+                why = "a span of code in a row of a table holds a pipe that no backslash precedes: one renderer ends the cell there, and another does not"
+            if why:
+                refused.append((number, why))
+            lines.append((number, line, spans))
+        empty = not line.strip()
+    if block is not None and block[4]:
+        refused.append((block[3], "a block of code does not end"))
+    if comment is not None:
+        refused.append((comment, "a comment does not end"))
+    return lines, refused
 
 
 def outside_code(text):
-    """The lines of a Markdown text that stand outside its fenced blocks of code: number, and line.
-
-    A block ends at a fence of the same character that is at least as long as the one that
-    began it, and that nothing follows.
-    """
-    fence = None
-    for number, line in numbered(text):
-        found = FENCE.match(line)
-        if fence is None:
-            if found and not (found.group(1)[0] == "`" and "`" in found.group(2)):
-                fence = found.group(1)
-            else:
-                yield number, line
-        elif found and found.group(1)[0] == fence[0] and len(found.group(1)) >= len(fence) and not found.group(2).strip():
-            fence = None
+    """The lines of a Markdown text that stand outside its blocks of code and its comments: number, and line."""
+    for number, line, _ in read_markdown(text)[0]:
+        yield number, line
 
 
 def links_of(text):
@@ -1629,8 +1999,9 @@ def links_of(text):
 
     A link is read in its plain forms: `[words](aim)` on one line, and `[name]: aim`.
     """
-    for number, line in outside_code(text):
-        line = re.sub(r"`[^`]*`", "", line)
+    for number, line, spans in read_markdown(text)[0]:
+        for first, last in spans:
+            line = line[:first] + " " * (last - first) + line[last:]
         for found in INLINE_LINK.finditer(line):
             yield number, found.group(1)
         found = LINK_DEFINITION.match(line)
@@ -1648,6 +2019,7 @@ def check_markdown(tree):
         if path.startswith("docs/src/"):
             continue
         folder = PurePosixPath(path).parent
+        findings += [(f"{path}:{number}", why) for number, why in read_markdown(tree.text(path) or "")[1]]
         for number, target in links_of(tree.text(path) or ""):
             if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("#"):
                 continue
@@ -1722,6 +2094,7 @@ def check_rfcs(tree):
         present.add(path)
         stems.add(name[: -len(".md")])
         numbers.setdefault(found.group(1), []).append(path)
+        findings += [(f"{path}:{number}", why) for number, why in read_markdown(tree.text(path) or "")[1]]
         lines = (re.match(r"\*\*Status\.\*\*[ \t]*(.*)$", line) for _, line in outside_code(tree.text(path) or ""))
         status = next((found.group(1).strip() for found in lines if found), None)
         words = STATES[parts[1]]
@@ -2070,9 +2443,10 @@ def guard_wanted(environment, lock=None):
     """Says whether `prepush` runs its heavy steps through the guard: RFC 001, section 7.10.
 
     Not inside a guarded run, which would wait for its own lock; and not in CI, where the
-    rules for a developer's machine do not apply.
+    rules for a developer's machine do not apply. CI is where the variable `CI` holds
+    `true`: any other text there is no reason to leave a machine unguarded.
     """
-    return not heavy.inside_a_guarded_run(environment, lock) and not environment.get("CI")
+    return not heavy.inside_a_guarded_run(environment, lock) and environment.get("CI") != "true"
 
 
 def changed_files(root):
@@ -2143,7 +2517,9 @@ def gate_prepush(run):
     session = None
     if guard_wanted(os.environ):
         try:
-            session = heavy.Session(lambda sentence: run.say(f"heavy: {sentence}"))
+            # The guard says its sentences as lines of this run. Where nobody reads them any
+            # more, the guard goes on guarding: the gate notices at its own next line.
+            session = heavy.Session(lambda sentence: run.write(f"heavy: {sentence}"))
         except heavy.Refused as refusal:
             raise Failed(f"the guard for heavy runs does not start: {refusal}") from None
     why.append("the heavy steps run through the guard" if session else "the heavy steps run without the guard: this is CI, or it is inside a guarded run")
@@ -2158,7 +2534,10 @@ def gate_prepush(run):
             results = prepush_steps(run, session, crates, book)
         finally:
             if session:
-                run.say(f"heavy: {session.cost()}")  # Also after an interrupt: the cost was paid.
+                try:
+                    run.say(f"heavy: {session.cost()}")  # Also after an interrupt: the cost was paid.
+                except Interrupted:
+                    pass  # Nobody reads it any more. What ended the run stays what it was.
     return summary(run, results)
 
 
@@ -2288,6 +2667,10 @@ if __name__ == "__main__":
     except (KeyboardInterrupt, Interrupted) as interrupt:
         # No last line: an interrupted gate has neither passed nor failed. The script ends
         # as an interrupted program does, so that what started it stops as well.
-        print("gate: interrupted. Nothing is said about the gate.", flush=True)
+        try:
+            print("gate: interrupted. Nothing is said about the gate.", flush=True)
+        except OSError:
+            # Nobody reads the gate any more. Python would try once more at its end, and complain.
+            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         heavy.end_by(getattr(interrupt, "number", signal.SIGINT))
     sys.exit(code)

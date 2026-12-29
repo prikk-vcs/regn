@@ -1,0 +1,5 @@
+
+      # Planted: the last line holds a no-break space (U+00A0) behind the colon of `A`.
+      - run: echo planted
+        env:
+          A: one
