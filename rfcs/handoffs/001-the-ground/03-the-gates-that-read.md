@@ -124,3 +124,14 @@ On 2026-12-29 RFC 001 was changed again, after a second reading of the correctio
 - **A tracked file begins with no byte order mark.** No file of exceptions for `cargo deny` is tracked, and the name of the folder `.cargo` is read without regard to case.
 - **The reader of Markdown outside the book is a check of links against slips.** It knows one form of a block of code, of a span of code and of a comment, and refuses a list of forms. It does not read a block of code as CommonMark fences it, as the first corrections said.
 - **A page is read as a browser reads it:** of two attributes of one name the first, and a set of pictures as the references that it holds.
+
+## Corrected after the third reading
+
+On 2026-12-29 RFC 001 was changed once more, after a third reading (the handoff's section 7). Where this unit says otherwise, the RFC holds:
+
+- **A source file holds the attributes of a list** (section 7.3). The rule no longer looks for the words that switch a lint off: `warn` passed that. No `use` in shipped code names `test`, `derive` or `global_allocator`.
+- The gate holds the edition and `publish = false` of the shared package data by their value, and an inherited key is the word `true` (section 7.1).
+- A file that Git is told not to look at is a finding of the first rule (section 7.7).
+- A tag is the version of its commit, and the first page of the book names the version of the workspace (sections 7.7 and 7.9).
+- In a workflow, a list in a list fails in its block form as well, a dash with a comment behind it holds no text, and the key `permissions` is refused where the gate does not read it, not the word (section 7.9).
+- A link in a Markdown file outside the book is read from the end of its words (section 6.2).

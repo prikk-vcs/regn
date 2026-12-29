@@ -43,3 +43,7 @@ The gate `book` holds every link of these pages. This unit adds no case.
 ## Evidence to bring back
 
 The list of commands that the pages name, each with its exit code.
+
+## Corrected after the third reading
+
+On 2026-12-29 the page for whoever works on regn was brought in step with the third reading (the handoff's section 7): the list of attributes, the values that the gate holds in the root manifest, the file that Git is told not to look at, the tag and the first page of the book. It no longer speaks of target dates: the roadmap holds no calendar ([ADR 0018](../../../docs/src/adr/0018-the-schedule-holds-no-calendar.md)).

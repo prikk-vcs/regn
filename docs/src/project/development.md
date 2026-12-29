@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | The page for people who work on regn: what exists today, how the work is organized, the rules that hold for every change, and the checks that hold them. |
-| **Status** | True of the repository on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is accepted. What was built was read twice by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of both in its section 7. Its release, 0.1.0, awaits the owner ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
+| **Status** | True of the repository on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is accepted. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of both in its section 7. Its release, 0.1.0, awaits the owner ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
 
 **A rule that a check holds names its gate**, in brackets: *(gate `repo`)*. A rule without a gate is held by review.
 
@@ -14,7 +14,7 @@
 | Where | What |
 |---|---|
 | `README.md` | What regn is, in one page. |
-| `ROADMAP.md` | The plan with versions and target dates. It is proposed, and awaits the owner. |
+| `ROADMAP.md` | The schedule: the order of the releases, and the conditions of each. It holds no calendar. It is proposed, and awaits the owner. |
 | `CHANGELOG.md` | What changed, release by release. |
 | `CONTRIBUTING.md` | How to take part. |
 | `SECURITY.md` | How to report a vulnerability. |
@@ -86,8 +86,8 @@ Cargo reads more from a manifest than a search can name: an old name for a table
 
 | Manifest | It holds |
 |---|---|
-| At the root | `[workspace]` with `resolver`, `members`, `package`, `lints` and `dependencies`; and `[profile]`. |
-| Of a crate, at `crates/NAME/Cargo.toml` | `[package]` with `name`, which is `NAME`; `description`; and every key of the workspace's package data, each as `KEY.workspace = true`. `[lints]` with `workspace = true`, and nothing beside it. `[dependencies]` and `[dev-dependencies]`, each entry as `CRATE.workspace = true`, and nothing beside it. |
+| At the root | `[workspace]` with `resolver`, `members`, `package`, `lints` and `dependencies`; and `[profile]`. The package data says `edition = "2024"` and `publish = false`: the gate holds these two by their value. |
+| Of a crate, at `crates/NAME/Cargo.toml` | `[package]` with `name`, which is `NAME`; `description`; and every key of the workspace's package data, each as `KEY.workspace = true`, with the word `true`. `[lints]` with `workspace = true`, and nothing beside it. `[dependencies]` and `[dev-dependencies]`, each entry as `CRATE.workspace = true`, and nothing beside it. |
 
 `NAME` is written in small letters and digits, in groups that single hyphens join. **No crate has a build script:** Cargo finds a file `build.rs` beside a manifest without any line that names it, and runs it on the machine that builds. A crate that needs a further key, such as a feature or a target of its own, or a build script, needs a change of RFC 001 first: the list is its section 7.1, and the lists at the top of `tools/gate.py` hold it.
 
@@ -109,7 +109,17 @@ The workspace's manifest holds the lints, and every crate inherits them with `[l
 
 **Shipped code never panics on input** (requirement SEC-4). The lints take away the common ways, and not every way: `assert!` is not among them, and many calls of the standard library panic on a wrong index or length. So three things hold the rule together: these lints; from RFC 002 on, tests that run every reader over mutated and truncated input; and the catch of section 6.
 
-**No lint is switched off in passing.** No `allow` and no `expect` of a lint stands in a source file, with two exceptions: the one attribute of test files (section 7), and the one function that starts a process. `clippy.toml` holds one key and no exemption. Where a lint stands in the way, that is a question for an RFC. An attribute is found in whatever form it stands in the file: the gate reads a source file as the compiler's first step does (section 8). *(gate `repo`)*
+**No lint is switched off in passing, and a source file holds the attributes of a list.** No attribute sets the level of a lint: no `allow`, no `expect`, and no `warn`, `deny` or `forbid` either. To lower a lint to a warning is to switch it off, because Clippy then prints and passes. There are two exceptions: the one attribute of test files (section 7), and the one function that starts a process. `clippy.toml` holds one key and no exemption. Where a lint stands in the way, that is a question for an RFC.
+
+An attribute can also leave code out of a build, or stand for a macro that writes code. So the gate knows a list, and fails on every attribute beyond it:
+
+| Where | The attributes |
+|---|---|
+| Any source file | `derive(…)` of `Clone`, `Copy`, `Debug`, `Default`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash`; `default`; `must_use`, with or without a text; `non_exhaustive`; `doc` with a text. |
+| Shipped code | `cfg(test)`, once, before `mod tests;`. The attribute of the one function that starts a process. |
+| A test file | The attribute of test files, at its top: it is the only attribute of a whole file. `test`; `should_panic`, with or without the text that is expected; a `cfg(…)` of any kind, for a test of what one system does. |
+
+`inline`, `repr`, `rustfmt::skip` and every other attribute are refused. **An attribute enters the list with the RFC that needs it.** No `use` in shipped code names `test`, `derive` or `global_allocator`: under another name such an attribute would pass for one of the list. An attribute is found in whatever form it stands in the file: the gate reads a source file as the compiler's first step does (section 8). *(gate `repo`)*
 
 **Shipped code defines no macro.** What a macro writes is not in the file. The gate does not see it, and most of the lints do not either: eight of the thirteen Clippy lints above are silent on code that a `macro_rules!` of the same crate writes (measured, RFC 001, section 3). So `macro_rules!` stands in test files only. Shipped code still uses the macros of the standard library, and the lints read what it hands them. *(gate `repo`)*
 
@@ -250,21 +260,22 @@ The gate `repo` reads every file that Git tracks. The planted faults under `tool
 
 | Rule | It fails on |
 |---|---|
-| **Every tracked file is a plain file of text.** | A link; a repository inside the repository; a name that is not UTF-8; a file that holds a NUL byte, or that is not UTF-8. The gates read nothing else: a file of another kind would pass every other rule unread. A file that begins with a byte order mark: one reader drops the mark and another keeps it, so the two read different files. |
+| **Every tracked file is a plain file of text.** | A link; a repository inside the repository; a name that is not UTF-8; a file that holds a NUL byte, or that is not UTF-8. The gates read nothing else: a file of another kind would pass every other rule unread. A file that begins with a byte order mark: one reader drops the mark and another keeps it, so the two read different files. A file that Git is told not to look at in the working tree, by `git update-index --skip-worktree` or `--assume-unchanged` or by a sparse checkout: Git then calls the tree clean whatever the file holds. Take the mark away with `git update-index --no-skip-worktree FILE` or `--no-assume-unchanged FILE`. |
 | **Nothing private is committed.** | In the text of a file or in its name: a home directory path; the name of the folder that the project keeps out of Git, anywhere but in `.gitignore`; an e-mail address; an IPv4 or IPv6 address, unless it is a loopback address or of a range that is kept for documentation; a hardware address; a line of a private key, in the forms that programs write; a text with the shape of a token of a large host. |
 | No file is named `mod.rs`. | Such a file. |
 | A test stands in a test file, and a test file in a test build only. | In a source file that is not a test file: an attribute that names `test`, but for `#[cfg(test)]` before `mod tests;`; a `mod tests` in any other form than `#[cfg(test)] mod tests;`. |
 | Every crate inherits the lints. | A crate's manifest whose `[lints]` is not `workspace = true` alone; a manifest that cannot be read. |
 | One workspace holds every crate, and names each. | A member that is not the folder of one crate under `crates/`, such as a pattern; a member without a manifest; a second workspace; a crate that the workspace does not name. |
-| **A manifest holds what its list names, and nothing else** (section 5). | A manifest that stands neither at the root nor in the folder of a crate; a table or a key that the list does not name, such as a package at the root, `exclude`, `[project]`, a target, `build`, `autotests`, `[features]` or `[patch]`; a crate whose name is not the name of its folder, or that has no description; a key of the workspace's package data that a crate does not inherit; a dependency that the workspace declares by a path which is not the folder of a crate; a file `build.rs` beside a crate's manifest. |
-| No lint is switched off in passing. | A test file without the attribute of test files, or with it twice; that attribute in any other file; any other attribute that holds `allow` or `expect`, in whatever form it stands in the file; an attribute that holds a variable of a macro, or that a variable follows in place of its bracket; a key in `clippy.toml` other than `disallowed-methods`; a second configuration of Clippy. |
-| Shipped code is the same in every build, and the gate reads all of it. | In a source file that is not a test file: `macro_rules!`; `cfg_attr`; `cfg_select!`; a `cfg` other than the one before `mod tests;`; `include!`, and `include` in a `use`; an attribute `path`. A source file that cannot be read as Rust. |
+| **A manifest holds what its list names, and nothing else** (section 5). | A manifest that stands neither at the root nor in the folder of a crate; a table or a key that the list does not name, such as a package at the root, `exclude`, `[project]`, a target, `build`, `autotests`, `[features]` or `[patch]`; a crate whose name is not the name of its folder, or that has no description; package data of the workspace whose edition is not 2024 or whose `publish` is not `false`; a key of that data that a crate does not inherit; a dependency that the workspace declares by a path which is not the folder of a crate; a file `build.rs` beside a crate's manifest. |
+| No lint is switched off in passing, and a source file holds the attributes of the list (section 5). | A test file without the attribute of test files, or with it twice; that attribute in any other file; an attribute that the list does not name; an attribute that names `allow`, `expect`, `warn`, `deny` or `forbid`, in whatever form it stands in the file; an attribute that holds a variable of a macro, or that a variable follows in place of its bracket; a key in `clippy.toml` other than `disallowed-methods`; a second configuration of Clippy. |
+| Shipped code is the same in every build, and the gate reads all of it. | In a source file that is not a test file: `macro_rules!`; `cfg_attr`; `cfg_select!`; a `cfg` other than the one before `mod tests;`; `include!`, and `include` in a `use`; `test`, `derive` or `global_allocator` in a `use`; an attribute `path`. A source file that cannot be read as Rust. |
 | A panic can be caught. | `panic` set to anything but `unwind` in a profile. |
 | No configuration of Cargo is tracked, and no file of exceptions. | A file in a folder `.cargo`: such a file can change what every build does, and what `cargo audit` passes over. A file named `deny.exceptions.toml` or `.deny.exceptions.toml`, from which `cargo deny` takes exceptions. Each name is read without regard to case. |
 | One function starts a process. | `#[allow(clippy::disallowed_methods)]` outside the crate `regn-prikk`; a second one inside it; one that does not stand on a function. |
 | Every action is pinned. | A `uses:` in a workflow that does not name a commit by its forty characters. |
 | A workflow may do what its list gives it. | A workflow file that the list `WORKFLOWS` at the top of the script does not name; one that starts on other events than its list names; an action that its list does not name, or at another commit than the list `ACTIONS` holds for it; a workflow without `permissions:` at its top; a job that the list does not name, where it names the jobs; a permission that the list does not give to that job; a use of a secret, or of the token of the run; an expression that reads what the list `READABLE` does not hold, or that holds more than names, texts in quotes and comparisons; an expression in the matrix; `continue-on-error`; and a workflow that is not written in the plain form (below). |
-| A tag is a bare version. | A tag that is not three numbers with dots between them. |
+| A tag is a bare version, and it is the version of its commit. | A tag that is not three numbers with dots between them; a tag on a commit whose workspace has another version. |
+| The first page of the book names the version of the workspace. | `docs/src/introduction.md` without `regn` and that version, or with another version behind `regn`. The site is built from a release, and its first page says which one its pages belong to. |
 | Every dependency is declared once. | An entry of `[dependencies]` or `[dev-dependencies]` in a crate's manifest that is not `CRATE.workspace = true` alone. |
 
 **The rule for private things is a net, not a proof.** Its patterns are broad on purpose, and a reviewer still reads every change.
@@ -302,7 +313,8 @@ The gate `rfcs` holds what the lifecycle policy names as invariants. It fails on
 - a status that does not begin with the word of its folder: `Proposed` in `proposed/`, `Accepted` in `accepted/`, `Implemented` in `done/`, `Withdrawn` or `Superseded` in `archive/`. The status is the first line `**Status.**` outside a block of code;
 - a number that appears twice;
 - an RFC that `rfcs/README.md` does not list at its path, and a path in that index that does not exist;
-- a folder under `rfcs/handoffs/` that does not carry the name of an RFC, and a folder of a state inside a handoff.
+- a folder under `rfcs/handoffs/` that does not carry the name of an RFC, and a folder of a state inside a handoff;
+- an RFC that holds a form of Markdown which the gate refuses (section 11): the status is read outside code, so the gate must know where code is. The gate `book` names the same line.
 
 An RFC that moves to another folder changes its status and its line in the index in the same commit, or this gate fails.
 
@@ -423,7 +435,7 @@ It builds the book into `target/book/`, puts the site together as the workflow d
 
 mdBook's own two pages, for "not found" and for printing, are read for files and not for places. Of two attributes of one name on a tag the gate takes the first, as a browser does, and it reads a set of pictures (`srcset`) as the references that it holds.
 
-**Outside the book the gate is a check of links against slips, and no reader of Markdown.** It reads a link in its two plain forms, `[words](aim)` on one line and `[name]: aim`, and checks no link in another form. It passes over code and comments, and knows one form of each. Write them so:
+**Outside the book the gate is a check of links against slips, and no reader of Markdown.** It reads a link in its two plain forms, `[words](aim)` and `[name]: aim`, and checks no link in another form. The first is read from the end of its words, so the words may hold brackets or a picture and may begin on the line before; the aim stands on one line. It passes over code and comments, and knows one form of each. Write them so:
 
 - **A block of code** stands between two fences, of which the first follows an empty line and neither stands deeper than three spaces.
 - **A span of code** stands between two runs of backticks of one length, on one line.
@@ -437,8 +449,8 @@ The workflow `.github/workflows/docs.yml` publishes the book at <https://prikk-v
 
 | | |
 |---|---|
-| **When** | On every push to `main` that changes `docs/`, while regn has no release. By RFC 001 the site is published on a release tag from 0.1.0 on, so that it says what the newest release does. The switch is made in the commit that is tagged, and the owner has the last word on it (RFC 001, section 14). |
-| **What stops it** | A build that fails, and any warning of mdBook. The site then stays as it was. |
+| **When** | On every push to `main` that changes `docs/`, while regn has no release. From 0.1.0 on the site is published on a release tag, so that it says what the newest release does: the owner decided so on 2026-12-29. The switch is made in the commit that is tagged. **Between two releases the site stands still**, and the pages in the repository run ahead of it. So the first page of the book names the release that its pages belong to. *(gate `repo`)* |
+| **What stops it** | A rule of the repository that is broken: the job that builds runs the gate `repo` first, with the tags, so a tag that is no bare version, or that is not the version of its commit, publishes nothing. A build that fails, and any warning of mdBook. The site then stays as it was. |
 | **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit and comes from the list, and no step names a secret or the token of the run. *(gate `repo`)* |
 | **Which mdBook** | The version that `tools/versions` names, as in CI. |
 

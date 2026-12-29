@@ -54,3 +54,14 @@ The runs of the two workflows on the tag; the published page that names the vers
 On 2026-12-29 RFC 001 was changed again, after a second reading of the corrections (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its section 7.9:
 
 - **The edit of `docs.yml` is written out there.** Under `push:`, `tags:` with a pattern for a bare version takes the place of `branches:` and `paths:`, and the condition of the job `deploy` becomes `github.ref_type == 'tag'`. An expression may read that name since this correction, and a test of the scripts holds that the gate takes the workflow in that form. The form that the first text of this unit would have led to, a call such as `startsWith`, is refused by the gate.
+
+## Corrected after the third reading, and after the owner's decisions
+
+On 2026-12-29 the owner decided what this unit had left open, and RFC 001 was changed (its sections 7.9 and 17). Where this unit says otherwise, the RFC holds:
+
+- **The site is published from the release tag from 0.1.0 on, and with that tag its environment stops allowing `main`.** Both are decided. Step 6 no longer asks the owner about the environment: the architect changes the setting when the site of the tag is published and read.
+- **A third reviewer read the corrections before the tag**, as the owner decided, and the tag is asked for when that reading is answered and its answers are read (the handoff's section 7).
+- **The job that builds the site runs the gate `repo` first**, with the tags. This is built already, and is no part of the release commit. On the tag it holds that the tag is a bare version and the version of its commit.
+- **The first page of the book** says in the release commit that its pages belong to 0.1.0, that the site is built from a release, and where the newer state is. The gate `repo` holds the version there.
+- **The day in the changelog's heading is the day of the tag.** If the tag is made on a later day than the release commit, the heading is corrected in one more commit, and the tag stands on that one.
+- The schedule holds no calendar ([ADR 0018](../../../docs/src/adr/0018-the-schedule-holds-no-calendar.md)): the roadmap says that 0.1.0 is released, and names no day for what follows.
