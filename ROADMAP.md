@@ -19,7 +19,7 @@
 - **The third reviewer read the answers to its own findings** and approved them on three small conditions, which are answered. The release is prepared: its changelog, its security review, and the site's workflow.
 - **The site shows the book of the tag `0.1.0`**, and its environment no longer allows `main`: a run on a branch cannot publish.
 - **The attack that the model is built against is measured** (2026-12-29, on Prikk 0.72.0): a patch whose signature was replaced, and one with a second signature. No statement got a speaker that its text does not name. Two further observations were conveyed to the Prikk team, who confirmed them; their details are held back at the request of the Prikk team until a Prikk release corrects what they show ([RFC 003](rfcs/proposed/003-reading-prikk.md), section 3.5).
-- **Next, and whose it is:** the owner's review of the foundation goes on. The rule for changing a record's keys is examined (OQ-16): the architect's answer and a second risk are in [RFC 002](rfcs/proposed/002-statements-and-the-record-format.md), sections 7.5, 13 and 14, for the owner's decision. Still the architect's: the measurement of a rollback, and the two open points of design of RFC 003.
+- **Next, and whose it is:** the owner's review of the foundation goes on. The rule for changing a record's keys is examined (OQ-16): the architect's answer and a second risk are in [RFC 002](rfcs/proposed/002-statements-and-the-record-format.md), sections 7.5, 13 and 14, for the owner's decision. The measurements that RFC 003 waited for are made. Still the architect's: the two open points of design of RFC 003.
 
 ## 2. The rules of the schedule
 
@@ -125,7 +125,7 @@ An RFC gets its number when its file is first written. The lifecycle is in [`rfc
 | D-6 | Readers for the test of the pages. | The owner and the architect | Decision point 1. |
 | D-7 | From Planeter: a way to feed a copy that holds no key; a way to learn of changes; a way to show that an account is one's own. | Planeter | Parts of phase 3. Nothing earlier. |
 | D-8 | From Prikk: every signer of a patch, and the public key of every sealing key, in its reports. | Prikk. **The owner conveyed the requests on 2026-12-29.** Prikk's architect answered on the same day: both are to come in Prikk 0.73.0, a release before `prikk remote`, and are not yet built. | No release waits. Until then regn says *not judged* in more cases. |
-| D-9 | The measurements that RFC 003, section 4, marks *before acceptance*. **The first, on a replaced and an added signature, is made** (2026-12-29, on Prikk 0.72.0), and with it the measurement that blocked RFC 002. So is the one on a moved or deleted folder of statements. Still to make: a rollback. | The architect | The acceptance of RFC 003, and with it 0.3.0. |
+| D-9 | The measurements that RFC 003, section 4, marks *before acceptance*. **The first, on a replaced and an added signature, is made** (2026-12-29, on Prikk 0.72.0), and with it the measurement that blocked RFC 002. So are the one on a moved or deleted folder of statements, and the one on a rollback (2026-12-30). **None is left.** | The architect | The acceptance of RFC 003, and with it 0.3.0. |
 
 The risks to the plan, and what is done about each, are in the [development plan](docs/src/project/development-plan.md), section 9.
 
