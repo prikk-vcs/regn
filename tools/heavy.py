@@ -13,7 +13,7 @@ The rules are for a developer's machine. They do not apply in CI.
 
 The gate `prepush` uses the same guard, as one session for all its heavy steps.
 
-The design is RFC 001 (rfcs/accepted/001-the-ground.md), sections 6.3 and 7.10.
+The design is RFC 001 (rfcs/done/001-the-ground.md), sections 6.3 and 7.10.
 """
 
 import sys

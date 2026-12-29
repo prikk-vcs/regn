@@ -11,7 +11,7 @@ and ends as an interrupted program.
 With --root a gate reads that directory in place of the repository. The gate `proof` uses
 it to run a gate on a copy of the repository with one planted fault.
 
-The design is RFC 001 (rfcs/accepted/001-the-ground.md), sections 6.2 and 7.
+The design is RFC 001 (rfcs/done/001-the-ground.md), sections 6.2 and 7.
 """
 
 import sys

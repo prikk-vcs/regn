@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **RFC** | [RFC 001](../../accepted/001-the-ground.md), sections 6.3 and 7.10. |
+| **RFC** | [RFC 001](../../done/001-the-ground.md), sections 6.3 and 7.10. |
 | **Requirements** | PU-8. |
 | **Depends on** | 001/03. |
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **RFC** | [RFC 001](../../accepted/001-the-ground.md), sections 7.9 and 17. |
+| **RFC** | [RFC 001](../../done/001-the-ground.md), sections 7.9 and 17. |
 | **Requirements** | PU-8, SEC-8. |
 | **Depends on** | 001/06; the reading of units 01 to 06 by a reviewer who did not build them, answered; **the owner's authorization of the tag.** |
 

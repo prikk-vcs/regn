@@ -1167,20 +1167,26 @@ class Workflows(unittest.TestCase):
         self.assertEqual(gate.rule_actions_pinned(tree), [])
 
     # holds: SEC-8
-    def test_the_gate_takes_the_workflow_of_the_site_in_the_form_of_the_first_release(self):
-        # RFC 001, section 7.9: from 0.1.0 the site is published from a tag. The edit is
-        # made in the commit that is tagged; the lists of the gate stay as they are.
+    def test_the_site_is_published_from_a_release_tag_and_from_nothing_else(self):
+        # RFC 001, section 7.9: from 0.1.0 the site is published from a tag, and a push to a
+        # branch publishes nothing.
         path = ".github/workflows/docs.yml"
         text = (gate.REPOSITORY / path).read_text(encoding="utf-8")
-        first, last = text.index("    branches:\n"), text.index("  # A manual run")
-        released = text[:first] + '    tags:\n      - "[0-9]*.[0-9]*.[0-9]*"\n' + text[last:]
-        condition = "    if: github.ref == 'refs/heads/main'\n"
-        self.assertEqual(released.count(condition), 1)
-        released = released.replace(condition, "    if: github.ref_type == 'tag'\n")
-        tree = gate.Tree({path: released})
+        tree = gate.Tree({path: text})
         self.assertEqual(gate.rule_workflows(tree), [])
         self.assertEqual(gate.rule_actions_pinned(tree), [])
-        self.assertEqual(gate.read_workflow(released).events, {"push", "workflow_dispatch"})
+        self.assertEqual(gate.read_workflow(text).events, {"push", "workflow_dispatch"})
+        # PyYAML is no part of the project, so the file is read as its lines.
+        lines = [line.strip() for line in text.split("\n") if line.strip() and not line.strip().startswith("#")]
+        on = lines[lines.index("on:") + 1 : lines.index("permissions: {}")]
+        self.assertEqual(on, ["push:", "tags:", '- "[0-9]*.[0-9]*.[0-9]*"', "workflow_dispatch:"])
+        self.assertNotIn("branches:", lines)
+        self.assertNotIn("paths:", lines)
+        # The one job that may publish does so on a tag, and the job that builds checks the rules first.
+        conditions = [line for line in lines if line.startswith("if:")]
+        self.assertEqual(conditions, ["if: github.ref_type == 'tag'"])
+        self.assertLess(lines.index("deploy:"), lines.index(conditions[0]))
+        self.assertLess(lines.index("run: python3 -B tools/gate.py repo"), lines.index("- name: Build the book"))
 
     # holds: PU-8
     def test_a_tag_is_a_bare_version(self):

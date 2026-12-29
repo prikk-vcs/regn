@@ -1,6 +1,6 @@
 # RFC 001 — The ground
 
-**Status.** Accepted
+**Status.** Implemented in 0.1.0
 **Tracks.** Roadmap release 0.1.0. Requirements PU-8, SEC-4, SEC-8, SEC-9, OPS-4, UX-5. Decision records 0001, 0015, 0017.
 **Touches.** `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `deny.toml`, `.gitignore`, `.gitattributes`, `crates/regn/`, `tools/`, `.github/workflows/ci.yml`, `.github/workflows/docs.yml`, `docs/book.toml`, `docs/src/project/development.md`, a new page `docs/src/project/dependencies.md`, `docs/src/SUMMARY.md`, `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`.
 
@@ -9,6 +9,7 @@
 | **Author** | The architect |
 | **Date** | 2026-12-28 |
 | **Accepted** | 2026-12-28, by the owner's word to build it ([ADR 0017](../../docs/src/adr/0017-the-architect-builds-the-ground.md)). |
+| **Implemented** | In 0.1.0, by the architect: the handoff tells how it was built and read. The release is the tag `0.1.0`, which the owner authorizes. |
 | **Depends on** | Nothing. |
 | **Handoff** | [`handoffs/001-the-ground/`](../handoffs/001-the-ground/README.md) |
 | **Decision records** | This RFC turns [ADR 0015](../../docs/src/adr/0015-the-shared-rules.md) into checks. [ADR 0017](../../docs/src/adr/0017-the-architect-builds-the-ground.md) says who builds it. |
@@ -495,7 +496,7 @@ Everything else fails the gate. That is, among others: a control character, and 
 - **Nothing is published from a tree that breaks a rule of the repository.** The job that builds the site runs the gate `repo` first, with the tags. On a tag that means: the tag is a bare version, and it is the version of its commit. The pattern of the workflow and the rule of the site's environment cannot say that much: they take any tag that begins like a version.
 - **The first page of the book says which release its pages belong to**, and where the newer state is: between two releases the pages in the repository run ahead of the site. A release may be a long way from the next, so a reader of the site must not take its pages for the state of the work. The gate `repo` holds that the page names the version of the workspace (section 7.7). That it says where the newer state is, is held by review.
 
-The change is one edit of `docs.yml`, made in the commit that 0.1.0 is tagged on. Under `push:`, `tags:` with a pattern for a bare version takes the place of `branches:` and `paths:`; and the condition of the job `deploy` becomes `github.ref_type == 'tag'`. The list of what the workflow may do stays as it is, and a test of the scripts holds that the gate takes the workflow in that form.
+The change was one edit of `docs.yml`, made in the commit of the release 0.1.0. Under `push:`, `tags:` with a pattern for a bare version took the place of `branches:` and `paths:`; and the condition of the job `deploy` became `github.ref_type == 'tag'`. The list of what the workflow may do stayed as it was, and a test of the scripts holds that the workflow has this form.
 
 ### 7.10 The guard
 
@@ -631,7 +632,7 @@ Nothing for an operator. For a developer: the page [Working on regn](../../docs/
 
 ## 17. Release
 
-**0.1.0, "the ground".** Until an RFC designs more, a release is: the version in the workspace; the changelog's section; the security review; the threat model checked; the gate `all` green in CI on the commit; and the tag that the owner authorizes. No binary and no crate is published. The site is published from the tag. With the tag, the rule for `main` is taken out of the site's environment: the owner decided so on 2026-12-29. The day in the changelog's heading is the day of the tag.
+**0.1.0, "the ground".** Until an RFC designs more, a release is: the version in the workspace; the changelog's section; the security review, which is a page of the book, one for each release; the threat model checked; the gate `all` green in CI on the commit; and the tag that the owner authorizes. No binary and no crate is published. The site is published from the tag. With the tag, the rule for `main` is taken out of the site's environment: the owner decided so on 2026-12-29. The day in the changelog's heading is the day of the tag.
 
 The changelog says that regn can be built and does nothing yet.
 
@@ -654,3 +655,4 @@ The changelog says that regn can be built and does nothing yet.
 | 2026-12-29 | Corrected after a third reading, which the owner asked for before the tag: a reviewer who had built none of it read the answers to the second. Every answer held. One way past a gate was left, older than those answers: **an attribute that sets a lint to `warn` switches it off**, and the rule looked for `allow` and `expect` alone. **A source file now holds the attributes of a list** (section 7.3), no `use` gives an attribute of the standard library another name, and the gate holds the edition and `publish = false` by their value (section 7.1). A file that Git is told not to look at is a finding, a list in a list is refused in its block form as well, a link in a Markdown file is read from the end of its words, and the word `permissions` in a name is no longer refused. Section 3 holds what was measured, section 13 what was not taken, and section 7.10 two more things that the guard cannot do. | The third reading, of 2026-12-29: the handoff lists every finding and its answer. |
 | 2026-12-29 | **The owner decided how the site is published** (section 7.9): from 0.1.0 on a release tag, and with that tag the environment of the site stops allowing `main`. Two things are added so that the site cannot mislead: the job that builds it runs the gate `repo`, and a tag is the version of its commit; and the first page of the book names the release that its pages belong to. The open point on the patterns of the gate `repo` no longer names a span of time. | The owner's decisions of 2026-12-29, and the architect's check of them before acting: a site that stands still between two releases must say so, and a tag that publishes must be the release that it names. The schedule holds no calendar (ADR 0018). |
 | 2026-12-29 | Corrected after the third reviewer read the answers to its own findings, and approved them on three conditions. A file in a merge conflict is said to be that, and no longer a file that Git is told not to look at. The workspace names a version of three numbers (section 7.1). The first page names the version where a reader sees it, and says where the newer state is. `should_panic` belongs to a test file, and two words of an attribute are two words. Two open points are new (section 14): an attribute macro of a dependency under a name of the list, and the path of the building machine in a built program, which the security review of the release found. | The second look of the third reviewer, of 2026-12-29: conditionally approved. The handoff lists the conditions and their answers. |
+| 2026-12-29 | **Implemented in 0.1.0.** The commit of the release moves this RFC to `rfcs/done/`, makes the edit of the site's workflow (section 7.9), and brings the security review of the release, which found the path of the building machine in a built program (section 14). The release is the tag `0.1.0`, which the owner authorizes. | Unit 07 of the handoff. |

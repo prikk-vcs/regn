@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **RFC** | [RFC 001](../../accepted/001-the-ground.md), sections 6.1, 7.1 to 7.5. |
+| **RFC** | [RFC 001](../../done/001-the-ground.md), sections 6.1, 7.1 to 7.5. |
 | **Requirements** | UX-5, SEC-4, OPS-4. |
 | **Depends on** | Nothing. |
 

@@ -2,8 +2,7 @@
 
 ## Supported versions
 
-regn has no release yet. Once it has, and until 1.0, only the **latest released 0.x version** receives
-fixes. There are no maintenance branches.
+Until 1.0, only the **latest released 0.x version** receives fixes. There are no maintenance branches.
 
 ## Reporting a vulnerability
 

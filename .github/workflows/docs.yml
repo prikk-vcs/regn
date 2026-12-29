@@ -8,25 +8,23 @@
 #
 # What this workflow may do, and nothing more:
 #   - the job `build` reads the repository and the Pages setting, and may write nothing;
-#   - the job `deploy` alone may publish, and it publishes `main` only;
+#   - the job `deploy` alone may publish, and it publishes a release tag only;
 #   - every action is pinned by its commit. The actions use the token that every run has, with
 #     the permissions of their job and no other. No step names a secret or that token.
 #
-# While regn has no release, the site shows `main`. RFC 001 says what changes with the
-# first release.
+# The site shows the newest release, and stands still between two releases: a push to `main`
+# publishes nothing. RFC 001, section 7.9, says why.
 
 name: Docs
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - "docs/**"
-      - ".github/workflows/docs.yml"
-      # The version of mdBook stands there.
-      - "tools/versions"
-  # A manual run publishes `main`. Started on any other ref, it builds and publishes nothing.
+    # A release tag is a bare version. The pattern takes more than that, and the job `build`
+    # holds the rest: the gate `repo` fails on a tag that is not the version of its commit.
+    tags:
+      - "[0-9]*.[0-9]*.[0-9]*"
+  # A manual run publishes the tag that it is started on. Started on a branch, it builds and
+  # publishes nothing.
   workflow_dispatch:
 
 # No permission by default. Each job names what it needs.
@@ -109,7 +107,7 @@ jobs:
   deploy:
     name: Publish the site
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     # Longer than the action's own limit of ten minutes, so that the action ends with its own message.
     timeout-minutes: 15

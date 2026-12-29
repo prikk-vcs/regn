@@ -10,6 +10,14 @@ change anything, and says so here. A release tag is the bare version, with no le
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0 — 2026-12-29
+
+**The ground.** regn can be built, and does nothing yet: the program prints its version and its help.
+This release publishes no program and no crate. What it holds is the ground that every later release
+stands on.
+
 ### Added
 
 - **The foundation of the project**, as proposals that await the owner's authorization: the charter, the
@@ -17,7 +25,9 @@ change anything, and says so here. A release tag is the bare version, with no le
   the decision records, the roadmap, and the first three RFCs.
 - **The roadmap is an order with conditions, and holds no calendar.** The owner decided so on
   2026-12-29: it names what comes after what, and what each release waits for, and no day.
-- **RFC 001, "The ground", is accepted.** The owner decided on 2026-12-28 that the architect builds it.
+- **RFC 001, "The ground", is accepted and built.** The owner decided on 2026-12-28 that the architect
+  builds it. Three reviewers who had built none of it read it before the release, and it was corrected
+  after each reading.
 - **The command `regn`.** It prints its version for `--version` and a short text for `--help` or for no
   argument, and ends with exit code 2 on anything else. A defect of regn itself ends with one fixed message
   and exit code 1, and so does an answer that cannot be written. The program has no dependency.
@@ -31,5 +41,7 @@ change anything, and says so here. A release tag is the bare version, with no le
 - **CI.** Every gate on Linux, and the tests on macOS and Windows, on every push and pull request.
 - **The policy for dependencies**, with a ledger of what was accepted and one of what was turned down.
   regn has no dependency.
-- **The site.** A workflow publishes the book at <https://prikk-vcs.github.io/regn/docs/> on every push to
-  `main` that changes it.
+- **The site.** A workflow publishes the book at <https://prikk-vcs.github.io/regn/docs/> from a release
+  tag. Between two releases the site stands still, and its first page says which release it belongs to.
+- **The security review of the release**, a page of the book. It is a review by the architect, and no
+  external audit.

@@ -9,14 +9,15 @@
 
 ## 1. Where things stand
 
-**2026-12-29: phase 0, the foundation.** The ground is built, and is not released. There is no release.
+**2026-12-29: phase 0, the foundation, and 0.1.0, the ground.** This file is written for the commit of the release 0.1.0. **A release is its tag:** the owner authorizes the tag `0.1.0`, and while the repository has no such tag there is no release.
 
 - The charter, the requirements, the model, the architecture, the threat model, the decision records, the development plan and this roadmap are **proposed**. What the owner had already decided is marked as established in each of them.
-- **RFC 001 is accepted** since 2026-12-28: the owner told the architect to build the ground ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)). RFC 002 and RFC 003 are **proposed**. Each of the three was revised before the first publication, after three independent reviews; each lists what changed in its own history.
-- The book is published from `main` by a workflow, at <https://prikk-vcs.github.io/regn/docs/>.
+- **RFC 001 is implemented**, and was accepted on 2026-12-28: the owner told the architect to build the ground ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)). RFC 002 and RFC 003 are **proposed**. Each of the three was revised before the first publication, after three independent reviews; each lists what changed in its own history.
+- The book is published by a workflow, at <https://prikk-vcs.github.io/regn/docs/>, from a release tag. Between two releases the site stands still, and this file and the changelog say where the work stands.
 - The central idea was **measured twice** on the published Prikk 0.71.0. A statement written as a file is signed by its author's key and sealed by a maintainer's key, and a copy that holds no key reads both back. The second measurement, and Prikk's own reference, set the limit: a signature is kept beside its patch and names no repository, and every copy chooses the keys that it adopts. So a statement names its speaker's key and its record, and a record names its own keys. RFC 003 holds the results and what is still to be measured.
 - **The ground exists**, built by the architect in six units ([the handoff](rfcs/handoffs/001-the-ground/README.md)): a workspace with the command `regn`, which prints its version and its help; the gates, each proven on planted faults; the guard for heavy runs; and CI on Linux, macOS and Windows. **It was read three times** by reviewers who did not build it, on 2026-12-29, and corrected after each reading. The owner had named no reviewer, so the architect chose the first two; the third read the last corrections before the tag, as the owner decided. Section 7 of the handoff lists what each reading found, and every answer.
-- **Next, and whose it is:** the third reviewer reads the answers to its own findings. Then the architect prepares the release, and the tag of 0.1.0 is the owner's to authorize (section 9). The owner's review of the foundation goes on beside it.
+- **The third reviewer read the answers to its own findings** and approved them on three small conditions, which are answered. The release is prepared: its changelog, its security review, and the site's workflow.
+- **Next, and whose it is:** the tag of 0.1.0 is the owner's to authorize (section 9). The owner's review of the foundation goes on beside it. The architect makes the measurements that RFC 002 and RFC 003 wait for.
 
 ## 2. The rules of the schedule
 
@@ -63,7 +64,7 @@ A phase starts when the decision point before it says go on. What the architect 
 
 **The order.** The releases are built one after another, in the order of the table. The build of a release starts when the release before it is tagged, its own RFC is accepted, and what the column *Needs* names is there.
 
-**The ground came first, and out of this order.** The architect built it from 2026-12-28 on ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)). 0.1.0 is tagged when the reading of section 1 is answered and the owner authorizes the tag.
+**The ground came first, and out of this order.** The architect built it from 2026-12-28 on ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)). The reading of section 1 is answered, and 0.1.0 is tagged when the owner authorizes the tag.
 
 **The build of 0.2.0 needs two things more:** the owner has authorized the foundation, and a development team can start (section 8, D-1 and D-2). Until then the architect makes the measurements that RFC 002 waits for (D-9). The team, when it starts, first reads the foundation and the ground, and writes what it finds.
 
@@ -101,7 +102,7 @@ The order is the priority.
 
 | Order | RFC | State on 2026-12-29 | Accepted before | Built in |
 |---|---|---|---|---|
-| 1 | [001: The ground](rfcs/accepted/001-the-ground.md) | **Accepted** on 2026-12-28. The architect built it. | Done. | 0.1.0 |
+| 1 | [001: The ground](rfcs/done/001-the-ground.md) | **Implemented.** Accepted on 2026-12-28; the architect built it. | Done. | 0.1.0 |
 | 2 | [002: Statements and the record format](rfcs/proposed/002-statements-and-the-record-format.md) | Proposed, in its second version, revised after review. Its open points are listed in it; one measurement blocks its acceptance (D-9). | The build of 0.2.0 starts. | 0.2.0 |
 | 3 | [003: Reading Prikk](rfcs/proposed/003-reading-prikk.md) | Proposed, in its second version, revised after review. Its measurements go on from now, because RFC 002 rests on them. | The build of 0.3.0 starts. | 0.3.0 |
 | 4 | On actors and keys | Not written. | The build of 0.4.0 starts. | 0.4.0 |
@@ -150,7 +151,7 @@ The risks to the plan, and what is done about each, are in the [development plan
 |---|---|---|
 | 2026-12-28 | The architect builds the ground. | [ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md) |
 | 2026-12-29 | The answers to the second reading of the ground are read by a third reviewer before the tag of 0.1.0. The architect starts that reading. | [ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md) |
-| 2026-12-29 | From 0.1.0 the site is published from the release tag, as RFC 001 designs it, and with that tag the site's environment stops allowing `main`. | [RFC 001](rfcs/accepted/001-the-ground.md), section 7.9 |
+| 2026-12-29 | From 0.1.0 the site is published from the release tag, as RFC 001 designs it, and with that tag the site's environment stops allowing `main`. | [RFC 001](rfcs/done/001-the-ground.md), section 7.9 |
 | 2026-12-29 | The schedule holds no calendar. | [ADR 0018](docs/src/adr/0018-the-schedule-holds-no-calendar.md) |
 
 ## 10. Changes to this roadmap
@@ -164,3 +165,4 @@ The risks to the plan, and what is done about each, are in the [development plan
 | 2026-12-29 | **The calendar is taken out.** The start T0, every target day, the cycle of two weeks and the days by which the owner was asked to decide are gone. Each is replaced by what it stood for: the order of the releases, the condition on which a build starts, the steps of a cycle, and the event before which a decision is needed. For decision point 2, a span of days in use became what the use must have gone through. | The owner's decision of the same day: the roadmap and the schedule need no calendar ([ADR 0018](docs/src/adr/0018-the-schedule-holds-no-calendar.md)). |
 | 2026-12-29 | The owner's decisions on the reviewer of the ground and on the site are recorded (section 9). A third reading comes before the tag of 0.1.0. | The owner's answer of the same day to the architect's questions. |
 | 2026-12-29 | The third reading is done and answered: every answer to the second reading held, and one way past a gate that was older than those answers is closed. 0.1.0 waits for the reviewer's look at these answers, and then for the owner's tag. | The reading that the owner asked for before the tag. The handoff of RFC 001 lists every finding and its answer. |
+| 2026-12-29 | The release 0.1.0 is prepared: the third reviewer approved the last answers on three conditions, which are answered; RFC 001 is implemented; the site is published from a release tag. The tag waits for the owner. | The reading that the owner asked for before the tag is done. A release is its tag, and every tag is the owner's. |

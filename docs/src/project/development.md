@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | The page for people who work on regn: what exists today, how the work is organized, the rules that hold for every change, and the checks that hold them. |
-| **Status** | True of the repository on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is accepted. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of each in its section 7. Its release, 0.1.0, awaits the owner ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
+| **Status** | True of the repository on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is implemented, in 0.1.0. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of each in its section 7. The tag of 0.1.0 is the owner's to authorize ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
 
 **A rule that a check holds names its gate**, in brackets: *(gate `repo`)*. A rule without a gate is held by review.
 
@@ -449,7 +449,7 @@ The workflow `.github/workflows/docs.yml` publishes the book at <https://prikk-v
 
 | | |
 |---|---|
-| **When** | On every push to `main` that changes `docs/`, while regn has no release. From 0.1.0 on the site is published on a release tag, so that it says what the newest release does: the owner decided so on 2026-12-29. The switch is made in the commit that is tagged. **Between two releases the site stands still**, and the pages in the repository run ahead of it. So the first page of the book names the release that its pages belong to. *(gate `repo`)* |
+| **When** | On a release tag, and by hand on such a tag. A push to `main` publishes nothing. So the site says what the newest release does: the owner decided so on 2026-12-29. **Between two releases the site stands still**, and the pages in the repository run ahead of it. So the first page of the book names the release that its pages belong to. *(gate `repo`)* |
 | **What stops it** | A rule of the repository that is broken: the job that builds runs the gate `repo` first, with the tags, so a tag that is no bare version, or that is not the version of its commit, publishes nothing. A build that fails, and any warning of mdBook. The site then stays as it was. |
 | **What it may do** | The job that builds may read. The job that publishes may write to the site and nowhere else. Every action is pinned by its commit and comes from the list, and no step names a secret or the token of the run. *(gate `repo`)* |
 | **Which mdBook** | The version that `tools/versions` names, as in CI. |

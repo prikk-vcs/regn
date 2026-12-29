@@ -47,4 +47,5 @@
 
 - [Working on regn](project/development.md)
 - [Dependencies](project/dependencies.md)
+- [Security review of 0.1.0](project/security-reviews/0.1.0.md)
 - [Prior art](reference/prior-art.md)

@@ -8,7 +8,7 @@
 |---|---|
 | **Author** | The architect |
 | **Date** | 2026-12-28 |
-| **Depends on** | [RFC 001](../accepted/001-the-ground.md), built. The owner's answers to OQ-1, OQ-2, OQ-14 and OQ-16. The measurements of [RFC 003](003-reading-prikk.md), which go on while this RFC is reviewed. |
+| **Depends on** | [RFC 001](../done/001-the-ground.md), built. The owner's answers to OQ-1, OQ-2, OQ-14 and OQ-16. The measurements of [RFC 003](003-reading-prikk.md), which go on while this RFC is reviewed. |
 | **Decision records** | It builds on [ADR 0003](../../docs/src/adr/0003-a-speaker-and-bases-for-every-statement.md) and [ADR 0016](../../docs/src/adr/0016-a-record-names-its-own-keys.md). It settles design questions DQ-1, DQ-2, DQ-3 and DQ-5 of the [architecture](../../docs/src/design/architecture.md), and gives the first rule for DQ-13. |
 
 **This is a second version, written on the day of the first.** The first gave a statement no field for its speaker, and took the speaker from Prikk's report of who signed. A review showed that Prikk's report cannot carry that (section 3). The format now says in its own text whose a statement is and to which record it belongs. Section 18 lists the changes. The open points are in section 14.

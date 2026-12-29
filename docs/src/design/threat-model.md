@@ -263,5 +263,5 @@ An invariant holds in every version, and a check that can fail guards it from th
 ## 8. Keeping it current
 
 - An RFC that adds a data flow, an integration or a way to sign in changes this page in the same change.
-- Every release has a short security review by the architect: each surface, what it defends against, the controls and the evidence, and what was not looked at. It is a review, not an external audit, and says so.
+- Every release has a short security review by the architect: each surface, what it defends against, the controls and the evidence, and what was not looked at. It is a review, not an external audit, and says so. It is a page of this book, one for each release: [0.1.0](../project/security-reviews/0.1.0.md).
 - A vulnerability is reported as [SECURITY.md](https://github.com/prikk-vcs/regn/blob/main/SECURITY.md) says.

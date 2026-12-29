@@ -30,15 +30,14 @@ A handoff has no state of its own. It inherits the state of its RFC: under an RF
 
 ## Accepted
 
-| No. | RFC | Builds | Note |
-|---|---|---|---|
-| 001 | [The ground](accepted/001-the-ground.md) | 0.1.0 | The workspace, the gates, CI, the policy for dependencies, and what the program does at a defect of its own. Accepted on 2026-12-28, by the owner's word to build it. The architect builds it: [the handoff](handoffs/001-the-ground/README.md). |
+None.
 
 ## Implemented
 
 | No. | RFC | Shipped in |
 |---|---|---|
 | 000 | [RFC lifecycle policy](done/000-rfc-lifecycle-policy.md) | The policy that the owner's projects share, as the owner placed it here on 2026-12-28. |
+| 001 | [The ground](done/001-the-ground.md) | 0.1.0. The workspace, the gates, CI, the policy for dependencies, and what the program does at a defect of its own. Accepted on 2026-12-28, by the owner's word to build it. The architect built it: [the handoff](handoffs/001-the-ground/README.md). |
 
 ## Archive
 
