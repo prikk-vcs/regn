@@ -147,6 +147,19 @@ Prikk's reference states:
 
 **The first measurement, again.** The first script of 2026-12-28 was run again on 0.72.0: 117 of its 123 calls ended with the same exit code, and the six others follow from a flaw of that script which its second part had corrected. The second and third parts were not repeated; V-9 repeats everything on 0.74.0.
 
+### 3.6 Two seals on one block (for OQ-16)
+
+**On 2026-12-30, on the published Prikk 0.72.0, on Linux, in the way of section 3.1, with Prikk's own commands only.** Two people who each hold a maintainer key of one project, three readers, and a stranger.
+
+| | Question | Measured |
+|---|---|---|
+| M-31 | One holder seals a change (block X). The other, who stands at the block before, accepts a proposal of the same patches and seals it. Is that one block? | **Yes: the same block id.** Each copy holds X with one seal, its own holder's. |
+| M-32 | The two copies meet through an adopting import, after the first holder built two more blocks on X. | **X then carries both seals,** each `sound`. No id changes, and the later blocks are as they were. A reader that took the earlier copy sees one seal on X, and both after it takes the later copy. |
+| M-33 | A reader whose copy adopts only one of the two keys. | The other key's seal: `unverifiable`. |
+| M-34 | A stranger seals the same proposal with a key that the receiving copy does not adopt. | The same block id again. A copy that already holds X drops that seal on import, and says so: "its maintainer key is not adopted here". |
+
+**What it means.** The id of a block does not cover its seals, and no later block names them. So nothing in a history fixes which seals a block has. **Whoever holds a key can seal an old block at any later time, and that seal then travels with the history.** regn's rules for the keys of a record must hold under that. RFC 002, sections 7.5, 13 and 14, draws the conclusions: a change of keys that waits for a second seal on its block is not a sound rule, and a change of keys that does not count must not lie in a history unnoticed.
+
 ## 4. What is not measured yet
 
 | # | Item | Why it matters | When |
@@ -380,7 +393,7 @@ The basis *sealed* of a statement is the project's seal on the block whose opera
 | It replaces | The project's seal on its block | |
 |---|---|---|
 | the `project` statement that stands | present | **It counts** (K-2). It stands from here on, and its keys are in force from the next block. |
-| the `project` statement that stands | absent | A proposal. It does not count, and it is no fault. |
+| the `project` statement that stands | absent | A proposal. It does not count, and it is no fault. **regn names it and says what would make it count:** the seal of a key that is in force at this block. Such a seal can come later (M-32), and the record would then change from the next block on, backwards for whoever had read it before. |
 | the `project` statement that stands | not judged | regn cannot tell whether the keys changed. From the next block on, the keys in force are not known. |
 | a `project` statement that no longer stands | present | It does not count, and the record has the fault `replaces-what-does-not-stand` (K-5). |
 | a `project` statement that no longer stands | absent, or not judged | It does not count, and it is no fault. |
@@ -575,3 +588,4 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 | 2026-12-29 | The owner conveyed the two requests to Prikk (section 14). Nothing in the design is changed. | The owner's act of that day. |
 | 2026-12-29 | **Three results of section 3.5 are held back** at the request of the Prikk team until a Prikk release corrects what they show. The Prikk team's answer to the two requests is recorded in section 14. Nothing in the design is changed. | The Prikk team's answer of that day, which confirmed two observations and asked that their details stay out of public places. |
 | 2026-12-29 | **The lowest Prikk version is 0.74.0,** and no longer 0.73.0. What the two requests asked for is to come in 0.73.0, before it. V-3 holds what Prikk's architect measured about the cost of `show`. | The owner's decision, after Prikk moved `prikk remote` to 0.74.0. Prikk's second answer of that day. |
+| 2026-12-30 | **Two seals on one block are measured** (section 3.6), for OQ-16: two holders who seal the same proposal make one block, and a seal can reach an old block later. A successor that does not count for want of a seal is now named with what would make it count (section 7.6, the table for a successor). | The examination of the rule for changing a record's keys, which RFC 002 waited for. |
