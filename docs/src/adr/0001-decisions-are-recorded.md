@@ -21,7 +21,7 @@ Four kinds of document carry decisions, and each has one job.
 |---|---|---|
 | A **decision record** (this folder) | One decision of lasting effect: what, who, why, what else, what would change it. | Never deleted. Replaced by a newer record that names it. |
 | An **RFC** (`rfcs/`) | A change to be built: what is true today, the design, what is not in it, the checks that must be able to fail. | Moves through the folders of the lifecycle policy; never deleted. |
-| The **roadmap** (`ROADMAP.md`) | When: phases, versions, target dates, the order of RFCs. | Kept current. The owner authorizes it. |
+| The **roadmap** (`ROADMAP.md`) | In which order, and on which conditions: phases, versions, the order of RFCs. It holds no calendar ([ADR 0018](0018-the-schedule-holds-no-calendar.md)). | Kept current. The owner authorizes it. |
 | **Open questions** (in this book) | What is not decided, and whose decision it is. | A question leaves when it is decided, and points to where. |
 
 Every decision carries a **status** from the fixed list in the [index](index.md). Every statement of fact in a design says how it is known: measured, read, told or assumed.

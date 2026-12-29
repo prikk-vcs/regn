@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Document** | The strategy of the work: what is built in which order, what each step is meant to show, and where the owner decides how to go on. |
-| **Status** | **Proposed** by the architect on 2026-12-28, and revised on the same day after two reviews and a second measurement. Nothing here is authorized until the owner says so. The schedule, with versions and target dates, is in `ROADMAP.md` at the root of the repository. |
+| **Status** | **Proposed** by the architect on 2026-12-28, and revised on the same day after two reviews and a second measurement. On 2026-12-29 the calendar was taken out of it, by the owner's decision ([ADR 0018](../adr/0018-the-schedule-holds-no-calendar.md)). Nothing else here is authorized until the owner says so. The schedule, with the versions and the conditions of each release, is in `ROADMAP.md` at the root of the repository. |
 | **Basis** | The [charter](charter.md), the [requirements](requirements.md) and the [architecture](../design/architecture.md). |
-| **Not** | A promise of dates. A date is a target, and the plan says what moves it. |
+| **Not** | A calendar. The plan and the roadmap say what comes after what, and on which conditions. They name no day for anything that is still to come. |
 
 ## 1. In brief
 
@@ -23,10 +23,10 @@ Between the phases stand **decision points**. At each, the architect brings evid
 | Assumption | If it does not hold |
 |---|---|
 | The owner authorizes the charter, this plan and the roadmap, or changes them. | Nothing is built before that, with one exception that the owner made on 2026-12-28: the ground ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). |
-| A development team is available at the start of the first cycle. The owner organizes it. | The dates move by the delay. The ground does not wait: the architect builds it. |
+| A development team is there when the build of 0.2.0 is to start. The owner organizes it. | That build waits for the team. The ground did not wait: the architect built it. |
 | Prikk 0.73.0, which is to bring `prikk remote`, is published before regn first needs it. | Work that does not need `remote` goes on. A release that names 0.73.0 as its lowest Prikk waits for it, or the owner allows a lower version for that release. |
 | Prikk's design of `remote` may still change. It is not frozen. | Everything built on it is confirmed against the release. Nothing that needs `remote` is built before the release. |
-| The work goes in cycles of two weeks, and the design of a cycle is ready before the cycle starts. | A cycle whose design is late does not start. |
+| The work goes in cycles of one release each, without a fixed length, and the design of a release is accepted before its build starts. | A build whose design is not accepted does not start. |
 
 ## 3. The strategy
 
@@ -136,7 +136,7 @@ At a decision point the architect gives the owner a written review: what was bui
 
 | The architect brings | It is enough when |
 |---|---|
-| A host in use | One host has followed the first records for at least thirty days, without loss of host state. |
+| A host in use | One host has followed the first records in real use, through at least one upgrade of the host and one restore of its backup, without loss of host state. |
 | Consent in use | People with keys and people without have accepted, hidden and withdrawn, and say that they understood what each act did. |
 | Recovery | The projections were deleted and rebuilt from records, host state and observations. A backup was restored. Everything about one person was exported and deleted. |
 | Security | The threat model is current, and the security review of the host has no open finding that the owner has not accepted. |
@@ -156,7 +156,7 @@ At a decision point the architect gives the owner a written review: what was bui
 
 ### 1.0
 
-An explicit decision of the owner, against the goals G-1 to G-6 of the [charter](charter.md). It has no date.
+An explicit decision of the owner, against the goals G-1 to G-6 of the [charter](charter.md).
 
 ## 6. How the work flows
 
@@ -192,7 +192,7 @@ Documentation is part of each unit of work, not a later task.
 
 | ID | Risk | What is done about it |
 |---|---|---|
-| RISK-1 | Prikk 0.73.0 is late, or `remote` changes. | Phase 1 does not need `remote`. The floor is named, and the owner can lower it for one release. |
+| RISK-1 | Prikk 0.73.0 is not published when regn needs it, or `remote` changes. | Phase 1 does not need `remote`. The floor is named, and the owner can lower it for one release. |
 | RISK-2 | Prikk's reports turn out not to be enough to decide whether the key that a statement names signed it. | It has happened once, and the model was corrected. regn says *not judged* where a report does not decide, and a request to Prikk for what is missing is prepared for the owner to convey. RFC 003 measures first. The fallback is in the [architecture](../design/architecture.md), section 3.5. |
 | RISK-3 | Prikk changes faster than regn can follow. | A tested range, a fixed procedure for each Prikk release, and everything that knows Prikk in one crate. |
 | RISK-4 | People without Prikk find their part unfair or unclear. | It is looked at on purpose at decision point 2, with those people. |
@@ -200,4 +200,4 @@ Documentation is part of each unit of work, not a later task.
 | RISK-6 | The scope grows: federation, scores, a social network. | The non-goals of the charter; the decision points; every feature needs a requirement. |
 | RISK-7 | Running a host for others brings duties that the project cannot carry. | Nothing public before decision point 2, and a qualified review first. |
 | RISK-8 | The words are misread in spite of care. | The test with readers, and one glossary that binds every surface. |
-| RISK-9 | The team's capacity is not known. | The dates are targets from a stated start. Quality gates are never traded for a date. |
+| RISK-9 | The team's capacity is not known. | The schedule is an order with conditions, and promises no day. Quality gates are never traded for speed. The effort of each release is estimated, and compared with what it took (decision point 1). |

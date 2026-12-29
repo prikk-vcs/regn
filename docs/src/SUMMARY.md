@@ -41,6 +41,7 @@
   - [0015: The shared rules](adr/0015-the-shared-rules.md)
   - [0016: A record names its own keys](adr/0016-a-record-names-its-own-keys.md)
   - [0017: The architect builds the ground](adr/0017-the-architect-builds-the-ground.md)
+  - [0018: The schedule holds no calendar](adr/0018-the-schedule-holds-no-calendar.md)
 
 # For maintainers and contributors
 

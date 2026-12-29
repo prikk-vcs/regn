@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Established: who builds the ground. Proposed: what that covers, and how the build is reviewed. |
+| **Status** | Established: who builds the ground, and that a third reviewer reads the last corrections before the tag. Proposed: what the build covers, and the rest of how it is reviewed. |
 | **Date** | 2026-12-28 |
-| **Decided by** | The owner, on 2026-12-28, for who builds. The rest awaits the owner. |
+| **Decided by** | The owner, on 2026-12-28, for who builds, and on 2026-12-29 for the third reading. The rest awaits the owner. |
 | **Concerns** | RFC 001; the roadmap, section 5; [ADR 0015](0015-the-shared-rules.md). It answers the open question OQ-13. |
 
 ## Context
@@ -45,9 +45,19 @@ What follows is the architect's reading and proposal. It holds until the owner s
 ## Consequences
 
 - The ground exists before the team does. The team starts on real code, and can see every gate fail on its planted fault.
-- The first cycle of the roadmap no longer has to build the ground. The roadmap says what the cycle is used for instead, as a proposal.
+- The ground no longer waits for a development team. The roadmap says what the build of the next release waits for.
 - While the architect builds, the measurements that RFC 002 and RFC 003 wait for do not advance. They stay the architect's (the roadmap, dependency D-9).
 - A design that its own author builds is tested less hard than one that a stranger must understand. Points 3 and 4 are there for that, and they are weaker than a second pair of hands. The team's first reading is the real test.
+
+## The reading, as it went
+
+The owner named no reviewer at first. So the architect chose one, and then a second for the corrections of the first: each a reviewer that had not built what it read, and that got no account of the build. Both said *corrections required*, and both were answered. The handoff of RFC 001 holds every finding and every answer, in its section 7.
+
+The architect then put the question of point 3 to the owner: whether those two readings are the reading that this record asks for, with the recommendation that the answers to the second, which nobody but their builder had read, be read by a third reviewer before the tag. The owner's word, on 2026-12-29, on this and on the other questions that were put with it:
+
+> Accepted as recommended except the dates.
+
+So **a third reviewer reads the answers to the second reading before the tag of 0.1.0**, and the architect starts that reading. This is established. The exception, the dates, is [ADR 0018](0018-the-schedule-holds-no-calendar.md). The development team's first reading (point 3) stays as it is.
 
 ## What would change it
 
