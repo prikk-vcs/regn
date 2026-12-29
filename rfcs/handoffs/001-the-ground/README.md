@@ -202,4 +202,18 @@ The scripts have 159 tests, and the gates 105 planted faults: 63 of them for the
 
 **What this reading is not.** Like the two before, it was one reading by a reviewer of the architect's choosing, and all three were readers of one kind. It ran no compiler. It does not replace the team's first reading, and it does not authorize the tag.
 
-**The answers to the third reading are new code once more.** They are small beside the two rounds before. The same reviewer reads them, and the outcome is written here before the tag is asked for.
+**The answers to the third reading were new code once more**, small beside the two rounds before. The same reviewer read them.
+
+### The third reviewer's second look
+
+**What it gave**, on 2026-12-29: *conditionally approved*. Every answer holds; no way past the list of attributes that works today; nothing that held before fails now. The new code that nobody had read, which is the rule for tags, the rule for the first page, the reading of how Git holds a file, and the step in the site's workflow, was found sound but for the three conditions. The reviewer tried about 170 inputs on the rules, seven small repositories for the tags and for Git's entries, about 380,000 changed workflows beside the second reader of YAML, and took 28 single checks out. **The reviewer said that none of the conditions needs a further reading.**
+
+| | Weight | What it found | Answer |
+|---|---|---|---|
+| 1 | minor | A file in a merge conflict got the sentence of a file that Git is told not to look at, which sends a contributor the wrong way. | A file in a merge conflict is said to be that: finish the merge, then run the gate. |
+| 2 | minor | A workspace that names no version passed, and the rule for the first page was then silent. | The gate holds that the workspace names a version of three numbers. |
+| 3 | minor | The RFC said that the first page says where the newer state is. The page did not, and the gate found the version in a comment or in code as well, where no reader sees it. | The page says it. The gate reads the version outside code and comments. That the page says where the newer state is, is held by review, and the RFC says so. |
+| | notes | `should_panic` alone passed in shipped code. Two words of an attribute were compared as one. | `should_panic` is on the list for test files only. Two words are two words. |
+| | notes, stated | A dependency could bring an attribute macro under a name of the list. `ignore` is refused in a test file, and tests that need another program on the machine will want it. The planted tag proves one of the rule's two sentences; the other is held by a test alone. Text outside code that looks like the end of a link's words is read as a link. | The first is an open point of the RFC, bound to the first dependency with a procedural macro: the program has none today. `ignore` enters the list with the RFC that needs it. The last two are said here and in the RFC, section 6.2. |
+
+**How the answers were checked.** A test for each. The scripts have 170 tests. The planted faults are as they were: 112.
