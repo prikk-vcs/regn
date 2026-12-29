@@ -138,3 +138,11 @@ On 2026-12-29 RFC 001 was changed after the reading of units 01 to 06 (the hando
 - **A further instruction of a case, `not-text`:** names of files to each of which a NUL byte is added. `append/` adds byte for byte.
 - **A file under `tools/fixtures/` that belongs to no case fails the proof**, and so does a second proof in the same folder.
 - **The gate `deps` also compares `deny.toml` with the policy**, key by key, and has a planted exception for it.
+
+## Corrected after the second reading
+
+On 2026-12-29 RFC 001 was changed again, after a second reading of the corrections (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its sections 6.2, 7.1 and 7.11:
+
+- **The gate `layers`** also asks Cargo where each crate of the workspace stands, and where each dependency by a path leads. One that is not a crate's own folder under `crates/` fails it.
+- **The gate `deps`** names the policy file to `cargo deny`, and does not run beside a second file from which one of its tools would read an exception. It looks for such a file and reads none.
+- **What a planted fault proves, and what a test does,** is in section 12 of the RFC: a rule has at least one planted fault, and each form in which it can be broken has a test.

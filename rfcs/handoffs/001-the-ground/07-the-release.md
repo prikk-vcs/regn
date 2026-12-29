@@ -48,3 +48,9 @@ Publishing a crate or a binary. Reserving a name (OQ-10).
 ## Evidence to bring back
 
 The runs of the two workflows on the tag; the published page that names the version; the security review.
+
+## Corrected after the second reading
+
+On 2026-12-29 RFC 001 was changed again, after a second reading of the corrections (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its section 7.9:
+
+- **The edit of `docs.yml` is written out there.** Under `push:`, `tags:` with a pattern for a bare version takes the place of `branches:` and `paths:`, and the condition of the job `deploy` becomes `github.ref_type == 'tag'`. An expression may read that name since this correction, and a test of the scripts holds that the gate takes the workflow in that form. The form that the first text of this unit would have led to, a call such as `startsWith`, is refused by the gate.

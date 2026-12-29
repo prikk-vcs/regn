@@ -77,3 +77,13 @@ On 2026-12-29 RFC 001 was changed after the reading of units 01 to 06 (the hando
 - **A lock that cannot be taken for another reason than being held is not waited for:** the guard says so and runs.
 - **A reading that fails during a pause changes nothing**, and a pause or a wait that lasts is said again every five minutes.
 - **What a guard that is killed outright leaves behind** is stated, and was measured on Linux.
+
+## Corrected after the second reading
+
+On 2026-12-29 RFC 001 was changed again, after a second reading of the corrections (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its section 7.10:
+
+- **The lowest priority is niceness 19, and not `nice -n 19`:** `nice` adds to what it finds, so the guard asks for the difference. It reads the niceness of the run afterwards, and says so once where it is another.
+- **The mark names its run**, and so does the file of the lock. It is believed only where the two agree: a leftover mark is no longer believed while another guarded run holds the lock.
+- **A sentence that the guard cannot say ends neither the guard nor the run.** A pause is said again every five minutes with a reading or without one.
+- **A stop from the keyboard** that comes while the command is being started is kept until the run can be stopped with the guard, and a pause for heat is written down before the run is stopped.
+- **The guard of `prepush` is switched off where `CI` holds `true`**, and by no other text.

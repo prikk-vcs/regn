@@ -68,7 +68,8 @@ a guard, so that they do not take your whole machine: the guard waits while the 
 the run while the processor is hot, and says so when it does.
 
 The last line of a gate says `PASSED` or `FAILED`. **A gate never skips:** where a tool is missing, it
-fails and says which. The gates need Python 3.11 or newer, Git, `rustup`, the lowest Rust version that
+fails and says which. **A gate accepts a list of forms:** a manifest, a workflow and the code in a
+Markdown file are written in the plain forms that the gates read, and a gate says what it refuses. The gates need Python 3.11 or newer, Git, `rustup`, the lowest Rust version that
 the workspace declares beside the pinned one, and three tools at the versions that `tools/versions`
 names. [Working on regn](docs/src/project/development.md) describes each gate, what it needs, and how
 to read a failure.

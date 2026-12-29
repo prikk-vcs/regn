@@ -112,3 +112,15 @@ On 2026-12-29 RFC 001 was changed after the reading of units 01 to 06 (the hando
 - **The gate `rfcs`** holds every file under `rfcs/` to a place, and reads the status outside a block of code.
 - **`prepush`** sees a moved file at both of its places, runs `book` when a file is gone, and runs every heavy step through the guard.
 - **The planted faults:** one more for each new rule, and for each thing that a rule looks for and that a file can hold. A workflow case is appended to the real workflow where that can be done.
+
+## Corrected after the second reading
+
+On 2026-12-29 RFC 001 was changed again, after a second reading of the corrections (the handoff's section 7). Where this unit says otherwise, the RFC holds, in its sections 6.2, 7.1, 7.3, 7.7 and 7.9:
+
+- **A gate accepts a list of forms, and never whatever is left when the forbidden forms are taken away.** The first corrections refused a list of forms of a workflow, and a form outside that list passed.
+- **A workflow is read in one plain form**, whose lines form one tree, and every other form is refused. The list of what a workflow may do holds one commit for each action. No expression stands in the matrix, `shell:` is a script, and an expression may also read `github.ref_type`.
+- **A manifest holds what a list names, and nothing else.** That replaces the searches for a package at the root, for `exclude`, for the file of a target and for `build`. No crate has a build script. `[lints]` and an entry of a dependency hold `workspace = true` alone.
+- **Shipped code defines no macro**, holds no `cfg_select!`, and brings in no file under a name that a `use` gives to `include`. An attribute that a variable follows in place of its bracket is a finding in every source file.
+- **A tracked file begins with no byte order mark.** No file of exceptions for `cargo deny` is tracked, and the name of the folder `.cargo` is read without regard to case.
+- **The reader of Markdown outside the book is a check of links against slips.** It knows one form of a block of code, of a span of code and of a comment, and refuses a list of forms. It does not read a block of code as CommonMark fences it, as the first corrections said.
+- **A page is read as a browser reads it:** of two attributes of one name the first, and a set of pictures as the references that it holds.

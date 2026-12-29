@@ -63,15 +63,15 @@ In the order of the build.
 
 | Unit | Title | Depends on | Outcome of its review |
 |---|---|---|---|
-| [001/01](01-the-workspace-and-the-command.md) | The workspace and the command | | Read 2026-12-29. Found sound; one test was missing (finding 9). Answered 2026-12-29. |
-| [001/02](02-the-gates-that-build.md) | The gates that build, and the proof | 01 | Read 2026-12-29. The proof found sound; notes on its cases. Answered 2026-12-29. |
-| [001/03](03-the-gates-that-read.md) | The gates that read, and the two that run others | 02 | Read 2026-12-29. **Changes needed:** findings 2 to 7, 10, 14, 15 and 17 to 20. Answered 2026-12-29. |
-| [001/04](04-the-guard.md) | The guard for heavy runs | 03 | Read 2026-12-29. **Changes needed:** findings 1, 8 and 11 to 13. Answered 2026-12-29. |
-| [001/05](05-ci.md) | CI | 04 | Read 2026-12-29. The workflow found sound; its words about the token were not (finding 16). Answered 2026-12-29. |
-| [001/06](06-the-pages.md) | The pages | 05 | Read 2026-12-29. **Changes needed:** finding 16. Answered 2026-12-29. |
+| [001/01](01-the-workspace-and-the-command.md) | The workspace and the command | | Read 2026-12-29. Found sound; one test was missing (finding 9). Answered 2026-12-29. Second reading: the new test found sound. |
+| [001/02](02-the-gates-that-build.md) | The gates that build, and the proof | 01 | Read 2026-12-29. The proof found sound; notes on its cases. Answered 2026-12-29. Second reading: **changes needed**, findings 5, 6 and 12. Answered 2026-12-29. |
+| [001/03](03-the-gates-that-read.md) | The gates that read, and the two that run others | 02 | Read 2026-12-29. **Changes needed:** findings 2 to 7, 10, 14, 15 and 17 to 20. Answered 2026-12-29. Second reading: **changes needed**, findings 1 to 4, 7, 8 and 12 to 14. Answered 2026-12-29. |
+| [001/04](04-the-guard.md) | The guard for heavy runs | 03 | Read 2026-12-29. **Changes needed:** findings 1, 8 and 11 to 13. Answered 2026-12-29. Second reading: **changes needed**, findings 9 to 12. Answered 2026-12-29. |
+| [001/05](05-ci.md) | CI | 04 | Read 2026-12-29. The workflow found sound; its words about the token were not (finding 16). Answered 2026-12-29. Second reading: notes on the commit of an action and on the matrix. Answered 2026-12-29. |
+| [001/06](06-the-pages.md) | The pages | 05 | Read 2026-12-29. **Changes needed:** finding 16. Answered 2026-12-29. Second reading: **changes needed**, finding 15. Answered 2026-12-29. |
 | [001/07](07-the-release.md) | The release 0.1.0 | 06, the reading of the whole, and the owner | |
 
-**Who reviews.** Nobody reviews their own code, and here the architect builds. So units 01 to 06 are read as a whole, against the RFC, by a reviewer who did not build them and who does not get the builder's account of them ([ADR 0017](../../../docs/src/adr/0017-the-architect-builds-the-ground.md)). The table holds the outcome for each unit, with the date. Unit 07 does not start before that reading is answered. Section 7 holds the reading and its answers.
+**Who reviews.** Nobody reviews their own code, and here the architect builds. So units 01 to 06 are read as a whole, against the RFC, by a reviewer who did not build them and who does not get the builder's account of them ([ADR 0017](../../../docs/src/adr/0017-the-architect-builds-the-ground.md)). The table holds the outcome for each unit, with the date. Unit 07 does not start before that reading is answered. Section 7 holds both readings and their answers.
 
 ## 6. Done
 
@@ -86,6 +86,8 @@ Beyond each unit:
 - the owner has authorized the tag.
 
 ## 7. The reading of the whole
+
+### The first reading
 
 **Who read.** The owner had named no reviewer, so the architect chose one: a reviewer that did not build the ground, read the repository at the commit of unit 06 against RFC 001, was given no account of the build, and changed nothing. **The owner may name another reviewer** ([ADR 0017](../../../docs/src/adr/0017-the-architect-builds-the-ground.md), point 3), and the development team's first reading is still to come.
 
@@ -121,8 +123,53 @@ Beyond each unit:
 
 **What the reading found sound:** the crate, with its texts, its table of hidden characters and its exit codes, and no way to a panic; the removal of a copy and the proof; the guard while it lives; the plain forms of permissions; the check of the site; the lists against the RFC; `ci.yml`; the rules of dependencies; and the requirement named on every Rust test.
 
-**What the answers added.** A second look by the builder at the corrected code found more of the kind that the reading had found, and closed it: a program named `tests` under `src/bin/`, which Cargo builds and the definition took for a test file; a build script that a manifest moves; an escape in double quotes that spells the beginning of an expression; a text of a script that goes on in the next line; a space that is not U+0020; and a configuration of Cargo, which could switch off anything. Each has a test, and a planted fault where a file can hold one.
+**What the answers added.** A second look by the builder at the corrected code found more of the kind that the reading had found, and closed it: a program named `tests` under `src/bin/`, which Cargo builds and the definition took for a test file; a build script that a manifest moves; an escape in double quotes that spells the beginning of an expression; a text of a script that goes on in the next line; a space that is not U+0020; and a configuration of Cargo, which could switch off anything. Each has a test. *Corrected after the second reading:* the text said here that each also has a planted fault where a file can hold one. Four of them had none, and they have one now.
 
 **What this reading is not.** It was one reading, by a reviewer of the architect's choosing. It does not replace the team's first reading, and it does not authorize the tag.
 
-**The answers are new code, and nobody but their builder has read them yet.** A reviewer who did not write them reads them before the tag is asked for, and what that reading gives is written here.
+### The second reading
+
+**Who read.** The answers to the first reading were new code that nobody but their builder had read. So a second reviewer read them, again of the architect's choosing, and another one than the first. It got the repository at the commit of the corrections, the first reading's report and this section, and no account of how the corrections were made. It changed nothing.
+
+**What it gave**, on 2026-12-29: no fault that broke a promise, six ways past a gate that somebody has to want, nine smaller points, and notes. The weights are the reviewer's. None of the six is a form that a contributor writes by accident. Where the design changed, RFC 001 was changed first, and its history lists the change.
+
+**The one thought behind most answers.** The first corrections made a gate refuse the forms that it could not read. That was still a list of forbidden forms, and a form outside the list passed: an anchor whose name begins with a hyphen, a table of a manifest under its old name. **A gate now accepts a list of forms, and never whatever is left when the forbidden forms are taken away** (RFC 001, section 6.2). A workflow is written in one plain form, a manifest holds what a list names, and shipped code defines no macro.
+
+| | Weight | What the reading found | Answer |
+|---|---|---|---|
+| 1 | major | Behind an anchor whose name begins with a hyphen, a workflow said anything: an action that is not pinned, a secret spelled with escapes, `continue-on-error`. | The reader of workflows accepts one plain form and refuses every other. A key is a plain name with its colon behind it, and a text begins with a letter, a digit or one of four marks, or stands in quotes: nothing can stand before either. RFC 001, section 7.9. |
+| 2 | major | A byte order mark before a line for a shell hid the first lines of a source file from the gate, and not from the compiler. | No tracked file begins with a byte order mark, and the reader of source files refuses one. Measured: the compiler does what the reading said, and an `allow` in the hidden line held. |
+| 3 | major | A macro of the same crate wrote what the rules look for: an attribute, `mod tests;`, a call of `include!`. `include!` also passed under a name that a `use` gave it. | **Shipped code defines no macro**, and names `include` in no `use`. Measured: eight of the thirteen Clippy lints are silent on what a macro of the crate writes, so reading the body of a macro would not have been enough. An attribute that a variable follows in place of its bracket is a finding in every source file. |
+| 4 | major | A manifest that said `[project]` was no crate for the rules, and `[dev_dependencies]` was not read. | **A manifest holds what a list names, and nothing else** (RFC 001, section 7.1). Every key of the shared package data is inherited, the edition among them. |
+| 5 | major | `cargo deny` reads exceptions for licences from a second file, and no gate looked at it. | No such file is tracked. The gate `deps` names the policy file to `cargo deny`, and does not run beside a file from which one of its two tools would read an exception: in the repository, above it, or in Cargo's own folder of the user. Shown on a planted crate with a licence that is not allowed: `cargo deny` alone passed it beside such a file, and the gate failed. |
+| 6 | major | A crate that lay among the planted faults could be built into the program by a path, and no rule read it. | A path in the workspace's dependencies names the folder of a tracked crate under `crates/`, and no manifest stands anywhere else. The gate `layers` asks Cargo itself where each crate stands and where each path leads. |
+| 7 | minor | A script that went on in a line with a dash was read as an entry of a list, and what it read as outside a script. | The lines of a workflow form one tree. A line that stands deeper than a text is refused. |
+| 8 | minor | A condition in quotes was read as a text, so a call passed in it. | The quotes are taken off before the condition is read. A condition is one text on the line of its `if:`. |
+| 9 | minor | A mark that was left over was believed while any other guarded run held the lock. | The mark names its run, and the file of the lock holds the same name. The mark is believed only where the two agree. |
+| 10 | minor | In `prepush`, a reader of the output that went away ended the guard and left the run alone. | A sentence that the guard cannot say ends neither the guard nor the run. A gate whose output is gone ends as a program does whose reader went away, after the guarded step. |
+| 11 | minor | A pause was not said again while the temperature could not be read. | It is said again every five minutes, with a reading or without one. |
+| 12 | minor | Tests and planted faults held less than the pages said: that `lint` and `test` of a `prepush` are guarded; two of the three things that a test was said to make; four planted faults that the text above claimed; and more that a change of the scripts could break unnoticed. | Each named thing has its test now, and the four have their planted faults. RFC 001, section 12, says what a planted fault proves and what a test does. *Below* is how that was tried. |
+| 13 | minor | The edit of `docs.yml` for 0.1.0 could not be written as the RFC said: the gate refused every condition that says "on a release tag". | An expression may read `github.ref_type` outside a script, and a test holds that the gate takes the workflow in the form of the release. |
+| 14 | minor | A block of code was not passed over "as CommonMark fences it": in five forms a renderer showed a link that the gate had not read. | The sentence is withdrawn. Outside the book the gate is a check of links against slips: it knows one form of a block, of a span and of a comment, and refuses a list of other forms (RFC 001, section 6.2). |
+| 15 | minor | Sentences that said more than the code holds: the date and the state of the working page; "three things" above five; "the form of an attribute does not matter"; "no exception" in the policy; that an anchor is refused. | Each is corrected, or true now. |
+| | notes | The list named an action and not its commit. An expression could stand in the matrix, and a script could read it there. `CI` with any text switched the guard of `prepush` off. Two short windows in which a stop from the keyboard reached the guard alone. `cfg_select!`. A folder `.Cargo`. Two attributes of one name on a tag of a page, and `srcset`. | The list holds one commit for each action. No expression stands in or below `strategy:`. Only `CI=true` switches the guard off. Both windows are closed. `cfg_select!` is refused, the name of the folder is read without regard to case, and a page is read as a browser reads it. |
+| | notes, stated | A request to end that reaches a gate outside a guarded step ends the command that the gate started, and not what that command started. Work that leaves the group of processes is neither paused nor limited. | Both are limits, and RFC 001, section 7.10, states them. |
+| | notes, not taken | Refusals that are wrong and have a clear sentence: the word `permissions` in the name of a step; a list in brackets, such as `branches: [main]`; a field or a variable named `cfg` in shipped code; a number in a condition. | Each costs another word or a plainer form, and a rule that knew the exceptions would be a search again. One was taken: `true`, `false` and `null` in a condition now get the sentence that fits them. |
+
+**What the builder found while answering,** beyond the reading, and closed: the lints that are silent in a macro, which decided the answer to finding 3; `autotests = false`, under which `cargo test` passed beside a failing test; `[lib] test = false` and `[patch]`, of the same kind, and all three are what made the list for manifests a list of what is allowed; a build script, which needs no line in a manifest; a key such as `Uses:` in another case; an expression in `shell:`; `if:` as a block; a second `jobs:`; texts that the first form of the new reader passed and a second reader of YAML refused, which is why the lines form one tree; a comment directly below a row of a table, and a backtick inside a tag, where a renderer of Markdown differed from the gate; and a fault of the guard itself, which had asked `nice` for 19 and got 15 from a terminal with a priority of its own.
+
+**The criterion for planted faults.** The second reading asked what "one planted fault for each rule" means where a rule can be broken in many forms. RFC 001, section 12, now says it: a planted fault proves that the gate, as the program that CI runs, fails for a rule and names the fault, and a rule has at least one; each form has a test of the scripts. So the list of the reading's finding 12, of forms with a test and no planted fault, is answered by the criterion and not by more planted faults, but for the four that the text had claimed.
+
+**How the answers were checked,** beyond the tests and the planted faults. Each was done by hand, with scripts and with second readers that are no part of the repository.
+
+- **Every input of the second reading** was tried again on the corrected scripts. Each is found.
+- **The reader of workflows beside a reader of YAML**, PyYAML 6.0.5: 150,000 changed texts of a small workflow and of the two real ones. The gate passed 15,982 of them. PyYAML could read each of these, and read in none another action, key, permission, event or script than the gate did. The first form of the new reader had failed this comparison: it passed texts that PyYAML refuses.
+- **The reader of Markdown beside a renderer**, md2html 0.6.0: 360,000 made-up texts, half in CommonMark and half in the dialect with tables. 13,750 of them were in the form that the gate accepts, and the gate read 26,870 links in them. In none did the renderer show a link that the gate had not read. As a control, the same comparison without the refusals found such a text in 383 of 4,000.
+- **Single checks taken out.** 151 small changes of the two scripts, each of which takes out or weakens one check that the answers added or changed. A test noticed 137 of them, and a planted fault one more. Nothing noticed 13: seven in the reader of workflows and its lists, one in how `prepush` gives the guard its voice, and five in the guard. Each of the 13 has a test now, and the trial was repeated for them.
+- **The tools themselves.** What the compiler, Clippy, `rustfmt`, Cargo and `cargo deny` do with the inputs of the reading was measured: RFC 001, section 3.
+
+The scripts have 159 tests, and the gates 105 planted faults: 63 of them for the gate `repo`.
+
+**What this reading is not.** Like the first, it was one reading by a reviewer of the architect's choosing. It ran no compiler, no Cargo and no mdBook, and it could not ask the host of the workflows; what it said of those tools was measured afterwards by the builder, and RFC 001, section 3, holds the results. It does not replace the team's first reading, and it does not authorize the tag.
+
+**The answers to the second reading are new code again, and nobody but their builder has read them.** They were checked by programs, as this section says, and not by a third reader. Whether a reviewer reads them before the tag is asked for is the owner's to say ([ADR 0017](../../../docs/src/adr/0017-the-architect-builds-the-ground.md), point 3).
