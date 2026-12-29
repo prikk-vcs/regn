@@ -18,7 +18,8 @@
 - **The ground exists**, built by the architect in six units ([the handoff](rfcs/handoffs/001-the-ground/README.md)): a workspace with the command `regn`, which prints its version and its help; the gates, each proven on planted faults; the guard for heavy runs; and CI on Linux, macOS and Windows. **It was read three times** by reviewers who did not build it, on 2026-12-29, and corrected after each reading. The owner had named no reviewer, so the architect chose the first two; the third read the last corrections before the tag, as the owner decided. Section 7 of the handoff lists what each reading found, and every answer.
 - **The third reviewer read the answers to its own findings** and approved them on three small conditions, which are answered. The release is prepared: its changelog, its security review, and the site's workflow.
 - **The site shows the book of the tag `0.1.0`**, and its environment no longer allows `main`: a run on a branch cannot publish.
-- **Next, and whose it is:** the owner's review of the foundation goes on. The architect makes the measurements that RFC 002 and RFC 003 wait for.
+- **The attack that the model is built against is measured** (2026-12-29, on Prikk 0.72.0): a patch whose signature was replaced, and one with a second signature. No statement got a speaker that its text does not name. Two further observations were conveyed to the Prikk team, who confirmed them; their details are held back at the request of the Prikk team until a Prikk release corrects what they show ([RFC 003](rfcs/proposed/003-reading-prikk.md), section 3.5).
+- **Next, and whose it is:** the owner's review of the foundation goes on. The architect examines the rule for changing a record's keys (OQ-16), makes the two measurements that RFC 003 still waits for, and closes its two open points of design.
 
 ## 2. The rules of the schedule
 
@@ -104,7 +105,7 @@ The order is the priority.
 | Order | RFC | State on 2026-12-29 | Accepted before | Built in |
 |---|---|---|---|---|
 | 1 | [001: The ground](rfcs/done/001-the-ground.md) | **Implemented.** Accepted on 2026-12-28; the architect built it. | Done. | 0.1.0 |
-| 2 | [002: Statements and the record format](rfcs/proposed/002-statements-and-the-record-format.md) | Proposed, in its second version, revised after review. Its open points are listed in it; one measurement blocks its acceptance (D-9). | The build of 0.2.0 starts. | 0.2.0 |
+| 2 | [002: Statements and the record format](rfcs/proposed/002-statements-and-the-record-format.md) | Proposed, in its second version, revised after review. Its open points are listed in it. The measurement that blocked its acceptance is made (D-9); the rule for changing a record's keys is examined before acceptance (OQ-16). | The build of 0.2.0 starts. | 0.2.0 |
 | 3 | [003: Reading Prikk](rfcs/proposed/003-reading-prikk.md) | Proposed, in its second version, revised after review. Its measurements go on from now, because RFC 002 rests on them. | The build of 0.3.0 starts. | 0.3.0 |
 | 4 | On actors and keys | Not written. | The build of 0.4.0 starts. | 0.4.0 |
 | 5 | On pages | Not written. | The build of 0.5.0 starts. | 0.5.0 |
@@ -123,8 +124,8 @@ An RFC gets its number when its file is first written. The lifecycle is in [`rfc
 | D-5 | Projects that keep the first records. | The owner (OQ-11) | Decision point 1: it lacks its evidence without them. |
 | D-6 | Readers for the test of the pages. | The owner and the architect | Decision point 1. |
 | D-7 | From Planeter: a way to feed a copy that holds no key; a way to learn of changes; a way to show that an account is one's own. | Planeter | Parts of phase 3. Nothing earlier. |
-| D-8 | From Prikk: every signer of a patch, and the public key of every sealing key, in its reports; a published test file for a patch whose signature was replaced. | Prikk, if the owner conveys the requests (OQ-17) | Nothing waits. regn says *not judged* in more cases, and makes the test file with a tool of its own (D-9). |
-| D-9 | The measurements that RFC 003, section 4, marks *before acceptance*. The first of them needs a test tool that the architect makes, and RFC 002 waits for it too. | The architect | The acceptance of RFC 002 and of RFC 003, and with it 0.2.0 and 0.3.0. While the architect answers the readings of the ground, these measurements do not advance. |
+| D-8 | From Prikk: every signer of a patch, and the public key of every sealing key, in its reports. | Prikk. **The owner conveyed the requests on 2026-12-29.** Prikk's architect answered on the same day: both are proposed for 0.73.0, and neither is decided or built. | No release waits. Until then regn says *not judged* in more cases. |
+| D-9 | The measurements that RFC 003, section 4, marks *before acceptance*. **The first, on a replaced and an added signature, is made** (2026-12-29, on Prikk 0.72.0), and with it the measurement that blocked RFC 002. So is the one on a moved or deleted folder of statements. Still to make: a rollback. | The architect | The acceptance of RFC 003, and with it 0.3.0. |
 
 The risks to the plan, and what is done about each, are in the [development plan](docs/src/project/development-plan.md), section 9.
 
@@ -135,7 +136,7 @@ The risks to the plan, and what is done about each, are in the [development plan
 | 0.1.0 is tagged | Authorize the tag. **Authorized on 2026-12-29.** |
 | RFC 002 is accepted, for the look-up; a crate is published, for the rest | Answer OQ-10 (names on the registry). The tag of 0.1.0 did not wait for it: 0.1.0 publishes no crate, and a gate holds that. A name there is taken once. |
 | The build of 0.2.0 starts | Authorize, or change: the charter, the development plan, this roadmap and the cycle. Accept RFC 002. Answer OQ-1 (where signed statements live, and the role of `prikk remote`), OQ-2 (whose projects come first), OQ-14 (who keeps the list of kinds of work) and OQ-16 (whether one key is enough to change the keys of a record). |
-| The build of 0.3.0 starts | Accept RFC 003. Answer OQ-17 (which requests go to Prikk and to Planeter). |
+| The build of 0.3.0 starts | Accept RFC 003. Answer OQ-17 for Planeter. (For Prikk it is answered: the owner conveyed the requests on 2026-12-29.) |
 | 0.3.0 is tagged | Answer OQ-11 for regn's own record: which repository keeps it. |
 | The build of 0.4.0 starts | Accept the RFC on actors and keys. Answer OQ-3 (automated agents) and OQ-6 (where "these keys are one person" lives). |
 | 0.4.0 is tagged | Answer OQ-11 for the other projects that keep the first records. |
@@ -170,3 +171,6 @@ The risks to the plan, and what is done about each, are in the [development plan
 | 2026-12-29 | The release 0.1.0 is prepared: the third reviewer approved the last answers on three conditions, which are answered; RFC 001 is implemented; the site is published from a release tag. The tag waits for the owner. | The reading that the owner asked for before the tag is done. A release is its tag, and every tag is the owner's. |
 | 2026-12-29 | The owner authorized the tag of 0.1.0 and told the architect to make it. The open question on the names on the registry (OQ-10) no longer stands before that tag. | The owner's word of the same day. 0.1.0 publishes no crate, and the gate `repo` holds `publish = false`, so the names bind a later release. |
 | 2026-12-29 | 0.1.0 is released: the tag stands, the site's workflow published the book from it, and the site shows the book of the tag. On the tag, every gate passed on Linux and the tests passed on Windows; the job for macOS was cancelled twice by the service, which had no machine for it, and passed at its third start; the tests on macOS had passed on the same commit in the run on `main` before the tag was made. The site's environment no longer allows `main`. | The owner's authorization of the same day, and the owner's decision on the site ([RFC 001](rfcs/done/001-the-ground.md), section 7.9). The last acceptance criterion of RFC 001 is shown with it. |
+| 2026-12-29 | The attack that the model is built against is measured, on Prikk 0.72.0, and the owner conveyed two requests to Prikk: every signer of a patch, and the public key of every sealing key, in its reports. | [RFC 003](rfcs/proposed/003-reading-prikk.md), section 3.5: the rule for a speaker held, and the request for every signer weighs more than was assumed. |
+| 2026-12-29 | The Prikk team answered: both requests are proposed for 0.73.0, and neither is decided. Three results of the measurement are held back at the request of the Prikk team until a Prikk release corrects what they show. | The Prikk team's answer of that day. It confirmed two observations and asked that their details stay out of public places. |
+| 2026-12-29 | **The history of `main` was rewritten on this day,** by the owner's decision. The release 0.1.0 and its tag are older and were not touched. | The owner's decision of that day. A trunk is not rewritten; this is an exception, made on purpose and said here. |

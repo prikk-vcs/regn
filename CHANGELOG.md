@@ -10,7 +10,7 @@ change anything, and says so here. A release tag is the bare version, with no le
 
 ## Unreleased
 
-Nothing yet.
+- **The attack that regn's model is built against is measured**, on Prikk 0.72.0: a patch whose signature was replaced, and one with a second signature. The rule for a statement's speaker held in every case. RFC 003, section 3.5, has the results. Three of them are held back at the request of the Prikk team until a Prikk release corrects what they show.
 
 ## 0.1.0 — 2026-12-29
 

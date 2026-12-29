@@ -176,7 +176,9 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Options.** (a) Convey now the requests that phase 1 gains from: to Prikk, every AUTHOR signature of a patch (UD-3), the public key beside each sealing key id (UD-8), and a test file that holds a patch with more than one signature. Leave the requests to Planeter (UD-5, UD-6, UD-9) until the forge connection is designed. (b) Convey all of them now. (c) Convey none until decision point 1.
 
-**Leaning.** (a). regn is safe without any of them: where a report is missing it says *not judged*. But two of the three decide how often it must say so, and Prikk's own design of signatures is easier to extend before its 1.0 than after. The requests are in [Upstream](upstream.md), sections 2.4 and 3.
+**Leaning.** (a), with one change of 2026-12-29: the test file is no longer asked for, because the architect made the test tool. regn is safe without any of the requests: where a report is missing it says *not judged*. But the measurement of that day shows that the first decides more than how often (RFC 003, section 3.5). Prikk's own design of signatures is easier to extend before its 1.0 than after. The architect wrote that request, with the second beside it, as a letter for the owner.
+
+**Decided in part on 2026-12-29.** The owner conveyed the two requests to Prikk on that day ([Upstream](upstream.md), section 2.4). Prikk's architect answered on the same day: both are proposed for 0.73.0, and neither is decided. What stays open is whether and when the requests to Planeter go. The requests are in [Upstream](upstream.md), sections 2.4 and 3.
 
 **Needed by.** Before RFC 003 is accepted.
 

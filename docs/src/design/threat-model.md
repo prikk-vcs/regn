@@ -61,7 +61,7 @@
 
 - C-2a. The speaker of a signed statement is the key that its text names, and it counts only when Prikk reports a `sound` signature by exactly that key on the patch that created the statement (INV-2). The name alone shows nothing. A signature alone shows nothing.
 - C-2b. A replaced or added signature cannot change the text, and the text names the speaker. regn then finds no signature by the named key, or cannot tell, and says *not judged*. No signature can make another key the speaker.
-- C-2c. A test tool makes patches with a replaced and with an added signature, and the rule is tested against them (RFC 003). Prikk's own commands do not make such a patch.
+- C-2c. A test tool makes patches with a replaced and with an added signature, and the rule is tested against them (RFC 003). Prikk's own commands do not make such a patch. Measured on 2026-12-29: the rule held in every case (RFC 003, section 3.5).
 - Residual: RR-9.
 
 **T-3 (Spoofing): confusion of key ids.** Anyone can sign under any key id. Old installations share the ids `author` and `maintainer`.
@@ -226,7 +226,7 @@ An invariant holds in every version, and a check that can fail guards it from th
 | RR-6 | An automated agent that does not declare itself is shown as any other actor. | regn cannot tell. |
 | RR-7 | Prikk gives no promise of stability before its 1.0. | regn fixes a tested range and repeats its measurements. |
 | RR-8 | An identifier with no name can be traced by someone who knew the link when it was public. | Removing a name later does not remove others' memory. |
-| RR-9 | Whoever passes a copy on can add a signature to a patch, and regn then cannot tell whether the named key signed. The statement reads *not judged* in that copy. | Prikk keeps signatures outside what identifies a patch, and names one signer in its report. It hides a statement in one copy; it forges nothing. A report of every signer would end it. A request for one is prepared, and no request has been made (UD-3). |
+| RR-9 | Whoever passes a copy on can add a signature to a patch, and regn then cannot tell whether the named key signed. The statement reads *not judged*. A measurement of 2026-12-29 found more about this than the design had assumed; what it found is held back at the request of the Prikk team until a Prikk release corrects what they show. | Prikk keeps signatures outside what identifies a patch, and names one signer in its report. This forges nothing: no statement gets a speaker that its text does not name. But regn cannot end it alone. A report of every signer would. The owner conveyed that request to Prikk on 2026-12-29 (UD-3), and Prikk's architect proposes it for 0.73.0; it is not decided. |
 | RR-10 | A withdrawal in a project's record reaches the readers of that record only when a maintainer seals it. A project can be slow, or decline. | Only sealed history travels from the project's source. A host stops showing a statement at the request of its speaker or subject, without waiting. |
 | RR-11 | Whoever steals a key of a record can name new keys, and a reader cannot tell this from an honest change. | Prikk has no time, and the first format lets any one key in force change the keys. The way out is a new record, and telling readers. Whether to accept this for the first format is the owner's ([OQ-16](../project/open-questions.md)); what comes after is design question DQ-13. |
 

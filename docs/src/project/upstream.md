@@ -70,7 +70,7 @@ regn depends on Prikk and may read Planeter. Neither knows regn.
 | A refusal is a JSON report with exit code 1, and its message can hold a path of the local machine. | measured |
 | The same file text and message, committed by another person, gives another patch id. | measured |
 
-**Read and not measured.** A patch with a replaced signature, or with two signers, could not be made with Prikk's own commands. What Prikk reports for one is known from its reference only. RFC 003 answers it with a test tool of regn's own, which is no part of the program.
+**Measured on 2026-12-29, on Prikk 0.72.0, with a test tool of regn's own** (RFC 003, section 3.5). Prikk's own commands make no patch with a replaced signature or with two signers. For a replaced signature `show` names the new signer as `sound`. For two signers it names one. Two further observations were conveyed to the Prikk team, who confirmed them; their details are held back at the request of the Prikk team until a Prikk release corrects what they show.
 
 **Designed, not released: `prikk remote` (Prikk's RFC 176, proposed and not frozen)**
 
@@ -94,13 +94,13 @@ A Prikk release that changes a repository format is treated as a rule for operat
 
 ### 2.4 Requests to Prikk
 
-None has been made. The architect writes each request with its evidence, and the owner conveys it, or does not ([OQ-17](open-questions.md)).
+**The two requests to Prikk were conveyed by the owner on 2026-12-29**, in one letter that introduces regn and holds the measurement of that day. **Prikk's architect answered on the same day:** both are proposed to Prikk's owner for 0.73.0, and neither is decided or built. No design of regn waits for them. The requests to Planeter have not been made. The architect writes each request with its evidence, and the owner conveys it, or does not ([OQ-17](open-questions.md)).
 
 | Request | Why | State |
 |---|---|---|
-| **For a patch, every AUTHOR signature:** key id, public key and outcome of each. Or an answer to the question "did this key sign this patch?". | The speaker of a statement is the key that its text names (UD-3). Today a second signature that sorts before it hides it, and regn must say *not judged*. | Prepared. The evidence is Prikk's own reference and the measurement of 2026-12-28. |
-| **The public key beside each sealing key id** that `verify` and `log` report, also for a key that the copy has retired. | A seal counts when the record names the sealing key, and a key is its public key (UD-8). Today regn takes the public key from the copy's list of adopted keys, which no longer holds a retired key. | Prepared. Measured on 2026-12-28. |
-| **A published test file:** a bundle that holds a patch whose signature was replaced, and one with a second signature. | regn must show that it names no wrong speaker in the case that its model is built against (RFC 003, V-1). Prikk's commands cannot make such a patch; Prikk's own tests can. | Prepared. |
+| **For a patch, every AUTHOR signature:** key id, public key and outcome of each. Or an answer to the question "did this key sign this patch?". | The speaker of a statement is the key that its text names (UD-3). Today a second signature that sorts before it hides it, and regn must say *not judged*. | **Conveyed by the owner on 2026-12-29**, with the measurement on Prikk 0.72.0. **Answered:** proposed for 0.73.0 as a list of every AUTHOR signature in `show`, `status` and `sync pending`; not decided. The name of the field comes from Prikk with the release. |
+| **The public key beside each sealing key id** that `verify` and `log` report, also for a key that the copy has retired. | A seal counts when the record names the sealing key, and a key is its public key (UD-8). Today regn takes the public key from the copy's list of adopted keys, which no longer holds a retired key. | **Conveyed by the owner on 2026-12-29**, in the same letter. Measured on 2026-12-28. **Answered:** proposed for 0.73.0 in one place and not beside every seal: the list of maintainer keys names every key id that the repository has bound, with its public key. That serves regn. Not decided. |
+| **A published test file:** a bundle that holds a patch whose signature was replaced, and one with a second signature. | regn must show that it names no wrong speaker in the case that its model is built against (RFC 003, V-1). Prikk's commands cannot make such a patch; Prikk's own tests can. | **Dropped on 2026-12-29:** the architect made the test tool, and it is small. |
 | Whether "these keys are one person" belongs to Prikk (RFC 175, K2b) or to regn. | Two mechanisms for one thing would confuse. The architect's leaning is regn. | A question for the owner, [OQ-6](open-questions.md). |
 
 regn needs none of these to be safe: without the first two it says *not judged* more often, and without the third it tests the case with a tool of its own that is never part of the program. It needs no change to any Prikk format.

@@ -42,13 +42,13 @@ On 2026-12-28, on the published Prikk 0.71.0, with throwaway keys. Every read th
 
 ## What was read, and not measured
 
-Prikk's reference: signatures are outside an object's id; a patch signed again by another key "verifies perfectly"; two signers of the same content become one stored object; `show` names one signer. Prikk's own commands gave another patch id for the same text committed by another person, so a patch with a replaced or a second signature could not be made that way.
+Prikk's reference: signatures are outside an object's id; a patch signed again by another key "verifies perfectly"; two signers of the same content become one stored object; `show` names one signer. Prikk's own commands gave another patch id for the same text committed by another person, so a patch with a replaced or a second signature could not be made that way. On 2026-12-29 a test tool made both, and they were measured (RFC 003, section 3.5).
 
 ## What is not yet validated
 
 | Item | How it is settled |
 |---|---|
-| A patch with a replaced signature, and one with a second signature. | A test tool makes them; regn's rule must refuse both. RFC 003. |
+| A patch with a replaced signature, and one with a second signature. | A test tool makes them; regn's rule must refuse both. RFC 003. **Measured on 2026-12-29: it does** (RFC 003, section 3.5). |
 | Whether a given key signed a given patch, where Prikk names another signer. The public key of a sealing key that a copy retired. | A request to Prikk. Until then: *not judged*. |
 | `prikk remote`: its reports and its refusals. It is designed and not released. | Measure on 0.73.0. |
 | Cost for records and code histories of real size. | Measure; set limits. |
