@@ -116,9 +116,9 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Options.** (a) Publish from the first release. (b) Publish from decision point 1. (c) Do not publish; ship programs only.
 
-**Leaning.** Reserve the names early if the owner agrees to the look-up; publish from decision point 1.
+**Leaning.** The look-up, of the one name `regn`, as soon as the owner agrees to it. **No empty crate to reserve a name** (changed on 2026-12-29): a crate that carries the project's name and does nothing tells its user something untrue, a published version is never removed, and publishing needs a secret of the owner's. The first thing published under the name is a true release, and an RFC on publishing comes before it: who publishes, from which workflow, and with which credential. If the name is taken, that RFC chooses the name of the package, and the command stays `regn`.
 
-**Needed by.** Before the first release that publishes a crate. The look-up is better made early, because a name is taken once. The tag of 0.1.0 did not wait for it: the owner authorized that tag on 2026-12-29, 0.1.0 publishes no crate, and a gate holds `publish = false`.
+**Needed by.** The look-up: before RFC 002 is accepted, because that RFC names more crates, and another name is cheapest before they exist. The decision on publishing: before the first release that publishes a crate. The tag of 0.1.0 did not wait for either: the owner authorized that tag on 2026-12-29, 0.1.0 publishes no crate, and a gate holds `publish = false`.
 
 ### OQ-11. Which repositories keep the first records?
 
@@ -166,7 +166,7 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Options.** (a) One key in force is enough, as in the first format; the way out of a theft is a new record, and telling readers. (b) The record names how many of its keys must agree. (c) A change of keys takes effect only after a number of further blocks, so that the other holders can object.
 
-**Leaning.** (a) for the first format, with the risk said in plain words wherever keys are shown, and (b) designed before decision point 1 ([architecture](../design/architecture.md), DQ-13). A rule with several keys needs every signer of a patch from Prikk's reports, which they do not give today (UD-3). (c) counts blocks where people mean time, and can be defeated by whoever makes blocks.
+**Leaning.** (a) for the first format, with the risk said in plain words wherever keys are shown, and (b) designed before decision point 1 ([architecture](../design/architecture.md), DQ-13). **Changed on 2026-12-29:** the architect had written that a rule with several keys needs every signer of a patch from Prikk's reports, which they do not give today (UD-3). That is true of several signatures on one patch. But a `project` statement counts by the seal of its block, one block can carry more than one seal, and `verify` reports each (RFC 003, M-5). So a rule that asks for the seals of several keys may need nothing new from Prikk. The architect designs and measures it before RFC 002 is accepted, and puts both rules to the owner with that RFC. (c) counts blocks where people mean time, and can be defeated by whoever makes blocks.
 
 **Needed by.** Before RFC 002 is accepted.
 
