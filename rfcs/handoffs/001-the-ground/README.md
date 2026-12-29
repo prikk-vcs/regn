@@ -69,7 +69,7 @@ In the order of the build.
 | [001/04](04-the-guard.md) | The guard for heavy runs | 03 | Read 2026-12-29. **Changes needed:** findings 1, 8 and 11 to 13. Answered 2026-12-29. Second reading: **changes needed**, findings 9 to 12. Answered 2026-12-29. Third reading: every answer held; two notes, stated in the RFC. |
 | [001/05](05-ci.md) | CI | 04 | Read 2026-12-29. The workflow found sound; its words about the token were not (finding 16). Answered 2026-12-29. Second reading: notes on the commit of an action and on the matrix. Answered 2026-12-29. |
 | [001/06](06-the-pages.md) | The pages | 05 | Read 2026-12-29. **Changes needed:** finding 16. Answered 2026-12-29. Second reading: **changes needed**, finding 15. Answered 2026-12-29. Third reading: **changes needed**, finding 5. Answered 2026-12-29. |
-| [001/07](07-the-release.md) | The release 0.1.0 | 06, the reading of the whole, and the owner | The commit of the release is built, with the security review. **The tag waits for the owner.** |
+| [001/07](07-the-release.md) | The release 0.1.0 | 06, the reading of the whole, and the owner | The commit of the release is built, with the security review. **The owner authorized the tag on 2026-12-29**, and the architect makes it. |
 
 **Who reviews.** Nobody reviews their own code, and here the architect builds. So units 01 to 06 are read as a whole, against the RFC, by a reviewer who did not build them and who does not get the builder's account of them ([ADR 0017](../../../docs/src/adr/0017-the-architect-builds-the-ground.md)). The table holds the outcome for each unit, with the date. Unit 07 does not start before that reading is answered. Section 7 holds both readings and their answers.
 

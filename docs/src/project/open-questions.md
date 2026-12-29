@@ -118,7 +118,7 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Leaning.** Reserve the names early if the owner agrees to the look-up; publish from decision point 1.
 
-**Needed by.** Before 0.1.0 is tagged.
+**Needed by.** Before the first release that publishes a crate. The look-up is better made early, because a name is taken once. The tag of 0.1.0 did not wait for it: the owner authorized that tag on 2026-12-29, 0.1.0 publishes no crate, and a gate holds `publish = false`.
 
 ### OQ-11. Which repositories keep the first records?
 

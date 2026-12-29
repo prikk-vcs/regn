@@ -64,4 +64,5 @@ On 2026-12-29 the owner decided what this unit had left open, and RFC 001 was ch
 - **The job that builds the site runs the gate `repo` first**, with the tags. This is built already, and is no part of the release commit. On the tag it holds that the tag is a bare version and the version of its commit.
 - **The first page of the book** says in the release commit that its pages belong to 0.1.0, that the site is built from a release, and where the newer state is. The gate `repo` holds the version there.
 - **The day in the changelog's heading is the day of the tag.** If the tag is made on a later day than the release commit, the heading is corrected in one more commit, and the tag stands on that one.
+- **The owner authorized the tag on 2026-12-29**, and told the architect to make it. One commit follows the commit of the release, and the tag stands on it: it says so, and it takes the open question on the names on the registry (OQ-10) off the tag, because 0.1.0 publishes no crate.
 - The schedule holds no calendar ([ADR 0018](../../../docs/src/adr/0018-the-schedule-holds-no-calendar.md)): the roadmap says that 0.1.0 is released, and names no day for what follows.
