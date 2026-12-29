@@ -285,9 +285,9 @@ contribution: review, "The storage design."
 | Item | Why it matters | Where it is settled |
 |---|---|---|
 | A patch whose signature was replaced, and one with a second signature: what Prikk reports, and that regn's rule refuses both. Prikk's own commands do not make such a patch. | It is the attack that the model is built against. | **Measured on 2026-12-29:** the rule refuses both (RFC 003, section 3.5). |
-| Whether Prikk can report every signer of a patch, and the public key of a sealing key that a copy has retired. Today it reports neither. | Without them regn says *not judged* in those cases. | A request to Prikk, which the owner conveyed on 2026-12-29. Prikk's architect proposes both for 0.73.0; neither is decided. |
+| Whether Prikk can report every signer of a patch, and the public key of a sealing key that a copy has retired. Today it reports neither. | Without them regn says *not judged* in those cases. | A request to Prikk, which the owner conveyed on 2026-12-29. Both are to come in Prikk 0.73.0, and are not yet built. |
 | What a record does when one of its keys is lost or stolen. | A stolen key can name new keys. | RFC 002, and the RFC on actors and keys |
-| The reports of `prikk remote`, which is designed and not yet released. | Hosts follow records with it. | RFC 003, with Prikk 0.73.0 |
+| The reports of `prikk remote`, which is designed and not yet released. | Hosts follow records with it. | RFC 003, with Prikk 0.74.0 |
 | Cost at the size of a real record and a real code history. | Limits and quotas. | RFC 003 |
 | The identifier of an actor. | Portability across keys and hosts. | RFC on actors and keys |
 | The words of each basis, tested with readers. | Nobody may misread them. | Decision point 1 |

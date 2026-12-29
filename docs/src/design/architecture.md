@@ -172,7 +172,7 @@ The rule of the layers: **a lower crate never depends on a higher one, only `reg
 **Status: established** for the lowest version; **proposed** for the rest.
 
 - **The CLI is the interface** *(proposed; it follows Prikk's own ruling)*. Prikk says that its command's output, as text and as `--format json`, is the interface to build on, and that its library crates are not a supported surface. regn links no Prikk crate.
-- **Prikk 0.73.0 or higher** *(established: the owner, 2026-12-28)*. That release is to bring `prikk remote`: pulling and pushing by name over the user's own ssh. Until it is published, measurements run on the newest published release, and nothing that needs `remote` is built.
+- **Prikk 0.74.0 or higher** *(established: the owner, 2026-12-29; it was 0.73.0 until Prikk moved `prikk remote`)*. That release is to bring `prikk remote`: pulling and pushing by name over the user's own ssh. Until it is published, measurements run on the newest published release, and nothing that needs `remote` is built.
 - **Reads only.** regn starts only Prikk commands that read or verify, and, on a host, commands that bring history into a copy that holds no key. It never starts a command that reads a seed.
 - **Checked against the text.** regn asks Prikk whether a key that the signed text names signed or sealed. It never takes a name from a signature.
 - **History, not the working folder.** What regn reports about a record comes from history as Prikk reports it. Where a listing is cut short, a block comes without its operations, or a path is not resolved, the check stops: regn says that it could not run, and judges nothing. That is not a fault of the record, and never a pass.
@@ -190,10 +190,10 @@ A reader, whether a person's tool or a host, ends with the same two things: **a 
 |---|---|---|
 | **A local path** | The repository is already on the machine. | Everything that regn reads. *Measured.* |
 | **A file** | A bundle or an archive that someone handed over; Prikk imports it. | With a bundle that carries the sender's signed records, taken into a copy that adopts the sealing keys: everything, also in a copy with no key (Prikk 0.70.0 or higher). *Measured.* Without those records the branch is *received*: see the last row. |
-| **A Prikk remote, over ssh** | `prikk remote pull <name>`. Only what is missing travels, a long history arrives in parts, and a dropped connection keeps what has arrived. | As designed in Prikk's RFC 176, for 0.73.0. *Not released; to be measured.* |
+| **A Prikk remote, over ssh** | `prikk remote pull <name>`. Only what is missing travels, a long history arrives in parts, and a dropped connection keeps what has arrived. | As designed in Prikk's RFC 176, for 0.74.0. *Not released; to be measured.* |
 | **A forge, over HTTPS** | Planeter serves bundles and archives through its transport routes. Planeter does not plan ssh. | Planeter 0.15.0 sends a bundle without the sender's signed records, so the copy holds a *received* branch. Prikk verifies such a branch, lists its blocks and shows its patches, and refuses to list its operations by path. regn's way of reading does not work on it as it stands: design question DQ-14, and a request to Planeter (UD-9). It concerns phase 3. |
 
-**The role of `prikk remote`.** A host follows many repositories and looks at each again and again. With bundles, the whole history travels every time. `prikk remote` sends the difference and resumes after a break, without any network code in regn. The owner set Prikk 0.73.0 as the lowest version and named `remote` with it. The architect reads the reason as this: following is built on `remote`. RFC 176 is designed and not frozen, so everything regn builds on `remote` is confirmed against the release when it is published.
+**The role of `prikk remote`.** A host follows many repositories and looks at each again and again. With bundles, the whole history travels every time. `prikk remote` sends the difference and resumes after a break, without any network code in regn. The owner set Prikk 0.74.0 as the lowest version and named `remote` with it. The architect reads the reason as this: following is built on `remote`. RFC 176 is designed and not frozen, so everything regn builds on `remote` is confirmed against the release when it is published.
 
 What `remote` needs, as designed, shapes how regn can use it:
 
@@ -261,7 +261,7 @@ Step 1 costs nothing more than keeping host-assigned identifiers out of signed r
 |---|---|---|
 | Rust, 2024 edition | established | A shared rule of the owner's projects. |
 | Apache-2.0 | established | A shared rule of the owner's projects. |
-| Prikk 0.73.0 or higher | established | The owner, 2026-12-28. Section 6. |
+| Prikk 0.74.0 or higher | established | The owner, 2026-12-29. Section 6. |
 | Prikk through its CLI only | proposed | Prikk rules that its CLI is the interface to build on. Section 6. |
 | Documentation as an mdBook | established | A shared rule of the owner's projects. |
 | No cryptography in regn | proposed | It follows from section 3. |
@@ -291,7 +291,7 @@ The studies were written before the project had a name, against Prikk 0.68.0 and
 | The ActivityPub actor model as the shape of identity. | Undecided until decision point 3. | Section 11. |
 | A relay and a moderation console for federation. | Moderation on one host first. | Federation is not built yet. |
 | Prikk has no rotation of AUTHOR keys. | Still true on 2026-12-28. Retiring an AUTHOR key is in design for Prikk 0.72.0, and it is local to one repository. | Read from Prikk's roadmap and RFC 175. |
-| Planeter 0.13.0; Prikk 0.68.0. | Planeter 0.15.0; Prikk 0.71.0 released, 0.73.0 as the lowest version. | Both moved. Prikk 0.61.0 to 0.69.0 are affected by a published advisory about forged signatures under a retired key. |
+| Planeter 0.13.0; Prikk 0.68.0. | Planeter 0.15.0; Prikk 0.72.0 released, 0.74.0 as the lowest version. | Both moved. Prikk 0.61.0 to 0.69.0 are affected by a published advisory about forged signatures under a retired key. |
 
 ## 14. Open design questions
 

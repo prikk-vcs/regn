@@ -21,8 +21,8 @@ regn depends on Prikk and may read Planeter. Neither knows regn.
 
 | | |
 |---|---|
-| **Lowest version** | **0.73.0** *(the owner, 2026-12-28)*. It is to bring `prikk remote`. |
-| **Published today** | 0.71.0, on 2026-12-28. 0.72.0 is being built; 0.73.0 is designed in Prikk's RFC 176, proposed and not frozen. |
+| **Lowest version** | **0.74.0** *(the owner, 2026-12-29; it was 0.73.0 from 2026-12-28, until Prikk moved `prikk remote`)*. It is to bring `prikk remote`. |
+| **Published today** | 0.72.0, on 2026-12-29. 0.73.0 comes next. `prikk remote` is designed in Prikk's RFC 176, proposed and not frozen, and is planned for 0.74.0. |
 | **Not below** | 0.70.0 in any case. Two published advisories affect earlier versions: one covers 0.61.0 to 0.69.0 (a maintainer signature forged under a retired key's id), the other 0.23.0 to 0.43.0. |
 | **Tested range** | None yet. The first is written when regn first drives Prikk, and then widened release by release. |
 
@@ -94,12 +94,12 @@ A Prikk release that changes a repository format is treated as a rule for operat
 
 ### 2.4 Requests to Prikk
 
-**The two requests to Prikk were conveyed by the owner on 2026-12-29**, in one letter that introduces regn and holds the measurement of that day. **Prikk's architect answered on the same day:** both are proposed to Prikk's owner for 0.73.0, and neither is decided or built. No design of regn waits for them. The requests to Planeter have not been made. The architect writes each request with its evidence, and the owner conveys it, or does not ([OQ-17](open-questions.md)).
+**The two requests to Prikk were conveyed by the owner on 2026-12-29**, in one letter that introduces regn and holds the measurement of that day. **Prikk's architect answered on the same day:** both are to come in Prikk 0.73.0, a release before `prikk remote`, and are not yet built. No design of regn waits for them. The requests to Planeter have not been made. The architect writes each request with its evidence, and the owner conveys it, or does not ([OQ-17](open-questions.md)).
 
 | Request | Why | State |
 |---|---|---|
-| **For a patch, every AUTHOR signature:** key id, public key and outcome of each. Or an answer to the question "did this key sign this patch?". | The speaker of a statement is the key that its text names (UD-3). Today a second signature that sorts before it hides it, and regn must say *not judged*. | **Conveyed by the owner on 2026-12-29**, with the measurement on Prikk 0.72.0. **Answered:** proposed for 0.73.0 as a list of every AUTHOR signature in `show`, `status` and `sync pending`; not decided. The name of the field comes from Prikk with the release. |
-| **The public key beside each sealing key id** that `verify` and `log` report, also for a key that the copy has retired. | A seal counts when the record names the sealing key, and a key is its public key (UD-8). Today regn takes the public key from the copy's list of adopted keys, which no longer holds a retired key. | **Conveyed by the owner on 2026-12-29**, in the same letter. Measured on 2026-12-28. **Answered:** proposed for 0.73.0 in one place and not beside every seal: the list of maintainer keys names every key id that the repository has bound, with its public key. That serves regn. Not decided. |
+| **For a patch, every AUTHOR signature:** key id, public key and outcome of each. Or an answer to the question "did this key sign this patch?". | The speaker of a statement is the key that its text names (UD-3). Today a second signature that sorts before it hides it, and regn must say *not judged*. | **Conveyed by the owner on 2026-12-29**, with the measurement on Prikk 0.72.0. **Answered:** to come in 0.73.0 as a list of every AUTHOR signature in `show`, `status` and `sync pending`; not yet built. The name of the field comes from Prikk with the release. |
+| **The public key beside each sealing key id** that `verify` and `log` report, also for a key that the copy has retired. | A seal counts when the record names the sealing key, and a key is its public key (UD-8). Today regn takes the public key from the copy's list of adopted keys, which no longer holds a retired key. | **Conveyed by the owner on 2026-12-29**, in the same letter. Measured on 2026-12-28. **Answered:** to come in 0.73.0 in one place and not beside every seal: the list of maintainer keys names every key id that the repository has bound, with its public key. That serves regn. Not yet built. |
 | **A published test file:** a bundle that holds a patch whose signature was replaced, and one with a second signature. | regn must show that it names no wrong speaker in the case that its model is built against (RFC 003, V-1). Prikk's commands cannot make such a patch; Prikk's own tests can. | **Dropped on 2026-12-29:** the architect made the test tool, and it is small. |
 | Whether "these keys are one person" belongs to Prikk (RFC 175, K2b) or to regn. | Two mechanisms for one thing would confuse. The architect's leaning is regn. | A question for the owner, [OQ-6](open-questions.md). |
 

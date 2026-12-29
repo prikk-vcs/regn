@@ -13,7 +13,7 @@ regn needs statements that anyone can check without trusting a host, that a proj
 
 The preliminary studies proposed a central service first, and for the long term signed documents in a general envelope, kept in an event ledger in a database.
 
-On 2026-12-28 the owner set Prikk 0.73.0 or higher as the Prikk to develop against. That release is to bring `prikk remote`: pulling and pushing a repository by name.
+On 2026-12-28 the owner set the Prikk to develop against: the release that is to bring `prikk remote`, pulling and pushing a repository by name. That was 0.73.0, and it is 0.74.0 since 2026-12-29, when Prikk moved `prikk remote`.
 
 Prikk's signatures have a precise and narrow meaning, which its reference states. An AUTHOR signature is kept beside the patch and is continuity under a key id. A MAINTAINER seal is checked against the keys that one copy adopts, and "the adopted set is an admission filter for what this repository keeps, never a trust anchor for anyone else". A repository has no identity. regn builds on what these things are, not on what their names suggest.
 
@@ -50,7 +50,7 @@ Prikk's reference: signatures are outside an object's id; a patch signed again b
 |---|---|
 | A patch with a replaced signature, and one with a second signature. | A test tool makes them; regn's rule must refuse both. RFC 003. **Measured on 2026-12-29: it does** (RFC 003, section 3.5). |
 | Whether a given key signed a given patch, where Prikk names another signer. The public key of a sealing key that a copy retired. | A request to Prikk. Until then: *not judged*. |
-| `prikk remote`: its reports and its refusals. It is designed and not released. | Measure on 0.73.0. |
+| `prikk remote`: its reports and its refusals. It is designed and not released. | Measure on 0.74.0. |
 | Cost for records and code histories of real size. | Measure; set limits. |
 | Platforms other than Linux. | Measure in CI. |
 

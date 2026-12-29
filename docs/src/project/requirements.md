@@ -127,7 +127,7 @@ These are the needs of the people regn is for. Everything below traces to one of
 
 | ID | Requirement | Traces to | St. |
 |---|---|---|---|
-| INT-1 | regn uses Prikk only through the `prikk` command and its reports *(P; Prikk itself rules that this is the interface to build on)*. The lowest Prikk version is **0.73.0** *(E: the owner, 2026-12-28)*. regn names the range of Prikk versions that it was tested with, and repeats its measurements for each Prikk release *(P)*. | PU-7 | P; E in part |
+| INT-1 | regn uses Prikk only through the `prikk` command and its reports *(P; Prikk itself rules that this is the interface to build on)*. The lowest Prikk version is **0.74.0** *(E: the owner, 2026-12-29)*. regn names the range of Prikk versions that it was tested with, and repeats its measurements for each Prikk release *(P)*. | PU-7 | P; E in part |
 | INT-2 | regn needs no change to any Prikk format. What it would like from Prikk is asked through the owner. | PU-7 | P |
 | INT-3 | regn uses Planeter only through its read API and its HTTPS transport, and works fully without Planeter. | PU-7 | P |
 | INT-4 | A repository can reach regn from a local path, from a file, from a Prikk remote over ssh, and from a forge over HTTPS. | PU-6 | P |
@@ -187,7 +187,7 @@ What regn needs from others. [Upstream](upstream.md) says how each is followed.
 
 | ID | From | Need | State on 2026-12-28 |
 |---|---|---|---|
-| UD-1 | Prikk | `prikk remote`: pull by name, with reports for programs. | Designed in Prikk's RFC 176, proposed, not frozen. Planned for 0.73.0. |
+| UD-1 | Prikk | `prikk remote`: pull by name, with reports for programs. | Designed in Prikk's RFC 176, proposed, not frozen. Planned for 0.74.0. |
 | UD-2 | Prikk | Reports whose meaning stays, or changes with notice. | A tested contract page exists. No promise of stability before Prikk 1.0. |
 | UD-3 | Prikk | For a patch: every AUTHOR signature, each with its key id, its public key and its outcome. | A report names one signer (read). A patch with two signers could not be made with Prikk's commands (measured). A request is prepared. Until it is answered, regn says *not judged* where the named key is not the one reported. |
 | UD-4 | Prikk | Retiring an AUTHOR key. | In design for 0.72.0. It is local to one repository. |

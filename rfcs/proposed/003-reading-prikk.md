@@ -8,7 +8,7 @@
 |---|---|
 | **Author** | The architect |
 | **Date** | 2026-12-28 |
-| **Depends on** | [RFC 002](002-statements-and-the-record-format.md). **Prikk 0.73.0, published**, for the release; the measurements run on the newest published Prikk until then. |
+| **Depends on** | [RFC 002](002-statements-and-the-record-format.md). **Prikk 0.74.0, published**, for the release; the measurements run on the newest published Prikk until then. |
 | **Decision records** | It supplies the evidence that [ADR 0006](../../docs/src/adr/0006-records-live-in-prikk-history.md) and [ADR 0016](../../docs/src/adr/0016-a-record-names-its-own-keys.md) still need. |
 
 *The form.* This RFC keeps the headings of the template, with one difference: section 3 is "What was measured", section 4 "What is not measured yet", and section 5 holds goals and non-goals together. What is true today is, for this RFC, what was measured.
@@ -145,7 +145,7 @@ Prikk's reference states:
 
 **What the measurement adds** is held back with those results. It changes no rule of this RFC. It makes request UD-3 weigh more than this RFC had assumed, and section 14 says where that request stands.
 
-**The first measurement, again.** The first script of 2026-12-28 was run again on 0.72.0: 117 of its 123 calls ended with the same exit code, and the six others follow from a flaw of that script which its second part had corrected. The second and third parts were not repeated; V-9 repeats everything on 0.73.0.
+**The first measurement, again.** The first script of 2026-12-28 was run again on 0.72.0: 117 of its 123 calls ended with the same exit code, and the six others follow from a flaw of that script which its second part had corrected. The second and third parts were not repeated; V-9 repeats everything on 0.74.0.
 
 ## 4. What is not measured yet
 
@@ -153,13 +153,13 @@ Prikk's reference states:
 |---|---|---|---|
 | V-1 | **A patch whose signature was replaced, and one with a second signature.** What `show` reports for each, and that the rule of section 7.6 gives *not judged* or a refusal, and never a wrong speaker. | It is the attack that the model is built against. | **Measured on 2026-12-29:** section 3.5, M-21 to M-28. |
 | V-2 | **A rollback.** `log` says that it lists rollback blocks, and a block has the fields `rollback_block` and `rollback_patch_count`. What a rollback does to the operations of a statement file. | "Written once" must name it. Until then a history that holds one is not judged. | **Before acceptance** |
-| V-3 | **Cost.** Time and memory for a record of 1,000 and of 10,000 statements, and for a code history of 100,000 blocks: one `log --paths`, and one `show` for each patch that creates a statement. | The bounds of section 7.3 are set from it. | Before 0.3.0 is released |
+| V-3 | **Cost.** Time and memory for a record of 1,000 and of 10,000 statements, and for a code history of 100,000 blocks: one `log --paths`, and one `show` for each patch that creates a statement. | The bounds of section 7.3 are set from it. | Before 0.3.0 is released. Prikk's architect measured on 0.72.0, and wrote on 2026-12-29: a `show` costs more with the number of blocks before it than with the number of patches, about 1 ms in a history of 20 blocks and about 8 ms in one of 2,000. For 10,000 statements in as many blocks, a process for each statement is then the wrong way, and one walk that carries the signatures would be the right one. Prikk notes that as a candidate and promises nothing. regn measures it itself before it sets a bound. |
 | V-4 | **macOS and Windows.** Paths, line endings, the name of the program, and which variables give Prikk its home there. | The tool is to run there (requirement OPS-4). | In CI, with the build |
 | V-5 | **Two adopted keys under one key id; a key adopted under two ids.** What `trust maintainer list` reports in its fields `defect` and `also_adopted_as`. | A key id must lead to exactly one public key, or to none. | **Measured on 2026-12-29** as far as the commands of 0.72.0 reach: M-29. The rule stays as designed: a key with a `defect`, or one that is also adopted under another id, is not judged. |
 | V-6 | **Histories written by older versions of Prikk, and older repository formats.** Whether every block still comes with its operations. | Fail closed is designed; how often it happens is not known. | Before 0.3.0 is released |
 | V-7 | **A deletion or a move of the folder `.regn` or `.regn/statements`.** Whether it is reported as one operation on the folder, or as one for each file. | The rules of section 7.5 must see every statement that it touches. | **Measured on 2026-12-29:** M-30. Every file has its own operation, so the rules see each statement. A folder that was moved reads as statements that were deleted, and files that were created where no statement lives. |
-| V-8 | **`prikk remote`:** its reports and its refusals. | Following, in phase 2. | When Prikk 0.73.0 is published |
-| V-9 | **Every measurement of section 3, again, on Prikk 0.73.0.** | The lowest Prikk version is 0.73.0. | When it is published |
+| V-8 | **`prikk remote`:** its reports and its refusals. | Following, in phase 2. | When Prikk 0.74.0 is published |
+| V-9 | **Every measurement of section 3, again, on Prikk 0.74.0.** | The lowest Prikk version is 0.74.0. | When it is published |
 
 **V-1 was answered with a test tool of regn's own** (section 3.5), so that it waited for nobody. The bundles that it made are kept by the architect, and become the prepared bundles of section 12 when this RFC is built. A published test file from Prikk is no longer asked for: the tool is small, and it is needed again only when Prikk's format changes.
 
@@ -214,7 +214,7 @@ Keys      The record names 1 maintainer key:
 
   …
 
-Read: the history of the branch heads/main, with prikk 0.73.0.
+Read: the history of the branch heads/main, with prikk 0.74.0.
 Not looked at: files in this folder that are not committed, and patches that are not sealed.
   `regn check --files-only` checks the form of the files here. `prikk status` shows what waits.
 Nothing was fetched: this is the record as this copy holds it.
@@ -453,7 +453,7 @@ This is the first part of requirement CAP-5. A listing of every patch of a branc
 
 ### 7.8 Versions of Prikk
 
-`regn-prikk` holds two values: the lowest Prikk version, **0.73.0**, and the range that this release was tested with. [Upstream](../../docs/src/project/upstream.md), section 2.3, says how the range is widened. CI installs the lowest version and the newest tested one, each from its published release with its checksum verified, and runs the tests against both.
+`regn-prikk` holds two values: the lowest Prikk version, **0.74.0**, and the range that this release was tested with. [Upstream](../../docs/src/project/upstream.md), section 2.3, says how the range is widened. CI installs the lowest version and the newest tested one, each from its published release with its checksum verified, and runs the tests against both.
 
 ## 8. Data, state and lifecycle
 
@@ -493,7 +493,7 @@ The message of a commit is in Prikk's reports. regn does not read it into its mo
 
 ## 11. Operation
 
-A person needs `prikk` on `PATH`, at 0.73.0 or higher. The guide "A first record" gains the check, the two examples of section 6.1, and what a maintainer looks at before sealing.
+A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record" gains the check, the two examples of section 6.1, and what a maintainer looks at before sealing.
 
 ## 12. Tests and checks
 
@@ -530,10 +530,10 @@ A person needs `prikk` on `PATH`, at 0.73.0 or higher. The guide "A first record
 | | Who decides | By |
 |---|---|---|
 | The items of section 4 marked *before acceptance*. | The architect, by measurement. | Before this RFC is accepted |
-| **Requests to Prikk:** every signer of a patch (UD-3); the public key of every sealing key, also of a retired one (UD-8). regn is safe without them. The measurement of 2026-12-29 made the first weigh more than this RFC had assumed (section 3.5). **The owner conveyed both on 2026-12-29**, with the measurement. **Prikk's architect answered on the same day:** both are proposed to Prikk's owner for 0.73.0, the second in another form that serves regn as well, and neither is decided or built. No field of a report is designed on before that release. | Prikk decides. This RFC does not wait: regn says *not judged* until a report gives more. | Conveyed and answered; measured again on 0.73.0 (V-9) |
+| **Requests to Prikk:** every signer of a patch (UD-3); the public key of every sealing key, also of a retired one (UD-8). regn is safe without them. The measurement of 2026-12-29 made the first weigh more than this RFC had assumed (section 3.5). **The owner conveyed both on 2026-12-29**, with the measurement. **Prikk's architect answered on the same day:** both are to come in Prikk 0.73.0, a release before `prikk remote`, the second in another form that serves regn as well. They are not yet built. No field of a report is designed on before that release. | Prikk decides. This RFC does not wait: regn says *not judged* until a report gives more. | Conveyed and answered; measured when 0.73.0 is published |
 | **How a fault ends.** As written, a fault stays for good, because history is never rewritten: one mistaken edit would make every later check of the record fail. A rule is needed by which the project settles a fault in the open, for example by removing the statement, without hiding that it happened. | The architect. | Before this RFC is accepted |
 | **Whether a deletion that the project has not sealed is a fault or a proposal.** A successor that the project has not sealed is a proposal and no fault; a deletion is a fault (`deleted-without-the-project`). In a contributor's own copy both are the same act: a change that waits for the project. | The architect. | Before this RFC is accepted |
-| Whether Prikk 0.73.0 is published when 0.3.0 is ready. | The owner: wait, or allow a lower Prikk for that release. | 0.3.0 |
+| Whether Prikk 0.74.0 is published when 0.3.0 is ready. | The owner: wait, or allow a lower Prikk for that release. | 0.3.0 |
 | **A view of what waits to be sealed,** so that a maintainer sees the statements of a proposal before sealing it. | The architect, from the first records. | 0.4.0 |
 | Whether the bounds of section 7.3 fit real histories. | The architect, from V-3. | Before 0.3.0 is released |
 | **The fields of the report for programs** (section 6.1). | The architect. | Before this RFC is accepted |
@@ -574,3 +574,4 @@ A person needs `prikk` on `PATH`, at 0.73.0 or higher. The guide "A first record
 | 2026-12-29 | V-7 is measured (M-30): a move and a deletion of the folder of statements are reported as one operation for each file. Of the items marked *before acceptance*, the rollback (V-2) is left. | The same day's measurement, continued. |
 | 2026-12-29 | The owner conveyed the two requests to Prikk (section 14). Nothing in the design is changed. | The owner's act of that day. |
 | 2026-12-29 | **Three results of section 3.5 are held back** at the request of the Prikk team until a Prikk release corrects what they show. The Prikk team's answer to the two requests is recorded in section 14. Nothing in the design is changed. | The Prikk team's answer of that day, which confirmed two observations and asked that their details stay out of public places. |
+| 2026-12-29 | **The lowest Prikk version is 0.74.0,** and no longer 0.73.0. What the two requests asked for is to come in 0.73.0, before it. V-3 holds what Prikk's architect measured about the cost of `show`. | The owner's decision, after Prikk moved `prikk remote` to 0.74.0. Prikk's second answer of that day. |

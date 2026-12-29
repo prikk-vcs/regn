@@ -31,7 +31,7 @@
   - [0005: Only the person attaches a name](adr/0005-only-the-person-attaches-a-name.md)
   - [0006: Signed records live in Prikk history](adr/0006-records-live-in-prikk-history.md)
   - [0007: regn holds no key and signs nothing](adr/0007-regn-holds-no-key-and-signs-nothing.md)
-  - [0008: Prikk through its command, from 0.73.0](adr/0008-prikk-through-its-command.md)
+  - [0008: Prikk through its command, from 0.74.0](adr/0008-prikk-through-its-command.md)
   - [0009: The record and the tool first, a host second](adr/0009-the-record-first-a-host-second.md)
   - [0010: One program, and SQLite first](adr/0010-one-program-sqlite-first.md)
   - [0011: Pages rendered on the server](adr/0011-pages-rendered-on-the-server.md)

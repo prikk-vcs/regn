@@ -24,7 +24,7 @@ Between the phases stand **decision points**. At each, the architect brings evid
 |---|---|
 | The owner authorizes the charter, this plan and the roadmap, or changes them. | Nothing is built before that, with one exception that the owner made on 2026-12-28: the ground ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). |
 | A development team is there when the build of 0.2.0 is to start. The owner organizes it. | That build waits for the team. The ground did not wait: the architect built it. |
-| Prikk 0.73.0, which is to bring `prikk remote`, is published before regn first needs it. | Work that does not need `remote` goes on. A release that names 0.73.0 as its lowest Prikk waits for it, or the owner allows a lower version for that release. |
+| Prikk 0.74.0, which is to bring `prikk remote`, is published before regn first needs it. | Work that does not need `remote` goes on. A release that names 0.74.0 as its lowest Prikk waits for it, or the owner allows a lower version for that release. |
 | Prikk's design of `remote` may still change. It is not frozen. | Everything built on it is confirmed against the release. Nothing that needs `remote` is built before the release. |
 | The work goes in cycles of one release each, without a fixed length, and the design of a release is accepted before its build starts. | A build whose design is not accepted does not start. |
 
@@ -126,7 +126,7 @@ At a decision point the architect gives the owner a written review: what was bui
 | Records in use | regn's own project and at least two others keep a record that passes its check. |
 | Breadth | The records hold acknowledged contributions of at least four kinds of work that leave no patch. |
 | Honesty | A prepared test with readers who have never seen regn: for each of a fixed list of pages, they say who states the thing and what was checked. No statement is misread. |
-| The reading of Prikk | Every item of RFC 003, section 4, is answered by measurement on Prikk 0.73.0 or higher, except the one on `prikk remote`, which belongs to phase 2. An item that Prikk's own commands cannot make a case for is named, with what regn says in that case. What regn needs from Prikk and does not get is written as a request. |
+| The reading of Prikk | Every item of RFC 003, section 4, is answered by measurement on Prikk 0.74.0 or higher, except the one on `prikk remote`, which belongs to phase 2. An item that Prikk's own commands cannot make a case for is named, with what regn says in that case. What regn needs from Prikk and does not get is written as a request. |
 | The format | The record format has been changed once on purpose, and the way forward for existing records worked. The rule for changing the keys of a record is decided ([OQ-16](open-questions.md)). |
 | What it cost | The effort of each release, against its estimate. |
 
@@ -192,7 +192,7 @@ Documentation is part of each unit of work, not a later task.
 
 | ID | Risk | What is done about it |
 |---|---|---|
-| RISK-1 | Prikk 0.73.0 is not published when regn needs it, or `remote` changes. | Phase 1 does not need `remote`. The floor is named, and the owner can lower it for one release. |
+| RISK-1 | Prikk 0.74.0 is not published when regn needs it, or `remote` changes. | Phase 1 does not need `remote`. The floor is named, and the owner can lower it for one release. |
 | RISK-2 | Prikk's reports turn out not to be enough to decide whether the key that a statement names signed it. | It has happened once, and the model was corrected. regn says *not judged* where a report does not decide, and a request to Prikk for what is missing is prepared for the owner to convey. RFC 003 measures first. The fallback is in the [architecture](../design/architecture.md), section 3.5. |
 | RISK-3 | Prikk changes faster than regn can follow. | A tested range, a fixed procedure for each Prikk release, and everything that knows Prikk in one crate. |
 | RISK-4 | People without Prikk find their part unfair or unclear. | It is looked at on purpose at decision point 2, with those people. |

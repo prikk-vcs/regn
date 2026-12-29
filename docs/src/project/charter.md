@@ -127,7 +127,7 @@ These are given, by the owner or by the rules that the owner's projects share, a
 - **RFC-compliant:** RFCs are kept under the lifecycle policy in `rfcs/done/000-rfc-lifecycle-policy.md`. *(That every change of substance is an RFC is the architect's reading.)*
 - **Schedule first:** a roadmap, milestones and a release cycle are made and managed "first of all". The architect makes them, and the owner reviews and authorizes them. *(That they exist before any code is the architect's reading.)*
 - **Documentation** "is extremely important for this project" *(owner)*. The full documentation is an mdBook under `docs/src/`, and `README.md` stays short.
-- **Prikk 0.73.0 or higher** is the Prikk that regn develops against. The owner, on 2026-12-28: "our development assumption is prikk 0.73, where extension about `prikk remote` will be released, or higher". That release is designed and not yet published.
+- **Prikk 0.74.0 or higher** is the Prikk that regn develops against: the release that is to bring `prikk remote`. The owner, on 2026-12-28: "our development assumption is prikk 0.73, where extension about `prikk remote` will be released, or higher". On 2026-12-29 Prikk moved `prikk remote` to 0.74.0, and the owner moved regn's lowest version with it. That release is designed and not yet published.
 - **The repository is public.** It never holds the name of a machine or of an account on one, a private path, a network or hardware address, a secret, or a file that is not the project's. *(This rule is not in the shared rule files. The owner wrote it for the development team of another of their projects, and the architect proposes that regn holds it from its first commit. The one name that the repository holds on purpose is the author of record.)*
 
 ## 10. Who decides
@@ -156,6 +156,7 @@ A decision that belongs to the owner is named as such where it arises, and left 
 | 2026-12-17, 2026-12-18 | The preliminary studies were written, under the working title "Prikk Contribution Graph", against Prikk 0.68.0 and Planeter 0.13.0. |
 | 2026-12-28 | The owner started regn as a project of its own and asked the architect for its foundation. |
 | 2026-12-28 | The owner set Prikk 0.73.0 or higher as the Prikk to develop against. |
+| 2026-12-29 | The owner changed the Prikk to develop against to 0.74.0 or higher, after Prikk moved `prikk remote` to that release. |
 | 2026-12-28 | The architect checked the studies against Prikk 0.71.0 and Planeter 0.15.0, measured the central mapping on the published Prikk 0.71.0, and drafted this foundation. |
 | 2026-12-28 | Two independent reviews read the draft before anything was published. One showed that the first design took more from Prikk's signatures than they say: whoever passes a copy on could have changed whose word a statement is. The architect measured again and corrected the model: a statement names its speaker's key and its record, and a record names its own keys ([ADR 0003](../adr/0003-a-speaker-and-bases-for-every-statement.md), [ADR 0016](../adr/0016-a-record-names-its-own-keys.md)). The foundation was then proposed. |
 

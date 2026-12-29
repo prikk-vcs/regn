@@ -27,7 +27,7 @@ Every record carries one of these, and this is how the book keeps decided things
 | [0005](0005-only-the-person-attaches-a-name.md) | Only the person attaches a name, and personal data stays out of signed history | Proposed | |
 | [0006](0006-records-live-in-prikk-history.md) | Signed records live in Prikk history | Proposed, needs validation | |
 | [0007](0007-regn-holds-no-key-and-signs-nothing.md) | regn holds no key and signs nothing | Proposed | |
-| [0008](0008-prikk-through-its-command.md) | Prikk through its command, from 0.73.0 | Proposed; the lowest version is established | the owner, 2026-12-28, for the lowest version |
+| [0008](0008-prikk-through-its-command.md) | Prikk through its command, from 0.74.0 | Proposed; the lowest version is established | the owner, 2026-12-28 and 2026-12-29, for the lowest version |
 | [0009](0009-the-record-first-a-host-second.md) | The record and the tool first, a host second | Proposed | |
 | [0010](0010-one-program-sqlite-first.md) | One program, and SQLite first | Proposed | |
 | [0011](0011-pages-rendered-on-the-server.md) | Pages rendered on the server | Proposed | |
