@@ -244,3 +244,43 @@ fn an_envelope_holds_a_format_a_kind_and_what_the_file_has() {
     assert!(Envelope::new(format.clone(), "with\u{202E}drawal").is_none());
     assert!(Envelope::new(format, "withdrawal\n").is_none());
 }
+
+// holds: SEC-13
+#[test]
+fn an_envelope_of_the_kind_project_says_its_shape() {
+    let format = Format::new("regn-statement-v999").unwrap();
+    let project = || Envelope::new(format.clone(), "project").unwrap();
+    // Neither key: a root.
+    assert_eq!(project().shape_of_a_project(), Some(Shape::Root));
+    // Both keys: a successor, with exactly what the envelope has.
+    let mut successor = project();
+    successor.record = Some(record(1));
+    successor.replaces = Some(id(2, "project-1"));
+    assert_eq!(
+        successor.shape_of_a_project(),
+        Some(Shape::Successor {
+            record: record(1),
+            replaces: id(2, "project-1")
+        })
+    );
+    // One of the two: no shape.
+    let mut only_the_record = project();
+    only_the_record.record = Some(record(1));
+    assert_eq!(only_the_record.shape_of_a_project(), None);
+    let mut only_replaces = project();
+    only_replaces.replaces = Some(id(2, "project-1"));
+    assert_eq!(only_replaces.shape_of_a_project(), None);
+    // The speaker and `of` say nothing of the shape.
+    let mut with_more = project();
+    with_more.speaker = Some(key(7));
+    with_more.of = Some(id(9, "contribution-1"));
+    assert_eq!(with_more.shape_of_a_project(), Some(Shape::Root));
+    // Another kind has no shape of a `project` statement, whatever keys it has.
+    for kind in ["contribution", "withdrawal", "Project", "project ", ""] {
+        let mut other = Envelope::new(format.clone(), kind).unwrap();
+        assert_eq!(other.shape_of_a_project(), None, "{kind:?}");
+        other.record = Some(record(1));
+        other.replaces = Some(id(2, "project-1"));
+        assert_eq!(other.shape_of_a_project(), None, "{kind:?}");
+    }
+}

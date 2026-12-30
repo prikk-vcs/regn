@@ -47,6 +47,10 @@ impl Options {
     /// The deepest level that the reader reads and the writer writes, whatever a caller
     /// allows. The calls of this crate go as deep as a value does, and no text may end the
     /// program through them.
+    ///
+    /// The number is chosen for a thread with a stack of the usual size, 2 MiB or more: 128
+    /// levels were measured to need less than 512 KiB without optimisation. It gives no
+    /// promise for a thread that was given less.
     pub const MOST_LEVELS: usize = 128;
 }
 
@@ -75,7 +79,8 @@ pub enum KindOfFault {
     EscapeNotAllowed,
     /// A string or a key holds a character that the caller refuses.
     RefusedCharacter,
-    /// An object or an array opens a level deeper than the caller's bound.
+    /// An object or an array opens a level deeper than the caller's bound, or deeper than
+    /// [`Options::MOST_LEVELS`].
     TooDeep,
     /// An array has more members than the caller's bound. The place is the first byte of the
     /// first member beyond it.

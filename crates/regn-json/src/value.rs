@@ -11,6 +11,10 @@ use crate::{Number, Place};
 /// value that was built carries none, so `==` would compare what nobody means to compare.
 /// [`Value::holds_the_same_as`] compares what two values hold. A place is compared as a
 /// [`Place`].
+///
+/// A value that was read is no deeper than [`crate::Options::MOST_LEVELS`]. Nothing bounds a
+/// value that a caller builds: the writer refuses one that is deeper, and comparing, copying
+/// and dropping such a value go as deep as it does.
 #[derive(Debug, Clone)]
 pub enum Value {
     /// An object: its members, in the order of the text. In a value that was read, no key

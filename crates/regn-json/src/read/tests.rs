@@ -744,6 +744,22 @@ fn a_fault_of_the_syntax_comes_after_too_long() {
         fault("\"ab\u{0001}\"", &narrow),
         (KindOfFault::Syntax, 1, 4, 3)
     );
+    // What is broken stands for no text and makes none longer: a fault of the syntax still.
+    assert_eq!(fault("\"abc\\q\"", &narrow), (KindOfFault::Syntax, 1, 6, 5));
+    assert_eq!(
+        fault("\"abc\\ud800x\"", &narrow),
+        (KindOfFault::Syntax, 1, 11, 10)
+    );
+    assert_eq!(fault("\"abc\\", &narrow), (KindOfFault::Syntax, 1, 6, 5));
+    // A whole escape beyond the bound is too long, at its last character.
+    assert_eq!(
+        fault("\"abc\\n\"", &narrow),
+        (KindOfFault::TooLong, 1, 6, 5)
+    );
+    assert_eq!(
+        fault("\"abc\\u0041\"", &narrow),
+        (KindOfFault::TooLong, 1, 10, 9)
+    );
     // Where the caller refuses it, that is named first, beyond the bound and within it.
     let narrow_with_a_list = Options {
         refused: listed,

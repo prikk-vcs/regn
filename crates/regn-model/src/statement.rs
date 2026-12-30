@@ -19,6 +19,9 @@ pub struct Format(String);
 impl Format {
     /// Returns `text` as the name of a format, or `None` where it is not `regn-statement-v`
     /// and one ASCII digit or more.
+    ///
+    /// The name has no bound of its own here: the strict form bounds every string of a file
+    /// before it reaches this type.
     #[must_use]
     pub fn new(text: &str) -> Option<Self> {
         let digits = text.strip_prefix("regn-statement-v")?;
@@ -325,8 +328,10 @@ impl Envelope {
     /// Returns an envelope of this format and kind, with none of the four other keys, or
     /// `None` where `kind` holds a character that no string may hold.
     ///
-    /// The kind is a text and no [`KindOfStatement`]: a later format may define kinds that this regn does
-    /// not know. The four other keys are set by their names.
+    /// The kind is a text and no [`KindOfStatement`]: a later format may define kinds that
+    /// this regn does not know. It may be empty, and it has no bound of its own here: the
+    /// strict form bounds every string of a file before it reaches this type. The four other
+    /// keys are set by their names.
     #[must_use]
     pub fn new(format: Format, kind: &str) -> Option<Self> {
         let kind = (!kind.chars().any(no_string_may_hold)).then(|| kind.to_owned())?;
@@ -338,6 +343,27 @@ impl Envelope {
             replaces: None,
             of: None,
         })
+    }
+
+    /// Returns the shape that this envelope says of a statement of the kind `project`: a root
+    /// without `record` and `replaces`, a successor with both.
+    ///
+    /// `None` for an envelope of another kind, and for one of the kind `project` with one of
+    /// the two keys: such a file takes no statement's place and names no record of its own,
+    /// and changes nothing in the rules for keys.
+    #[must_use]
+    pub fn shape_of_a_project(&self) -> Option<Shape> {
+        if self.kind != KindOfStatement::Project.word() {
+            return None;
+        }
+        match (&self.record, &self.replaces) {
+            (None, None) => Some(Shape::Root),
+            (Some(record), Some(replaces)) => Some(Shape::Successor {
+                record: record.clone(),
+                replaces: replaces.clone(),
+            }),
+            _ => None,
+        }
     }
 
     /// Returns the name of the format.

@@ -53,6 +53,9 @@ pub enum Act {
     /// the two it takes no statement's place and names no record of its own: it changes
     /// nothing, and is not given here.
     ///
+    /// The rules never say of such a statement that it counts: this regn reads nothing of the
+    /// file beyond its envelope, and does not know what that format asks of a successor.
+    ///
     /// **It must be given.** A successor that is left out leaves the old keys in force, which
     /// is a yes where regn cannot tell.
     CreatesInAFormatNotKnown {
@@ -113,7 +116,7 @@ pub enum Stands {
     /// This statement stands.
     Known(StatementId),
     /// The rules cannot tell: the history holds a successor of which they cannot tell whether
-    /// it counts.
+    /// it counts. Its answer is [`Said::NotJudged`].
     NotKnown {
         /// The last statement that is known to have stood.
         last_known: StatementId,
@@ -150,9 +153,8 @@ pub enum InForce {
     /// successor are in force from the block after its own, and a successor cannot seal itself
     /// into the record.
     Keys(Maintainers),
-    /// Not known. From the block after a successor of which the rules cannot tell whether
-    /// it counts, to the end. And at every block that begins while a statement stands that is
-    /// written in a format that this regn does not know: its keys cannot be read.
+    /// Not known, from the block after a successor of which the rules cannot tell whether it
+    /// counts ([`Said::NotJudged`]), to the end.
     NotKnown,
 }
 
@@ -187,23 +189,34 @@ pub enum Said {
     /// `project` statement that stood, and the block carries the project's seal. It stands
     /// from its own patch on, and its keys are in force from the next block.
     Counts,
-    /// The act created a successor that counts (K-2), in a format that this regn does not
-    /// know. It stands from its own patch on. Its keys cannot be read: the keys in force are
-    /// not known at every block that begins while it stands.
-    CountsWithKeysNotKnown,
     /// The act created a successor that replaces the `project` statement that stands, in a
     /// block without the project's seal: a proposal (K-5). It does not count, and it is no
     /// fault. It would count if a key in force at its block sealed that block.
     Proposal,
-    /// The rules cannot tell whether the statement counts or counted. The act created a
-    /// successor that replaces the `project` statement that stands, in a block whose
-    /// project's seal is not judged; or a successor that replaces such a successor. Or the
-    /// act deleted the file of such a successor.
+    /// The rules cannot tell whether the statement counts or counted. The act created one
+    /// of these:
+    ///
+    /// - a successor that replaces the `project` statement that stands, in a block whose
+    ///   project's seal is not judged;
+    /// - a successor of this record in a format that this regn does not know, in a block
+    ///   whose project's seal is present or not judged, whatever it replaces;
+    /// - after one of those: a successor that replaces it, or that replaces the last
+    ///   statement that is known to stand, also in the same block and whatever the seal.
+    ///
+    /// Or the act deleted the file of such a successor.
+    ///
+    /// From its patch on, which statement stands is not known, and from the next block on the
+    /// keys in force are not known.
     ///
     /// The rules look no further: of two successors of the statement that stands, in one
     /// block whose seal is not judged, the second can count in no reading, and is given this
     /// answer like the first. The answer errs to the side that says less.
     NotJudged,
+    /// The act created a successor of this record in a format that this regn does not know,
+    /// in a block without the project's seal. It does not count, and it is no fault: no
+    /// format lets a `project` statement count without the project's seal on its own block.
+    /// What it would be with that seal, the rules cannot tell.
+    UnsealedInAFormatNotKnown,
     /// **The record has this fault:** the act is in a block that carries the project's seal.
     /// The act changes nothing else.
     Fault(FaultOfARecord),
@@ -290,10 +303,8 @@ pub fn judge(record: &RecordId, blocks: &[Block]) -> Answer {
         } else if number == root_block {
             InForce::Keys(root.maintainers.clone())
         } else {
-            match reading.stands.as_ref().map(|stands| &stands.maintainers) {
-                Some(Some(maintainers)) => InForce::Keys(maintainers.clone()),
-                // A statement whose keys cannot be read stands: the keys are not known.
-                Some(None) => InForce::NotKnown,
+            match &reading.stands {
+                Some(stands) => InForce::Keys(stands.maintainers.clone()),
                 None => InForce::NoKey,
             }
         };
@@ -391,17 +402,16 @@ fn the_projects_seal(keys_in_force: &InForce, block: &Block) -> Seal {
 struct Standing {
     /// Its id.
     id: StatementId,
-    /// The keys that it names. None where it is written in a format that this regn does not
-    /// know.
-    maintainers: Option<Maintainers>,
+    /// The keys that it names.
+    maintainers: Maintainers,
 }
 
 /// What is known of a record at one point of the walk along its history.
 struct Reading<'record> {
     /// The record.
     record: &'record RecordId,
-    /// The `project` statement that stands, as far as the rules can tell. None before the
-    /// root.
+    /// The `project` statement that stands, or, where `open` holds a statement, the last one
+    /// that is known to stand. None before the root.
     stands: Option<Standing>,
     /// The `project` statements that count or counted.
     counted: BTreeSet<StatementId>,
@@ -409,8 +419,8 @@ struct Reading<'record> {
     open: BTreeSet<StatementId>,
     /// Every statement id that an act created.
     created: BTreeSet<StatementId>,
-    /// Whether a successor is open, so that the keys in force are not known from the next
-    /// block on.
+    /// Whether `open` held a statement when the block began that is being judged, or holds
+    /// one now: the keys in force are then not known from the next block on.
     not_known_from_the_next_block: bool,
 }
 
@@ -428,9 +438,9 @@ impl Reading<'_> {
         if !self.created.insert(id.clone()) {
             return Some(Said::Nothing);
         }
-        let said = match shape {
-            Shape::Root if id != self.record.root() => Said::Nothing,
-            Shape::Root => {
+        let said = match (shape, maintainers) {
+            (Shape::Root, _) if id != self.record.root() => Said::Nothing,
+            (Shape::Root, Some(maintainers)) => {
                 // K-1.
                 if !matches!(seal, Seal::Present(_)) {
                     return None;
@@ -438,17 +448,34 @@ impl Reading<'_> {
                 self.now_stands(id, maintainers);
                 Said::TheRoot
             }
-            Shape::Successor { record, .. } if record != self.record => Said::Nothing,
-            Shape::Successor { replaces, .. } => self.successor(id, maintainers, replaces, seal),
+            // The walk does not begin where the root is in a format that is not known.
+            (Shape::Root, None) => Said::Nothing,
+            (Shape::Successor { record, .. }, _) if record != self.record => Said::Nothing,
+            (Shape::Successor { replaces, .. }, Some(maintainers)) => {
+                self.successor(id, maintainers, replaces, seal)
+            }
+            (Shape::Successor { .. }, None) => match seal {
+                // No format lets a `project` statement count without the project's seal.
+                Seal::Absent => Said::UnsealedInAFormatNotKnown,
+                // Whether it counts is not known, whatever it replaces.
+                Seal::Present(_) | Seal::NotJudged => self.may_stand(id),
+            },
         };
         Some(said)
     }
 
-    /// Judges a successor of this record (K-2, K-5).
+    /// Takes a successor as one of which the rules cannot tell whether it counts.
+    fn may_stand(&mut self, id: &StatementId) -> Said {
+        self.open.insert(id.clone());
+        self.not_known_from_the_next_block = true;
+        Said::NotJudged
+    }
+
+    /// Judges a successor of this record in the format that this regn knows (K-2, K-5).
     fn successor(
         &mut self,
         id: &StatementId,
-        maintainers: Option<&Maintainers>,
+        maintainers: &Maintainers,
         replaces: &StatementId,
         seal: Seal,
     ) -> Said {
@@ -458,26 +485,18 @@ impl Reading<'_> {
             .is_some_and(|stands| stands.id == *replaces)
         {
             match seal {
-                Seal::Present(_) => {
+                // Where a successor may stand, `stands` is only the last statement that is
+                // known to stand: a successor of it counts in one reading and not in another.
+                Seal::Present(_) if self.open.is_empty() => {
                     self.now_stands(id, maintainers);
-                    if maintainers.is_some() {
-                        Said::Counts
-                    } else {
-                        Said::CountsWithKeysNotKnown
-                    }
+                    Said::Counts
                 }
                 Seal::Absent => Said::Proposal,
-                Seal::NotJudged => {
-                    self.open.insert(id.clone());
-                    self.not_known_from_the_next_block = true;
-                    Said::NotJudged
-                }
+                Seal::Present(_) | Seal::NotJudged => self.may_stand(id),
             }
         } else if self.open.contains(replaces) {
-            // It replaces a successor that may stand. From such a successor on, every seal of
-            // the project is not judged, so this one may count as well.
-            self.open.insert(id.clone());
-            Said::NotJudged
+            // It replaces a successor that may stand, so this one may count as well.
+            self.may_stand(id)
         } else if self.counted.contains(replaces) {
             by_the_seal(FaultOfARecord::ReplacesWhatDoesNotStand, seal)
         } else {
@@ -497,11 +516,11 @@ impl Reading<'_> {
     }
 
     /// Takes a statement that counts as the one that stands, from its own patch on.
-    fn now_stands(&mut self, id: &StatementId, maintainers: Option<&Maintainers>) {
+    fn now_stands(&mut self, id: &StatementId, maintainers: &Maintainers) {
         self.counted.insert(id.clone());
         self.stands = Some(Standing {
             id: id.clone(),
-            maintainers: maintainers.cloned(),
+            maintainers: maintainers.clone(),
         });
     }
 }

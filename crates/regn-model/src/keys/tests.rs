@@ -733,15 +733,17 @@ fn a_successor_in_a_block_whose_seal_is_not_judged_leaves_the_keys_not_known() {
 
 // holds: SEC-13
 #[test]
-fn a_successor_in_a_format_that_is_not_known_leaves_the_keys_not_known() {
+fn a_successor_in_a_format_that_is_not_known_is_never_said_to_count() {
     let history = [
         block(&[0x01], vec![root(&[0x01])]),
-        // Not sealed by the project: a proposal like any other, and nothing changes.
+        // Not sealed by the project: it does not count, and nothing changes.
         block(&[0x09], vec![successor_in_a_format_not_known(0x02, 0x01)]),
-        // Sealed by the project: it counts, and its keys cannot be read.
+        block(&[0x01], vec![]),
+        // Sealed by the project. The rules cannot tell whether it counts: this regn does not
+        // read the file, and does not know what its format asks of a successor.
         block(&[0x01], vec![successor_in_a_format_not_known(0x03, 0x01)]),
         // No seal is the project's or not the project's from here on: not one by the old
-        // key. A successor in the format that is known replaces the one that stands.
+        // key. A successor in the format that is known replaces the one that may stand.
         block(&[0x01], vec![successor(0x04, 0x03, &[0x04])]),
         block(
             &[0x04],
@@ -751,15 +753,16 @@ fn a_successor_in_a_format_that_is_not_known_leaves_the_keys_not_known() {
     assert_eq!(
         judge(&record(), &history),
         last_known(
-            0x03,
+            0x01,
             vec![
                 judged(keys(&[0x01]), present(0x01), &[(0x01, Said::TheRoot)]),
-                judged(keys(&[0x01]), Seal::Absent, &[(0x02, Said::Proposal)]),
                 judged(
                     keys(&[0x01]),
-                    present(0x01),
-                    &[(0x03, Said::CountsWithKeysNotKnown)]
+                    Seal::Absent,
+                    &[(0x02, Said::UnsealedInAFormatNotKnown)]
                 ),
+                judged(keys(&[0x01]), present(0x01), &[]),
+                judged(keys(&[0x01]), present(0x01), &[(0x03, Said::NotJudged)]),
                 judged(
                     InForce::NotKnown,
                     Seal::NotJudged,
@@ -768,37 +771,36 @@ fn a_successor_in_a_format_that_is_not_known_leaves_the_keys_not_known() {
                 judged(
                     InForce::NotKnown,
                     Seal::NotJudged,
-                    &[
-                        (0x03, Said::FaultNotJudged(DELETED)),
-                        (0x05, Said::FaultNotJudged(STALE))
-                    ]
+                    &[(0x03, Said::NotJudged), (0x05, Said::NotJudged)]
                 ),
             ]
         )
     );
-    // It stands at the end, and is known to stand.
-    let at_the_end = [
+    // In a block whose seal is not judged it is not judged either.
+    let not_judged = [
         block(&[0x01], vec![root(&[0x01])]),
-        block(&[0x01], vec![successor_in_a_format_not_known(0x02, 0x01)]),
+        block_with_a_seal_not_judged(&[0x09], vec![successor_in_a_format_not_known(0x02, 0x01)]),
         block(&[0x01], vec![]),
     ];
     assert_eq!(
-        judge(&record(), &at_the_end),
-        stands(
-            0x02,
+        judge(&record(), &not_judged),
+        last_known(
+            0x01,
             vec![
                 judged(keys(&[0x01]), present(0x01), &[(0x01, Said::TheRoot)]),
-                judged(
-                    keys(&[0x01]),
-                    present(0x01),
-                    &[(0x02, Said::CountsWithKeysNotKnown)]
-                ),
+                judged(keys(&[0x01]), Seal::NotJudged, &[(0x02, Said::NotJudged)]),
                 judged(InForce::NotKnown, Seal::NotJudged, &[]),
             ]
         )
     );
-    // Replaced in its own block by a successor whose keys can be read: those are in force
-    // from the next block, by K-3.
+}
+
+// holds: SEC-13
+#[test]
+fn after_a_successor_in_a_format_that_is_not_known_its_own_block_is_not_judged_by_it() {
+    // A successor that this regn can read takes its place in the same block. In one reading
+    // it counts and brings key 03 in force. In another the first file is refused by a regn
+    // that knows its format, and 03 replaces what never stood. The rules say neither.
     let replaced_at_once = [
         block(&[0x01], vec![root(&[0x01])]),
         block(
@@ -809,19 +811,121 @@ fn a_successor_in_a_format_that_is_not_known_leaves_the_keys_not_known() {
             ],
         ),
         block(&[0x03], vec![]),
+        block(&[0x01], vec![]),
     ];
     assert_eq!(
         judge(&record(), &replaced_at_once),
-        stands(
-            0x03,
+        last_known(
+            0x01,
             vec![
                 judged(keys(&[0x01]), present(0x01), &[(0x01, Said::TheRoot)]),
                 judged(
                     keys(&[0x01]),
                     present(0x01),
-                    &[(0x02, Said::CountsWithKeysNotKnown), (0x03, Said::Counts)]
+                    &[(0x02, Said::NotJudged), (0x03, Said::NotJudged)]
                 ),
-                judged(keys(&[0x03]), present(0x03), &[]),
+                judged(InForce::NotKnown, Seal::NotJudged, &[]),
+                judged(InForce::NotKnown, Seal::NotJudged, &[]),
+            ]
+        )
+    );
+    let history = [
+        block(&[0x01], vec![root(&[0x01])]),
+        block(&[0x01], vec![successor(0x02, 0x01, &[0x02])]),
+        block(
+            &[0x02],
+            vec![
+                successor_in_a_format_not_known(0x03, 0x02),
+                // A successor of the last statement that is known to stand: it counts if the
+                // one before it does not, and is a fault if that one does.
+                successor(0x04, 0x02, &[0x04]),
+                // What holds in every reading stays what it is: the root stopped standing
+                // before this block, its file is the file of a statement that counted, and
+                // no act created the statement of patch 77.
+                successor(0x05, 0x01, &[0x05]),
+                deletes(0x01),
+                successor(0x06, 0x77, &[0x06]),
+                // The file of the successor that may stand.
+                deletes(0x03),
+            ],
+        ),
+        block(&[0x02], vec![]),
+    ];
+    assert_eq!(
+        judge(&record(), &history),
+        last_known(
+            0x02,
+            vec![
+                judged(keys(&[0x01]), present(0x01), &[(0x01, Said::TheRoot)]),
+                judged(keys(&[0x01]), present(0x01), &[(0x02, Said::Counts)]),
+                judged(
+                    keys(&[0x02]),
+                    present(0x02),
+                    &[
+                        (0x03, Said::NotJudged),
+                        (0x04, Said::NotJudged),
+                        (0x05, Said::Fault(STALE)),
+                        (0x01, Said::Fault(DELETED)),
+                        (0x06, Said::ReplacesWhatNeverStood),
+                        (0x03, Said::NotJudged),
+                    ]
+                ),
+                judged(InForce::NotKnown, Seal::NotJudged, &[]),
+            ]
+        )
+    );
+}
+
+// holds: SEC-13
+#[test]
+fn a_successor_in_a_format_that_is_not_known_is_judged_whatever_it_replaces() {
+    let history = [
+        // Before the block of the root no key is in force: the project's seal is absent.
+        block(&[0x01], vec![successor_in_a_format_not_known(0x0a, 0x01)]),
+        block(&[0x01], vec![root(&[0x01])]),
+        block(&[0x01], vec![successor(0x02, 0x01, &[0x02])]),
+        // Without the project's seal: of a statement that no longer stands, and of one that
+        // no act created. Neither counts, and neither is a fault or what would be one.
+        block(
+            &[0x09],
+            vec![
+                successor_in_a_format_not_known(0x03, 0x01),
+                successor_in_a_format_not_known(0x04, 0x77),
+            ],
+        ),
+        block(&[0x02], vec![]),
+        // With the project's seal: the rules do not know what that format lets count.
+        block(&[0x02], vec![successor_in_a_format_not_known(0x05, 0x77)]),
+        block(&[0x02], vec![successor_in_a_format_not_known(0x06, 0x01)]),
+    ];
+    assert_eq!(
+        judge(&record(), &history),
+        last_known(
+            0x02,
+            vec![
+                judged(
+                    InForce::NoKey,
+                    Seal::Absent,
+                    &[(0x0a, Said::UnsealedInAFormatNotKnown)]
+                ),
+                judged(keys(&[0x01]), present(0x01), &[(0x01, Said::TheRoot)]),
+                judged(keys(&[0x01]), present(0x01), &[(0x02, Said::Counts)]),
+                judged(
+                    keys(&[0x02]),
+                    Seal::Absent,
+                    &[
+                        (0x03, Said::UnsealedInAFormatNotKnown),
+                        (0x04, Said::UnsealedInAFormatNotKnown)
+                    ]
+                ),
+                // The unsealed ones changed nothing.
+                judged(keys(&[0x02]), present(0x02), &[]),
+                judged(keys(&[0x02]), present(0x02), &[(0x05, Said::NotJudged)]),
+                judged(
+                    InForce::NotKnown,
+                    Seal::NotJudged,
+                    &[(0x06, Said::NotJudged)]
+                ),
             ]
         )
     );
