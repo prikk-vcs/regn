@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Proposed, needs validation |
+| **Status** | Established for the first records. Its validation goes on in phase 1: *What is not yet validated* names what is missing, and *What would change it* names what would end it. |
 | **Date** | 2026-12-28. Decisions 2 to 4 were rewritten the same day, before the first publication, after a review. |
-| **Decided by** | Awaits the owner ([OQ-1](../project/open-questions.md)). |
+| **Decided by** | The owner, on 2026-12-30, in answer to [OQ-1](../project/open-questions.md), and with the acceptance of RFC 002. The owner accepted with it residual risk RR-12 of the [threat model](../design/threat-model.md), until Prikk ends it. What `prikk remote` does for regn stays open ([architecture](../design/architecture.md), DQ-11). |
 | **Concerns** | The charter, principle 4; the [architecture](../design/architecture.md), section 3; requirements SEC-1, SEC-2, SEC-12, SEC-13, INT-1, INT-4, CAP-4, CAP-5. |
 
 ## Context
@@ -77,4 +77,4 @@ The comparison against ten forces is in the [architecture](../design/architectur
 
 ## What would change it
 
-Any of the three findings in the [architecture](../design/architecture.md), section 3.5. The model in [Concepts](../design/concepts.md) does not depend on this decision; the fallback is signed documents in a standard envelope.
+Any of the three findings in the [architecture](../design/architecture.md), section 3.5. Before the owner decided, the first was put to the test: Prikk's reports did not let regn judge every statement, the owner conveyed the request, and Prikk answered that the missing report is to come. In every measured case regn's rules gave no wrong answer: where they could not decide, they said so. The second finding is the one to watch: Prikk changes fast and promises no stable format before its 1.0. The model in [Concepts](../design/concepts.md) does not depend on this decision; the fallback is signed documents in a standard envelope.

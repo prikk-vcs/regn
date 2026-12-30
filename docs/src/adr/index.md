@@ -25,7 +25,7 @@ Every record carries one of these, and this is how the book keeps decided things
 | [0003](0003-a-speaker-and-bases-for-every-statement.md) | A speaker and bases for every statement | Proposed | |
 | [0004](0004-no-score-and-no-ranking.md) | No score and no ranking of people | Proposed | |
 | [0005](0005-only-the-person-attaches-a-name.md) | Only the person attaches a name, and personal data stays out of signed history | Proposed | |
-| [0006](0006-records-live-in-prikk-history.md) | Signed records live in Prikk history | Proposed, needs validation | |
+| [0006](0006-records-live-in-prikk-history.md) | Signed records live in Prikk history | Established for the first records; its validation goes on | the owner, 2026-12-30 |
 | [0007](0007-regn-holds-no-key-and-signs-nothing.md) | regn holds no key and signs nothing | Proposed | |
 | [0008](0008-prikk-through-its-command.md) | Prikk through its command, from 0.74.0 | Proposed; the lowest version is established | the owner, 2026-12-28 and 2026-12-29, for the lowest version |
 | [0009](0009-the-record-first-a-host-second.md) | The record and the tool first, a host second | Proposed | |
@@ -35,7 +35,7 @@ Every record carries one of these, and this is how the book keeps decided things
 | [0013](0013-many-hosts-by-copying-records.md) | Many hosts by copying records; protocols at a decision point | Proposed | |
 | [0014](0014-an-actor-is-not-an-account-and-not-a-key.md) | An actor is not an account and not a key | Proposed; the identifier is open | |
 | [0015](0015-the-shared-rules.md) | The shared rules | Established | the owner's shared project rules |
-| [0016](0016-a-record-names-its-own-keys.md) | A record is identified by its root, and names its own keys | Proposed, needs validation | |
+| [0016](0016-a-record-names-its-own-keys.md) | A record is identified by its root, and names its own keys | Established, with RFC 002; one key to change the keys holds for the first format | the owner, 2026-12-30 |
 | [0017](0017-the-architect-builds-the-ground.md) | The architect builds the ground | Established; what it covers and the rest of how the build is reviewed are proposed | the owner, 2026-12-28, for who builds; 2026-12-29, for a third reading before the tag |
 | [0018](0018-the-schedule-holds-no-calendar.md) | The schedule is an order with conditions, and holds no calendar | Established; what counts as a necessary date, and what a cycle is without a length, are proposed | the owner, 2026-12-29 |
 

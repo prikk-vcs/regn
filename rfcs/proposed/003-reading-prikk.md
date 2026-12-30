@@ -8,7 +8,7 @@
 |---|---|
 | **Author** | The architect |
 | **Date** | 2026-12-28 |
-| **Depends on** | [RFC 002](002-statements-and-the-record-format.md). **Prikk 0.74.0, published**, for the release; the measurements run on the newest published Prikk until then. |
+| **Depends on** | [RFC 002](../accepted/002-statements-and-the-record-format.md). **Prikk 0.74.0, published**, for the release; the measurements run on the newest published Prikk until then. |
 | **Decision records** | It supplies the evidence that [ADR 0006](../../docs/src/adr/0006-records-live-in-prikk-history.md) and [ADR 0016](../../docs/src/adr/0016-a-record-names-its-own-keys.md) still need. |
 
 *The form.* This RFC keeps the headings of the template, with one difference: section 3 is "What was measured", section 4 "What is not measured yet", and section 5 holds goals and non-goals together. What is true today is, for this RFC, what was measured.
@@ -26,7 +26,7 @@
 
 ## 2. Problem and motivation
 
-[RFC 002](002-statements-and-the-record-format.md) defines what a statement says about itself: its record, and the key of its speaker. Whether that is true is decided here, from Prikk's history. This RFC measures what Prikk's command reports, lists what it does not report, and designs the one crate that turns the reports into regn's vocabulary, so that every gap ends in "not judged" and none in a pass.
+[RFC 002](../accepted/002-statements-and-the-record-format.md) defines what a statement says about itself: its record, and the key of its speaker. Whether that is true is decided here, from Prikk's history. This RFC measures what Prikk's command reports, lists what it does not report, and designs the one crate that turns the reports into regn's vocabulary, so that every gap ends in "not judged" and none in a pass.
 
 ## 3. What was measured
 

@@ -57,7 +57,7 @@ These forces come from the charter. The alternatives below are weighed against t
 
 ## 3. The central decision: where signed statements live
 
-**Status: proposed, and needs validation.** Decision record: [ADR 0006](../adr/0006-records-live-in-prikk-history.md).
+**Status: decided by the owner on 2026-12-30, for the first records. Its validation goes on in phase 1** (section 3.5). Decision record: [ADR 0006](../adr/0006-records-live-in-prikk-history.md).
 
 ### 3.1 The options
 
@@ -265,7 +265,7 @@ Step 1 costs nothing more than keeping host-assigned identifiers out of signed r
 | Prikk through its CLI only | proposed | Prikk rules that its CLI is the interface to build on. Section 6. |
 | Documentation as an mdBook | established | A shared rule of the owner's projects. |
 | No cryptography in regn | proposed | It follows from section 3. |
-| A strict form of JSON for statement files, read by code of regn's own | proposed, RFC 002 | regn must read JSON in any case, since Prikk's reports are JSON. TOML and a general JSON library are the alternatives; RFC 002 weighs them. |
+| A strict form of JSON for statement files, read by code of regn's own | accepted with RFC 002, 2026-12-30 | regn must read JSON in any case, since Prikk's reports are JSON. TOML and a general JSON library are the alternatives; RFC 002 weighs them. |
 | Lints as errors; no `unsafe`; the common ways in which shipped code ends the program unasked are taken away by lints; a defect of regn ends with one fixed message and exit code 1 | **built**, RFC 001 | Prikk's workspace lints are the starting point. RFC 001 adds to them, and its gate `proof` shows every one of them to fail on a planted fault. The lints do not take away every way: RFC 001, section 7.3, says what else holds the rule that shipped code never panics on input. |
 | Dependencies: each one measured, justified and locked; no standing exception to an advisory | **built**, RFC 001 | As Planeter's dependency policy does. The policy and its two ledgers are on the page [Dependencies](../project/dependencies.md). |
 | Templates compiled into the program, for pages | proposed | The same templates serve the tool and the host. |
@@ -295,7 +295,7 @@ The studies were written before the project had a name, against Prikk 0.68.0 and
 
 ## 14. Open design questions
 
-These belong to the architect and are settled in RFCs. Questions that belong to the owner are in [Open questions](../project/open-questions.md).
+These belong to the architect and are settled in RFCs. Questions that belong to the owner are in [Open questions](../project/open-questions.md). **DQ-1, DQ-2, DQ-3 and DQ-5 are settled:** the owner accepted RFC 002 on 2026-12-30. So is the first rule of DQ-13.
 
 | ID | Question | Leaning | Settled in |
 |---|---|---|---|
@@ -309,7 +309,7 @@ These belong to the architect and are settled in RFCs. Questions that belong to 
 | DQ-8 | Outbound HTTPS from a host: a confined subprocess, or a client inside the program. | A confined subprocess, as Planeter's server does. | RFC on following |
 | DQ-9 | The lowest Rust version, and the pinned toolchain. | 1.85, as Prikk's: whoever can build Prikk can build regn. One pinned compiler for developers, CI and releases. | RFC 001 |
 | DQ-10 | A patch on which Prikk reports a signer other than the key that the statement names. | *Not judged*, until Prikk shows every signer. | RFC 003 |
-| DQ-11 | The direction of following over `prikk remote`: a host pulls records from their owners, people push their records to a host, or both. | Undecided until `remote` is released and measured. Pulling needs no way in to a host. Pushing makes a person's own machine the origin, and moving to another host one command. | RFC on following |
+| DQ-11 | The direction of following over `prikk remote`: a host pulls records from their owners, people push their records to a host, or both. | Undecided until `remote` is released and measured. Pulling needs no way in to a host; but to pull over ssh, a host must hold a secret of its own that every place which it follows trusts, and a host that is pushed to holds none. Pushing makes a person's own machine the origin, and moving to another host one command. | RFC on following |
 | DQ-12 | Where a host's credentials for its sources are kept: an ssh identity, a token of a forge. | In the operator's own configuration, never in regn's database. | RFC on following |
-| DQ-13 | What a record does when one of its keys is lost or stolen: more than one key to change the keys, a waiting time, a way to end a record. | Undecided. The first format lets any one key in force change the keys, and says so. Examined on 2026-12-30: several seals on one block are not a sound rule, because a seal can come later; agreement as statements in the history is, and it is a change of the format (RFC 002, sections 13 and 14). | RFC 002 for the first rule; an RFC of its own for agreement by several keys, before decision point 1; the RFC on actors and keys for the rest |
+| DQ-13 | What a record does when one of its keys is lost or stolen: more than one key to change the keys, a waiting time, a way to end a record. | The first rule is decided: the first format lets any one key in force change the keys, and says so (the owner, 2026-12-30). The rest is undecided. Examined on 2026-12-30: several seals on one block are not a sound rule, because a seal can come later; agreement as statements in the history is, and it is a change of the format (RFC 002, sections 13 and 14). | RFC 002 for the first rule; an RFC of its own for agreement by several keys, before decision point 1; the RFC on actors and keys for the rest |
 | DQ-14 | Reading a branch that a copy received and did not adopt, as a copy fed from a forge holds it. | One way of reading for every sort of copy, if its cost allows; else a second way for received branches. Until then regn refuses such a branch in plain words. | RFC on following |

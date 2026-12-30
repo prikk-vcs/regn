@@ -25,12 +25,13 @@ A handoff has no state of its own. It inherits the state of its RFC: under an RF
 
 | No. | RFC | Builds | Note |
 |---|---|---|---|
-| 002 | [Statements and the record format](proposed/002-statements-and-the-record-format.md) | 0.2.0 | A second version: a statement names its speaker's key and its record, and a record names its own keys. Before it is accepted: one measurement of RFC 003, and the owner's answers to OQ-1, OQ-2, OQ-14 and OQ-16. |
-| 003 | [Reading Prikk](proposed/003-reading-prikk.md) | 0.3.0 | A second version: what was measured, what was not, and the design on the measured part. It is not ready to be accepted until its open measurements are made and its open points of design are closed. |
+| 003 | [Reading Prikk](proposed/003-reading-prikk.md) | 0.3.0 | A second version: what was measured, what was not, and the design on the measured part. The measurements that its acceptance waited for are made, and its open points of design are closed. It waits for the owner's acceptance. |
 
 ## Accepted
 
-None.
+| No. | RFC | Builds | Note |
+|---|---|---|---|
+| 002 | [Statements and the record format](accepted/002-statements-and-the-record-format.md) | 0.2.0 | A statement names its speaker's key and its record, and a record names its own keys. Accepted by the owner on 2026-12-30, with the answers to OQ-1, OQ-2, OQ-14 and OQ-16. Its handoff is not yet written. The build waits for the authorization of the foundation and for a development team (the roadmap, D-1 and D-2). |
 
 ## Implemented
 
