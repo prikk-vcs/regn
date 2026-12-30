@@ -3,7 +3,7 @@
 [workspace]
 resolver = "3"
 # Each crate is named. No pattern takes in a folder by its place.
-members = ["crates/regn"]
+members = ["crates/regn", "crates/regn-json"]
 
 [workspace.package]
 version = "0.1.0"

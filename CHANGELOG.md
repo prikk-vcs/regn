@@ -10,6 +10,7 @@ change anything, and says so here. A release tag is the bare version, with no le
 
 ## Unreleased
 
+- **The crate `regn-json` exists:** a reader and a writer for JSON, for the later crates. The command does not use it yet, and nothing that a person can run has changed.
 - **RFC 002, "Statements and the record format", is accepted.** The owner decided on 2026-12-30: signed statements live in Prikk history; any project may keep a record from the start, in a small Prikk repository; the project keeps the core list of kinds of work, with each format; and one key is enough to change the keys of a record in the first format, with the risk of that said openly. Nothing of it is built yet.
 - **The attack that regn's model is built against is measured**, on Prikk 0.72.0: a patch whose signature was replaced, and one with a second signature. The rule for a statement's speaker held in every case. RFC 003, section 3.5, has the results. Three of them are held back at the request of the Prikk team until a Prikk release corrects what they show.
 

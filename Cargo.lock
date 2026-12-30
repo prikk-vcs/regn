@@ -5,3 +5,7 @@ version = 4
 [[package]]
 name = "regn"
 version = "0.1.0"
+
+[[package]]
+name = "regn-json"
+version = "0.1.0"

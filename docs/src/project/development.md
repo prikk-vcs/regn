@@ -9,7 +9,7 @@
 
 ## 1. What exists today
 
-**The documents, and the ground.** regn is a Cargo workspace with one crate: the command `regn`, which prints its version and its help and does nothing else. Around it stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
+**The documents, the ground, and the first base crate.** regn is a Cargo workspace. Its command, `regn`, prints its version and its help and does nothing else yet. Beside it stands `regn-json`, the reader and the writer of JSON that the later crates use; the command does not use it yet. It is the first unit of the handoff of RFC 002, built ahead of the rest ([ADR 0019](../adr/0019-the-architect-builds-the-base-crates.md)). Around them stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
 
 | Where | What |
 |---|---|
@@ -25,6 +25,7 @@
 | `clippy.toml` | The one call that only one function may make. |
 | `deny.toml` | What a dependency must satisfy. |
 | `crates/regn/` | The command. |
+| `crates/regn-json/` | A reader and a writer for JSON. The reader is told what a caller allows, and names the first fault of a text with its place. It depends on no crate. |
 | `tools/` | The script of the gates, the guard for heavy runs, the versions of the tools that the gates need, the planted faults that prove the gates, and the tests of the scripts. |
 | `.github/workflows/` | `ci.yml` runs the gates on every push and pull request. `docs.yml` publishes the site. |
 | `.gitattributes` | A checkout does not change a file: regn checks signed text, and a signature is made over bytes. |
@@ -73,7 +74,7 @@ The rules marked *(given)* are established: the owner or a shared rule of the ow
 
 | | |
 |---|---|
-| **The crates** | One today: `crates/regn/`, the command. A crate arrives with the RFC that needs it. The workspace names each of its crates, and holds no pattern that takes in a folder by its place. Every crate stands in a folder of its own under `crates/`, and no manifest stands anywhere else. *(gates `repo` and `layers`)* |
+| **The crates** | Two today: `crates/regn/`, the command, and `crates/regn-json/`. A crate arrives with the RFC that needs it. The workspace names each of its crates, and holds no pattern that takes in a folder by its place. Every crate stands in a folder of its own under `crates/`, and no manifest stands anywhere else. *(gates `repo` and `layers`)* |
 | **A manifest** | It holds what a list names, and nothing else: see below. *(gate `repo`)* |
 | **The compiler** | One for developers, CI and releases. `rust-toolchain.toml` names it by its exact version, and `rustup` reads that file. A gate that builds fails with any other compiler. It is moved on purpose, at the start of a cycle, in a commit of its own. |
 | **The lowest Rust version** | 1.85, as Prikk's: whoever can build Prikk can build regn. *(gate `msrv`)* |

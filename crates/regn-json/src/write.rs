@@ -1,0 +1,96 @@
+//! The writer.
+//!
+//! It has one layout: two spaces for each level, every object and every array with one member
+//! on each line, an empty one as `{}` or `[]`, and a line feed at the end of each line and of
+//! the text.
+
+#[cfg(test)]
+mod tests;
+
+use crate::{Node, Value};
+
+/// Writes `value` as a text of JSON, in the one layout of this crate.
+///
+/// A string is written with `\"` and `\\`, a character below U+0020 as `\u00XX`, and every
+/// other character as itself. A number is written as it is spelled. The keys of an object
+/// stand in the order in which the value holds them.
+#[must_use]
+pub fn write(value: &Value) -> String {
+    let mut text = String::new();
+    put_value(&mut text, value, 0);
+    text.push('\n');
+    text
+}
+
+/// Writes one value. `level` is how deep it stands.
+fn put_value(text: &mut String, value: &Value, level: usize) {
+    let inner = level.saturating_add(1);
+    match value {
+        Value::Object(members) if members.is_empty() => text.push_str("{}"),
+        Value::Object(members) => {
+            let mut before = "{\n";
+            for member in members {
+                text.push_str(before);
+                put_indentation(text, inner);
+                put_string(text, &member.key);
+                text.push_str(": ");
+                put_value(text, &member.value.value, inner);
+                before = ",\n";
+            }
+            text.push('\n');
+            put_indentation(text, level);
+            text.push('}');
+        }
+        Value::Array(members) if members.is_empty() => text.push_str("[]"),
+        Value::Array(members) => {
+            let mut before = "[\n";
+            for Node { value: member, .. } in members {
+                text.push_str(before);
+                put_indentation(text, inner);
+                put_value(text, member, inner);
+                before = ",\n";
+            }
+            text.push('\n');
+            put_indentation(text, level);
+            text.push(']');
+        }
+        Value::String(string) => put_string(text, string),
+        Value::Number(number) => text.push_str(number.spelling()),
+        Value::True => text.push_str("true"),
+        Value::False => text.push_str("false"),
+        Value::Null => text.push_str("null"),
+    }
+}
+
+/// Writes the indentation of a level.
+fn put_indentation(text: &mut String, level: usize) {
+    for _ in 0..level {
+        text.push_str("  ");
+    }
+}
+
+/// Writes a string between its quotes.
+fn put_string(text: &mut String, string: &str) {
+    text.push('"');
+    for character in string.chars() {
+        match character {
+            '"' | '\\' => {
+                text.push('\\');
+                text.push(character);
+            }
+            '\u{0000}'..='\u{001F}' => {
+                text.push_str("\\u00");
+                let code = u32::from(character);
+                for digit in [code.checked_shr(4), Some(code & 0xF)] {
+                    text.push(
+                        digit
+                            .and_then(|digit| char::from_digit(digit, 16))
+                            .unwrap_or('0'),
+                    );
+                }
+            }
+            plain => text.push(plain),
+        }
+    }
+    text.push('"');
+}

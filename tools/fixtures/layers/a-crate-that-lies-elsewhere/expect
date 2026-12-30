@@ -1,2 +1,2 @@
-regn-json: its manifest is `tools/regn-json/Cargo.toml`, and not `crates/regn-json/Cargo.toml`
-regn: it takes `regn-json` from the path `tools/regn-json`, and not from `crates/regn-json`
+regn-extra: its manifest is `tools/regn-extra/Cargo.toml`, and not `crates/regn-extra/Cargo.toml`
+regn: it takes `regn-extra` from the path `tools/regn-extra`, and not from `crates/regn-extra`
