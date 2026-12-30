@@ -10,26 +10,36 @@
     clippy::disallowed_methods
 )]
 
-use super::write;
-use crate::{Member, Node, Number, Value};
+use super::{Unwritable, write};
+use crate::{Member, Node, Number, Options, Value, read};
 
 /// A string value.
 fn string(text: &str) -> Value {
     Value::String(text.to_owned())
 }
 
+/// The text of a value that the writer writes.
+fn written(value: &Value) -> String {
+    write(value).unwrap()
+}
+
+/// An array in an array, `levels` deep, with a string innermost.
+fn nested(levels: usize) -> Value {
+    (0..levels).fold(string("x"), |inner, _| Value::Array(vec![Node::of(inner)]))
+}
+
 // holds: CAP-4
 #[test]
 fn a_value_that_holds_nothing_is_one_line() {
-    assert_eq!(write(&Value::Object(Vec::new())), "{}\n");
-    assert_eq!(write(&Value::Array(Vec::new())), "[]\n");
-    assert_eq!(write(&string("")), "\"\"\n");
-    assert_eq!(write(&Value::True), "true\n");
-    assert_eq!(write(&Value::False), "false\n");
-    assert_eq!(write(&Value::Null), "null\n");
-    assert_eq!(write(&Value::Number(Number::from(42))), "42\n");
+    assert_eq!(written(&Value::Object(Vec::new())), "{}\n");
+    assert_eq!(written(&Value::Array(Vec::new())), "[]\n");
+    assert_eq!(written(&string("")), "\"\"\n");
+    assert_eq!(written(&Value::True), "true\n");
+    assert_eq!(written(&Value::False), "false\n");
+    assert_eq!(written(&Value::Null), "null\n");
+    assert_eq!(written(&Value::Number(Number::from(42))), "42\n");
     assert_eq!(
-        write(&Value::Number(Number::new("-1.50e+3").unwrap())),
+        written(&Value::Number(Number::new("-1.50e+3").unwrap())),
         "-1.50e+3\n"
     );
 }
@@ -69,7 +79,7 @@ fn every_object_and_every_array_has_one_member_on_each_line() {
   }
 }
 ";
-    assert_eq!(write(&value), expected);
+    assert_eq!(written(&value), expected);
 }
 
 // holds: CAP-4
@@ -79,28 +89,102 @@ fn the_keys_stand_in_the_order_given() {
         Member::of("b", string("1")),
         Member::of("a", string("2")),
     ]);
-    assert_eq!(write(&value), "{\n  \"b\": \"1\",\n  \"a\": \"2\"\n}\n");
+    assert_eq!(written(&value), "{\n  \"b\": \"1\",\n  \"a\": \"2\"\n}\n");
 }
 
 // holds: SEC-4
 #[test]
 fn a_string_has_one_spelling() {
-    assert_eq!(write(&string("a\"b\\c")), "\"a\\\"b\\\\c\"\n");
-    assert_eq!(write(&string("/")), "\"/\"\n");
-    assert_eq!(write(&string("é雨😀")), "\"é雨😀\"\n");
+    assert_eq!(written(&string("a\"b\\c")), "\"a\\\"b\\\\c\"\n");
+    assert_eq!(written(&string("/")), "\"/\"\n");
+    assert_eq!(written(&string("é雨😀")), "\"é雨😀\"\n");
     // A character below U+0020 cannot stand in a string of JSON as itself.
     assert_eq!(
-        write(&string("\u{0000}\t\n\u{001B}\u{001F}")),
+        written(&string("\u{0000}\t\n\u{001B}\u{001F}")),
         "\"\\u0000\\u0009\\u000a\\u001b\\u001f\"\n"
     );
     // Every other character stands for itself, also one that shows nothing.
     assert_eq!(
-        write(&string("\u{007F}\u{200B}\u{202E}")),
+        written(&string("\u{007F}\u{200B}\u{202E}")),
         "\"\u{007F}\u{200B}\u{202E}\"\n"
     );
     // A key is written as a string is.
     assert_eq!(
-        write(&Value::Object(vec![Member::of("a\"\n", Value::Null)])),
+        written(&Value::Object(vec![Member::of("a\"\n", Value::Null)])),
         "{\n  \"a\\\"\\u000a\": null\n}\n"
+    );
+}
+
+// holds: SEC-4
+#[test]
+fn a_value_with_a_key_twice_is_not_written() {
+    let twice = Value::Object(vec![
+        Member::of("a", Value::Null),
+        Member::of("a", Value::True),
+    ]);
+    assert_eq!(write(&twice), Err(Unwritable::KeyTwice));
+    // Also in an inner object, and in an object of an array.
+    let inner = Value::Object(vec![Member::of("b", twice.clone())]);
+    assert_eq!(write(&inner), Err(Unwritable::KeyTwice));
+    assert_eq!(
+        write(&Value::Array(vec![Node::of(string("x")), Node::of(twice)])),
+        Err(Unwritable::KeyTwice)
+    );
+    // The same key in two objects is written.
+    let one = Value::Object(vec![Member::of("a", Value::Null)]);
+    let two = Value::Array(vec![Node::of(one.clone()), Node::of(one)]);
+    assert!(write(&two).is_ok());
+    // Keys that differ in their case, or by a space, are two keys.
+    let near = Value::Object(vec![
+        Member::of("a", Value::Null),
+        Member::of("A", Value::Null),
+        Member::of("a ", Value::Null),
+    ]);
+    assert!(write(&near).is_ok());
+}
+
+// holds: SEC-4
+#[test]
+fn a_value_deeper_than_the_ceiling_is_not_written() {
+    assert_eq!(Options::MOST_LEVELS, 128);
+    let deepest = write(&nested(128)).unwrap();
+    assert_eq!(write(&nested(129)), Err(Unwritable::TooDeep));
+    assert_eq!(write(&nested(5_000)), Err(Unwritable::TooDeep));
+    // An object opens a level as an array does.
+    let objects = |levels: usize| {
+        (0..levels).fold(string("x"), |inner, _| {
+            Value::Object(vec![Member::of("a", inner)])
+        })
+    };
+    assert!(write(&objects(128)).is_ok());
+    assert_eq!(write(&objects(129)), Err(Unwritable::TooDeep));
+    let empty_object_at_the_ceiling = (0..128).fold(Value::Object(Vec::new()), |inner, _| {
+        Value::Array(vec![Node::of(inner)])
+    });
+    assert_eq!(
+        write(&empty_object_at_the_ceiling),
+        Err(Unwritable::TooDeep)
+    );
+    // An empty array or object opens a level as well.
+    let empty_at_the_ceiling = (0..128).fold(Value::Array(Vec::new()), |inner, _| {
+        Value::Array(vec![Node::of(inner)])
+    });
+    assert_eq!(write(&empty_at_the_ceiling), Err(Unwritable::TooDeep));
+    // What the writer wrote at the ceiling, a reader that allows every depth reads.
+    let wide = Options {
+        whole_text_is_an_object: false,
+        only_text_values: false,
+        only_the_two_escapes: false,
+        keys_of_regns_shape: false,
+        refused: |_| false,
+        deepest_level: usize::MAX,
+        most_members_of_an_array: usize::MAX,
+        most_bytes_of_a_string: usize::MAX,
+    };
+    assert!(
+        read(&deepest, &wide)
+            .unwrap()
+            .value
+            .holds_the_same_as(&nested(128))
     );
 }

@@ -16,6 +16,10 @@ pub struct Place {
 
 impl Place {
     /// The place of a value that was not read from a text.
+    ///
+    /// No line of a text has the number 0, so nothing that was read stands here. It is no
+    /// place to show to a person: a caller that prints places asks first whether a place is
+    /// this one.
     pub const NONE: Self = Self {
         line: 0,
         column: 0,

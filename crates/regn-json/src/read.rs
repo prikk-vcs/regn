@@ -1,7 +1,7 @@
 //! The reader.
 //!
 //! It reads a text from its start and stops at the first byte at which a fault is known.
-//! Where two faults are known at one byte, it names the one that stands higher in [`Kind`]:
+//! Where two faults are known at one byte, it names the one that stands higher in [`KindOfFault`]:
 //! that is the order of RFC 002, section 7.3, and a fault of the syntax comes last.
 
 #[cfg(test)]
@@ -14,8 +14,8 @@ use crate::{Member, Node, Number, Place, Value};
 
 /// What a caller allows in a text.
 ///
-/// Every bound is the caller's. The reader calls itself once for each level of nesting, so
-/// `deepest_level` also bounds how deep its calls go.
+/// Every bound is the caller's, but one. The reader calls itself once for each level of
+/// nesting, so it goes no deeper than [`Options::MOST_LEVELS`], whatever a caller allows.
 #[derive(Debug, Clone, Copy)]
 pub struct Options {
     /// The whole text must be an object. Else any value may be the whole text.
@@ -26,27 +26,42 @@ pub struct Options {
     /// In a string, only the escapes `\"` and `\\` are allowed. Else every escape of JSON.
     pub only_the_two_escapes: bool,
     /// A key is made of lower-case ASCII letters, digits and `_`, and begins with a letter.
+    /// The shape is asked of the spelling: a `\` in a key breaks it, whatever the escape
+    /// stands for.
     pub keys_of_regns_shape: bool,
     /// Says which characters no string and no key may hold, as themselves or through an
-    /// escape.
+    /// escape. It is also asked for a character that stands where an escape breaks.
     pub refused: fn(char) -> bool,
     /// The deepest level of nesting. The object or array that is the whole text is level 1.
+    /// A bound above [`Options::MOST_LEVELS`] is taken as that.
     pub deepest_level: usize,
-    /// The most members that an array may have.
-    pub most_members: usize,
-    /// The most bytes of the text that a string or a key stands for.
-    pub most_bytes: usize,
+    /// The most members that an array may have. An object has no bound of its own: the
+    /// length of the text bounds it.
+    pub most_members_of_an_array: usize,
+    /// The most bytes of the text that one string, or one key, stands for. It is no bound of
+    /// the whole text.
+    pub most_bytes_of_a_string: usize,
+}
+
+impl Options {
+    /// The deepest level that the reader reads and the writer writes, whatever a caller
+    /// allows. The calls of this crate go as deep as a value does, and no text may end the
+    /// program through them.
+    pub const MOST_LEVELS: usize = 128;
 }
 
 /// What kind of fault a text has.
 ///
-/// The order is the order in which two faults at one byte are decided: the higher one is
-/// named.
+/// The order is the order in which two faults at one place are decided: the higher one is
+/// named. **A character is one place:** every fault of a character is named at the byte at
+/// which the character begins.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
+pub enum KindOfFault {
     /// The first character that is not white space is not `{`, where an object was asked for.
     NotAnObject,
-    /// After the value that is the whole text stands something that is not white space.
+    /// After the value that is the whole text stands something that is not white space. A
+    /// number ends where its spelling ends: of `01` as a whole text, the `1` is text after
+    /// the end.
     TextAfterTheEnd,
     /// A number, `true`, `false` or `null`, where only text values are allowed.
     ValueNotAllowed,
@@ -77,8 +92,9 @@ pub enum Kind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fault {
     /// What kind of fault it is.
-    pub kind: Kind,
-    /// The first byte at which the fault is known.
+    pub kind: KindOfFault,
+    /// Where the fault is known: the byte at which the character begins that shows it, or
+    /// the end of the text.
     pub place: Place,
 }
 
@@ -95,15 +111,15 @@ pub fn read(text: &str, options: &Options) -> Result<Node, Fault> {
     };
     reader.skip_white_space();
     let Some(first) = reader.peek() else {
-        return Err(reader.fault(Kind::Syntax));
+        return Err(reader.fault(KindOfFault::Syntax));
     };
     if options.whole_text_is_an_object && first != '{' {
-        return Err(reader.fault(Kind::NotAnObject));
+        return Err(reader.fault(KindOfFault::NotAnObject));
     }
     let whole = reader.value(1)?;
     reader.skip_white_space();
     if reader.peek().is_some() {
-        return Err(reader.fault(Kind::TextAfterTheEnd));
+        return Err(reader.fault(KindOfFault::TextAfterTheEnd));
     }
     Ok(whole)
 }
@@ -127,8 +143,8 @@ const NUMBERS: Options = Options {
     keys_of_regns_shape: false,
     refused: nothing_is_refused,
     deepest_level: 0,
-    most_members: 0,
-    most_bytes: 0,
+    most_members_of_an_array: 0,
+    most_bytes_of_a_string: 0,
 };
 
 /// Refuses no character.
@@ -170,7 +186,7 @@ impl Reader<'_, '_> {
     }
 
     /// Returns a fault of this kind at the place of the next character.
-    fn fault(&self, kind: Kind) -> Fault {
+    fn fault(&self, kind: KindOfFault) -> Fault {
         Fault {
             kind,
             place: self.place,
@@ -187,12 +203,14 @@ impl Reader<'_, '_> {
     /// Returns the fault that is known at the first byte of a value, if there is one: a value
     /// that is not allowed, or a level that is too deep. `level` is the level that an object
     /// or an array would open here.
-    fn fault_at_the_start_of_a_value(&self, level: usize) -> Option<Kind> {
+    fn fault_at_the_start_of_a_value(&self, level: usize) -> Option<KindOfFault> {
         match self.peek()? {
             '-' | '0'..='9' | 't' | 'f' | 'n' if self.options.only_text_values => {
-                Some(Kind::ValueNotAllowed)
+                Some(KindOfFault::ValueNotAllowed)
             }
-            '{' | '[' if level > self.options.deepest_level => Some(Kind::TooDeep),
+            '{' | '[' if level > self.options.deepest_level.min(Options::MOST_LEVELS) => {
+                Some(KindOfFault::TooDeep)
+            }
             _ => None,
         }
     }
@@ -216,7 +234,7 @@ impl Reader<'_, '_> {
             Some('n') => self.word("null", Value::Null)?,
             _ => {
                 return Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place,
                 });
             }
@@ -239,14 +257,14 @@ impl Reader<'_, '_> {
             let key_place = self.place;
             if self.take() != Some('"') {
                 return Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place: key_place,
                 });
             }
             let (key, closing) = self.string(true)?;
             if !keys.insert(key.clone()) {
                 return Err(Fault {
-                    kind: Kind::KeyTwice,
+                    kind: KindOfFault::KeyTwice,
                     place: closing,
                 });
             }
@@ -254,7 +272,7 @@ impl Reader<'_, '_> {
             let colon = self.place;
             if self.take() != Some(':') {
                 return Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place: colon,
                 });
             }
@@ -272,7 +290,7 @@ impl Reader<'_, '_> {
                 Some('}') => return Ok(Value::Object(members)),
                 _ => {
                     return Err(Fault {
-                        kind: Kind::Syntax,
+                        kind: KindOfFault::Syntax,
                         place: next,
                     });
                 }
@@ -297,10 +315,10 @@ impl Reader<'_, '_> {
                 self.peek(),
                 Some('{' | '[' | '"' | '-' | '0'..='9' | 't' | 'f' | 'n')
             );
-            if begins_a_value && members.len() >= self.options.most_members {
+            if begins_a_value && members.len() >= self.options.most_members_of_an_array {
                 let kind = self
                     .fault_at_the_start_of_a_value(inner)
-                    .unwrap_or(Kind::TooMany);
+                    .unwrap_or(KindOfFault::TooMany);
                 return Err(self.fault(kind));
             }
             members.push(self.value(inner)?);
@@ -311,7 +329,7 @@ impl Reader<'_, '_> {
                 Some(']') => return Ok(Value::Array(members)),
                 _ => {
                     return Err(Fault {
-                        kind: Kind::Syntax,
+                        kind: KindOfFault::Syntax,
                         place: next,
                     });
                 }
@@ -328,40 +346,53 @@ impl Reader<'_, '_> {
             let place = self.place;
             let Some(character) = self.take() else {
                 return Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place,
                 });
             };
             let (stands_for, last) = match character {
                 '"' if shaped && text.is_empty() => {
                     return Err(Fault {
-                        kind: Kind::KeyShape,
+                        kind: KindOfFault::KeyShape,
                         place,
                     });
                 }
                 '"' => return Ok((text, place)),
                 other if shaped && !fits_the_shape(other, text.is_empty()) => {
                     return Err(Fault {
-                        kind: Kind::KeyShape,
+                        kind: KindOfFault::KeyShape,
                         place,
                     });
                 }
                 '\\' => self.escape()?,
                 '\u{0000}'..='\u{001F}' => {
-                    return Err(self.wrong_in_a_string(Some(character), place));
+                    // A control character cannot stand here as itself. Where the caller
+                    // does not refuse it, that is a fault of the syntax, which comes last:
+                    // a string that it would make too long is too long.
+                    let fault = self.wrong_in_a_string(Some(character), place);
+                    let length = text.len().saturating_add(character.len_utf8());
+                    if fault.kind == KindOfFault::Syntax
+                        && length > self.options.most_bytes_of_a_string
+                    {
+                        return Err(Fault {
+                            kind: KindOfFault::TooLong,
+                            place,
+                        });
+                    }
+                    return Err(fault);
                 }
                 plain => (plain, place),
             };
             if (self.options.refused)(stands_for) {
                 return Err(Fault {
-                    kind: Kind::RefusedCharacter,
+                    kind: KindOfFault::RefusedCharacter,
                     place: last,
                 });
             }
             text.push(stands_for);
-            if text.len() > self.options.most_bytes {
+            if text.len() > self.options.most_bytes_of_a_string {
                 return Err(Fault {
-                    kind: Kind::TooLong,
+                    kind: KindOfFault::TooLong,
                     place: last,
                 });
             }
@@ -373,9 +404,9 @@ impl Reader<'_, '_> {
     /// syntax.
     fn wrong_in_a_string(&self, character: Option<char>, place: Place) -> Fault {
         let kind = if character.is_some_and(self.options.refused) {
-            Kind::RefusedCharacter
+            KindOfFault::RefusedCharacter
         } else {
-            Kind::Syntax
+            KindOfFault::Syntax
         };
         Fault { kind, place }
     }
@@ -389,11 +420,11 @@ impl Reader<'_, '_> {
             return match character {
                 Some(same @ ('"' | '\\')) => Ok((same, place)),
                 Some(_) => Err(Fault {
-                    kind: Kind::EscapeNotAllowed,
+                    kind: KindOfFault::EscapeNotAllowed,
                     place,
                 }),
                 None => Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place,
                 }),
             };
@@ -427,7 +458,7 @@ impl Reader<'_, '_> {
             let (second, end) = self.four_digits()?;
             if !(0xDC00..=0xDFFF).contains(&second) {
                 return Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place: end,
                 });
             }
@@ -441,7 +472,7 @@ impl Reader<'_, '_> {
         match char::from_u32(code) {
             Some(stands_for) => Ok((stands_for, last)),
             None => Err(Fault {
-                kind: Kind::Syntax,
+                kind: KindOfFault::Syntax,
                 place: last,
             }),
         }
@@ -471,7 +502,7 @@ impl Reader<'_, '_> {
         match self.peek() {
             Some('0') => self.keep(&mut spelling),
             Some('1'..='9') => self.keep_digits(&mut spelling),
-            _ => return Err(self.fault(Kind::Syntax)),
+            _ => return Err(self.fault(KindOfFault::Syntax)),
         }
         if self.peek() == Some('.') {
             self.keep(&mut spelling);
@@ -504,7 +535,7 @@ impl Reader<'_, '_> {
     /// Takes digits into a spelling, and names a fault where none stands here.
     fn one_digit_or_more(&mut self, spelling: &mut String) -> Result<(), Fault> {
         if !matches!(self.peek(), Some('0'..='9')) {
-            return Err(self.fault(Kind::Syntax));
+            return Err(self.fault(KindOfFault::Syntax));
         }
         self.keep_digits(spelling);
         Ok(())
@@ -516,7 +547,7 @@ impl Reader<'_, '_> {
             let place = self.place;
             if self.take() != Some(expected) {
                 return Err(Fault {
-                    kind: Kind::Syntax,
+                    kind: KindOfFault::Syntax,
                     place,
                 });
             }

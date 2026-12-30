@@ -13,7 +13,7 @@
     clippy::disallowed_methods
 )]
 
-use regn_json::{Member, Node, Number, Options, Place, Value, read, write};
+use regn_json::{Member, Node, Number, Options, Value, read, write};
 
 /// The fixed number that every generated test starts from.
 const START: u64 = 0x2026_1230_0002_0001;
@@ -110,8 +110,8 @@ const ORDINARY: Options = Options {
     keys_of_regns_shape: false,
     refused: none,
     deepest_level: 8,
-    most_members: 64,
-    most_bytes: 1024,
+    most_members_of_an_array: 64,
+    most_bytes_of_a_string: 1024,
 };
 
 /// Everything narrowed, as a statement file is read.
@@ -122,8 +122,8 @@ const STRICT: Options = Options {
     keys_of_regns_shape: true,
     refused: listed,
     deepest_level: 8,
-    most_members: 64,
-    most_bytes: 1024,
+    most_members_of_an_array: 64,
+    most_bytes_of_a_string: 1024,
 };
 
 /// Makes a text of up to seven characters.
@@ -165,39 +165,16 @@ fn a_value(dice: &mut Dice, level: usize) -> Value {
     }
 }
 
-/// Returns a value without the places that a reader gave it.
-fn without_places(value: Value) -> Value {
-    match value {
-        Value::Object(members) => Value::Object(
-            members
-                .into_iter()
-                .map(|member| Member {
-                    key: member.key,
-                    key_place: Place::NONE,
-                    value: Node::of(without_places(member.value.value)),
-                })
-                .collect(),
-        ),
-        Value::Array(members) => Value::Array(
-            members
-                .into_iter()
-                .map(|member| Node::of(without_places(member.value)))
-                .collect(),
-        ),
-        other => other,
-    }
-}
-
 // holds: CAP-4
 #[test]
 fn what_the_writer_wrote_is_read_back_as_the_same_value() {
     let mut dice = Dice(START);
     for _ in 0..ROUNDS {
         let value = a_value(&mut dice, 0);
-        let text = write(&value);
+        let text = write(&value).unwrap();
         let read_back =
             read(&text, &ORDINARY).unwrap_or_else(|fault| panic!("{fault:?} in {text:?}"));
-        assert_eq!(without_places(read_back.value), value, "{text:?}");
+        assert!(read_back.value.holds_the_same_as(&value), "{text:?}");
         assert!(text.ends_with('\n') && !text.contains('\r') && !text.contains('\t'));
     }
 }
@@ -209,7 +186,7 @@ fn a_text_that_was_cut_off_or_changed_gives_a_value_or_a_fault() {
     let mut faults = 0;
     let mut values = 0;
     for _ in 0..ROUNDS {
-        let mut characters: Vec<char> = write(&a_value(&mut dice, 0)).chars().collect();
+        let mut characters: Vec<char> = write(&a_value(&mut dice, 0)).unwrap().chars().collect();
         for _ in 0..=dice.below(3) {
             let at = dice.below(characters.len() + 1);
             match dice.below(4) {
@@ -248,7 +225,7 @@ fn a_text_that_was_cut_off_or_changed_gives_a_value_or_a_fault() {
 fn every_text_cut_off_at_every_length_gives_a_value_or_a_fault() {
     let mut dice = Dice(START);
     for _ in 0..200 {
-        let text = write(&a_value(&mut dice, 0));
+        let text = write(&a_value(&mut dice, 0)).unwrap();
         for (at, _) in text.char_indices() {
             let cut = &text[..at];
             let _ = read(cut, &ORDINARY);

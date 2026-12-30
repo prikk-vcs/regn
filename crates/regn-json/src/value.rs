@@ -1,11 +1,21 @@
 //! The values of JSON.
 
+#[cfg(test)]
+mod tests;
+
 use crate::{Number, Place};
 
 /// A value of JSON.
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// **The type has no `==`.** A value that was read carries the places of its parts, and a
+/// value that was built carries none, so `==` would compare what nobody means to compare.
+/// [`Value::holds_the_same_as`] compares what two values hold. A place is compared as a
+/// [`Place`].
+#[derive(Debug, Clone)]
 pub enum Value {
-    /// An object: its members, in the order of the text. No key stands twice.
+    /// An object: its members, in the order of the text. In a value that was read, no key
+    /// stands twice. Nothing keeps a value that is built from holding one twice: the writer
+    /// refuses such a value.
     Object(Vec<Member>),
     /// An array: its members, in the order of the text.
     Array(Vec<Node>),
@@ -21,8 +31,39 @@ pub enum Value {
     Null,
 }
 
+impl Value {
+    /// Says whether two values hold the same, wherever each stands in a text: the same kind
+    /// of value; for an object, the same keys with the same values in the same order; for an
+    /// array, the same members in the same order; the same text of a string; the same
+    /// spelling of a number.
+    #[must_use]
+    pub fn holds_the_same_as(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Object(one), Self::Object(two)) => {
+                one.len() == two.len()
+                    && one.iter().zip(two).all(|(one, two)| {
+                        one.key == two.key && one.value.value.holds_the_same_as(&two.value.value)
+                    })
+            }
+            (Self::Array(one), Self::Array(two)) => {
+                one.len() == two.len()
+                    && one
+                        .iter()
+                        .zip(two)
+                        .all(|(one, two)| one.value.holds_the_same_as(&two.value))
+            }
+            (Self::String(one), Self::String(two)) => one == two,
+            (Self::Number(one), Self::Number(two)) => one == two,
+            (Self::True, Self::True) | (Self::False, Self::False) | (Self::Null, Self::Null) => {
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
 /// A value together with the place where it begins.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Node {
     /// Where the value begins. [`Place::NONE`] for a value that was not read.
     pub place: Place,
@@ -42,7 +83,7 @@ impl Node {
 }
 
 /// One member of an object: a key and its value.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Member {
     /// The key: the text that it stands for.
     pub key: String,

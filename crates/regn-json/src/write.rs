@@ -7,34 +7,60 @@
 #[cfg(test)]
 mod tests;
 
-use crate::{Node, Value};
+use std::collections::BTreeSet;
+
+use crate::{Node, Options, Value};
+
+/// Why a value is not written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unwritable {
+    /// An object of the value holds a key twice.
+    KeyTwice,
+    /// The value is deeper than [`Options::MOST_LEVELS`].
+    TooDeep,
+}
 
 /// Writes `value` as a text of JSON, in the one layout of this crate.
 ///
 /// A string is written with `\"` and `\\`, a character below U+0020 as `\u00XX`, and every
 /// other character as itself. A number is written as it is spelled. The keys of an object
 /// stand in the order in which the value holds them.
-#[must_use]
-pub fn write(value: &Value) -> String {
+///
+/// **What is written is JSON, and is not text for a terminal:** a character from U+007F on
+/// stands for itself, whatever a terminal makes of it.
+///
+/// # Errors
+///
+/// The writer writes nothing that the reader of this crate refuses for every caller: a value
+/// in which an object holds a key twice, and a value deeper than [`Options::MOST_LEVELS`].
+pub fn write(value: &Value) -> Result<String, Unwritable> {
     let mut text = String::new();
-    put_value(&mut text, value, 0);
+    put_value(&mut text, value, 0)?;
     text.push('\n');
-    text
+    Ok(text)
 }
 
-/// Writes one value. `level` is how deep it stands.
-fn put_value(text: &mut String, value: &Value, level: usize) {
+/// Writes one value. `level` is how deep it stands: an object or an array at `level` opens
+/// the level after it.
+fn put_value(text: &mut String, value: &Value, level: usize) -> Result<(), Unwritable> {
     let inner = level.saturating_add(1);
+    if matches!(value, Value::Object(_) | Value::Array(_)) && inner > Options::MOST_LEVELS {
+        return Err(Unwritable::TooDeep);
+    }
     match value {
         Value::Object(members) if members.is_empty() => text.push_str("{}"),
         Value::Object(members) => {
             let mut before = "{\n";
+            let mut keys = BTreeSet::new();
             for member in members {
+                if !keys.insert(member.key.as_str()) {
+                    return Err(Unwritable::KeyTwice);
+                }
                 text.push_str(before);
                 put_indentation(text, inner);
                 put_string(text, &member.key);
                 text.push_str(": ");
-                put_value(text, &member.value.value, inner);
+                put_value(text, &member.value.value, inner)?;
                 before = ",\n";
             }
             text.push('\n');
@@ -47,7 +73,7 @@ fn put_value(text: &mut String, value: &Value, level: usize) {
             for Node { value: member, .. } in members {
                 text.push_str(before);
                 put_indentation(text, inner);
-                put_value(text, member, inner);
+                put_value(text, member, inner)?;
                 before = ",\n";
             }
             text.push('\n');
@@ -60,6 +86,7 @@ fn put_value(text: &mut String, value: &Value, level: usize) {
         Value::False => text.push_str("false"),
         Value::Null => text.push_str("null"),
     }
+    Ok(())
 }
 
 /// Writes the indentation of a level.

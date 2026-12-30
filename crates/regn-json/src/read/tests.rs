@@ -10,7 +10,7 @@
     clippy::disallowed_methods
 )]
 
-use super::{Fault, Kind, Options, read};
+use super::{Fault, KindOfFault, Options, read};
 use crate::{Node, Place, Value};
 
 /// Refuses no character.
@@ -32,8 +32,8 @@ const ORDINARY: Options = Options {
     keys_of_regns_shape: false,
     refused: none,
     deepest_level: 8,
-    most_members: 64,
-    most_bytes: 1024,
+    most_members_of_an_array: 64,
+    most_bytes_of_a_string: 1024,
 };
 
 /// Everything narrowed, as a statement file is read.
@@ -44,12 +44,12 @@ const STRICT: Options = Options {
     keys_of_regns_shape: true,
     refused: listed,
     deepest_level: 8,
-    most_members: 64,
-    most_bytes: 1024,
+    most_members_of_an_array: 64,
+    most_bytes_of_a_string: 1024,
 };
 
 /// The fault of a text, as its kind, line, column and offset.
-fn fault(text: &str, options: &Options) -> (Kind, usize, usize, usize) {
+fn fault(text: &str, options: &Options) -> (KindOfFault, usize, usize, usize) {
     let Fault { kind, place } = read(text, options).unwrap_err();
     (kind, place.line, place.column, place.offset)
 }
@@ -79,20 +79,32 @@ fn an_array_of(members: usize) -> String {
 // holds: SEC-4
 #[test]
 fn a_text_that_is_not_an_object_is_named_at_its_first_character() {
-    assert_eq!(fault("[]", &STRICT), (Kind::NotAnObject, 1, 1, 0));
-    assert_eq!(fault("\"a\"", &STRICT), (Kind::NotAnObject, 1, 1, 0));
-    assert_eq!(fault(" \n x", &STRICT), (Kind::NotAnObject, 2, 2, 3));
+    assert_eq!(fault("[]", &STRICT), (KindOfFault::NotAnObject, 1, 1, 0));
+    assert_eq!(fault("\"a\"", &STRICT), (KindOfFault::NotAnObject, 1, 1, 0));
+    assert_eq!(fault(" \n x", &STRICT), (KindOfFault::NotAnObject, 2, 2, 3));
     // A number at the start breaks two rules at one byte: the higher one is named.
-    assert_eq!(fault("1", &STRICT), (Kind::NotAnObject, 1, 1, 0));
+    assert_eq!(fault("1", &STRICT), (KindOfFault::NotAnObject, 1, 1, 0));
 }
 
 // holds: SEC-4
 #[test]
 fn text_after_the_end_is_named_at_its_first_character() {
-    assert_eq!(fault("{} x", &STRICT), (Kind::TextAfterTheEnd, 1, 4, 3));
-    assert_eq!(fault("{}{}", &STRICT), (Kind::TextAfterTheEnd, 1, 3, 2));
-    assert_eq!(fault("{}\n\n,", &STRICT), (Kind::TextAfterTheEnd, 3, 1, 4));
-    assert_eq!(fault("1 2", &ORDINARY), (Kind::TextAfterTheEnd, 1, 3, 2));
+    assert_eq!(
+        fault("{} x", &STRICT),
+        (KindOfFault::TextAfterTheEnd, 1, 4, 3)
+    );
+    assert_eq!(
+        fault("{}{}", &STRICT),
+        (KindOfFault::TextAfterTheEnd, 1, 3, 2)
+    );
+    assert_eq!(
+        fault("{}\n\n,", &STRICT),
+        (KindOfFault::TextAfterTheEnd, 3, 1, 4)
+    );
+    assert_eq!(
+        fault("1 2", &ORDINARY),
+        (KindOfFault::TextAfterTheEnd, 1, 3, 2)
+    );
     assert!(read("{} \t\r\n", &STRICT).is_ok());
 }
 
@@ -111,13 +123,13 @@ fn a_value_that_is_not_allowed_is_named_at_its_first_byte() {
     ] {
         assert_eq!(
             fault(text, &STRICT),
-            (Kind::ValueNotAllowed, 1, 6, 5),
+            (KindOfFault::ValueNotAllowed, 1, 6, 5),
             "{text}"
         );
     }
     assert_eq!(
         fault("{\"a\":[\"x\",7]}", &STRICT),
-        (Kind::ValueNotAllowed, 1, 11, 10)
+        (KindOfFault::ValueNotAllowed, 1, 11, 10)
     );
 }
 
@@ -126,24 +138,24 @@ fn a_value_that_is_not_allowed_is_named_at_its_first_byte() {
 fn a_key_twice_is_named_at_the_closing_quote_of_the_second() {
     assert_eq!(
         fault("{\"a\":\"b\",\"a\":\"c\"}", &STRICT),
-        (Kind::KeyTwice, 1, 12, 11)
+        (KindOfFault::KeyTwice, 1, 12, 11)
     );
     assert_eq!(
         fault("{\"b\":{\"a\":\"x\",\"a\":\"y\"}}", &STRICT),
-        (Kind::KeyTwice, 1, 17, 16)
+        (KindOfFault::KeyTwice, 1, 17, 16)
     );
     assert_eq!(
         fault("{\"a\":1,\"a\":2}", &ORDINARY),
-        (Kind::KeyTwice, 1, 10, 9)
+        (KindOfFault::KeyTwice, 1, 10, 9)
     );
     // Keys are compared as the texts that they stand for.
     assert_eq!(
         fault("{\"a\":1,\"\\u0061\":2}", &ORDINARY),
-        (Kind::KeyTwice, 1, 15, 14)
+        (KindOfFault::KeyTwice, 1, 15, 14)
     );
     assert_eq!(
         fault("{\"a/\":1,\"a\\/\":2}", &ORDINARY),
-        (Kind::KeyTwice, 1, 13, 12)
+        (KindOfFault::KeyTwice, 1, 13, 12)
     );
 }
 
@@ -159,14 +171,35 @@ fn the_same_key_in_two_objects_is_no_fault() {
 // holds: SEC-4
 #[test]
 fn a_key_of_another_shape_is_named_where_the_shape_breaks() {
-    assert_eq!(fault("{\"A\":\"b\"}", &STRICT), (Kind::KeyShape, 1, 3, 2));
-    assert_eq!(fault("{\"1a\":\"b\"}", &STRICT), (Kind::KeyShape, 1, 3, 2));
-    assert_eq!(fault("{\"_a\":\"b\"}", &STRICT), (Kind::KeyShape, 1, 3, 2));
-    assert_eq!(fault("{\"a-b\":\"c\"}", &STRICT), (Kind::KeyShape, 1, 4, 3));
-    assert_eq!(fault("{\"a b\":\"c\"}", &STRICT), (Kind::KeyShape, 1, 4, 3));
-    assert_eq!(fault("{\"aé\":\"c\"}", &STRICT), (Kind::KeyShape, 1, 4, 3));
+    assert_eq!(
+        fault("{\"A\":\"b\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 3, 2)
+    );
+    assert_eq!(
+        fault("{\"1a\":\"b\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 3, 2)
+    );
+    assert_eq!(
+        fault("{\"_a\":\"b\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 3, 2)
+    );
+    assert_eq!(
+        fault("{\"a-b\":\"c\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 4, 3)
+    );
+    assert_eq!(
+        fault("{\"a b\":\"c\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 4, 3)
+    );
+    assert_eq!(
+        fault("{\"aé\":\"c\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 4, 3)
+    );
     // An empty key is known at its closing quote.
-    assert_eq!(fault("{\"\":\"b\"}", &STRICT), (Kind::KeyShape, 1, 3, 2));
+    assert_eq!(
+        fault("{\"\":\"b\"}", &STRICT),
+        (KindOfFault::KeyShape, 1, 3, 2)
+    );
     assert!(read("{\"a\":\"b\",\"public_key\":\"c\",\"a1_\":\"d\"}", &STRICT).is_ok());
     assert!(read("{\"A b\":1,\"\":2}", &ORDINARY).is_ok());
 }
@@ -178,14 +211,19 @@ fn an_escape_that_is_not_allowed_is_named_after_its_backslash() {
         let text = format!("{{\"a\":\"\\{escape}\"}}");
         assert_eq!(
             fault(&text, &STRICT),
-            (Kind::EscapeNotAllowed, 1, 8, 7),
+            (KindOfFault::EscapeNotAllowed, 1, 8, 7),
             "{text}"
         );
     }
     assert_eq!(string("\"\\\"\\\\\""), "\"\\");
     match read("{\"a\":\"\\\"\\\\\"}", &STRICT).unwrap().value {
         Value::Object(members) => {
-            assert_eq!(members[0].value.value, Value::String("\"\\".to_owned()))
+            assert!(
+                members[0]
+                    .value
+                    .value
+                    .holds_the_same_as(&Value::String("\"\\".to_owned()))
+            )
         }
         other => panic!("not an object: {other:?}"),
     }
@@ -196,15 +234,15 @@ fn an_escape_that_is_not_allowed_is_named_after_its_backslash() {
 fn a_character_that_the_caller_refuses_is_named_where_it_stands() {
     assert_eq!(
         fault("{\"a\":\"x\u{202E}\"}", &STRICT),
-        (Kind::RefusedCharacter, 1, 8, 7)
+        (KindOfFault::RefusedCharacter, 1, 8, 7)
     );
     assert_eq!(
         fault("{\"a\":\"x\ty\"}", &STRICT),
-        (Kind::RefusedCharacter, 1, 8, 7)
+        (KindOfFault::RefusedCharacter, 1, 8, 7)
     );
     assert_eq!(
         fault("{\"a\":\"é\n\"}", &STRICT),
-        (Kind::RefusedCharacter, 1, 9, 8)
+        (KindOfFault::RefusedCharacter, 1, 9, 8)
     );
     // Through an escape, a string holds the character as well: the place is the escape's end.
     let ordinary_with_a_list = Options {
@@ -213,14 +251,14 @@ fn a_character_that_the_caller_refuses_is_named_where_it_stands() {
     };
     assert_eq!(
         fault("\"\\u202e\"", &ordinary_with_a_list),
-        (Kind::RefusedCharacter, 1, 7, 6)
+        (KindOfFault::RefusedCharacter, 1, 7, 6)
     );
     assert_eq!(
         fault("\"\\n\"", &ordinary_with_a_list),
-        (Kind::RefusedCharacter, 1, 3, 2)
+        (KindOfFault::RefusedCharacter, 1, 3, 2)
     );
     // Where the caller does not name a raw control character, it is a fault of the syntax.
-    assert_eq!(fault("\"x\ty\"", &ORDINARY), (Kind::Syntax, 1, 3, 2));
+    assert_eq!(fault("\"x\ty\"", &ORDINARY), (KindOfFault::Syntax, 1, 3, 2));
     assert_eq!(string("\"x\u{202E}y\""), "x\u{202E}y");
 }
 
@@ -229,19 +267,19 @@ fn a_character_that_the_caller_refuses_is_named_where_it_stands() {
 fn the_ninth_level_is_named_where_it_opens() {
     assert!(read(&nested_objects(8), &STRICT).is_ok());
     let nine = nested_objects(9);
-    assert_eq!(fault(&nine, &STRICT), (Kind::TooDeep, 1, 41, 40));
+    assert_eq!(fault(&nine, &STRICT), (KindOfFault::TooDeep, 1, 41, 40));
     assert_eq!(nine.as_bytes()[40], b'{');
     // An array is a level as an object is.
     assert!(read("{\"a\":[[[[[[[\"x\"]]]]]]]}", &STRICT).is_ok());
     assert_eq!(
         fault("{\"a\":[[[[[[[[\"x\"]]]]]]]]}", &STRICT),
-        (Kind::TooDeep, 1, 13, 12)
+        (KindOfFault::TooDeep, 1, 13, 12)
     );
     // A string is no level: it may stand at the deepest one.
     assert!(read("[[[[[[[[\"x\"]]]]]]]]", &ORDINARY).is_ok());
     assert_eq!(
         fault("[[[[[[[[[\"x\"]]]]]]]]]", &ORDINARY),
-        (Kind::TooDeep, 1, 9, 8)
+        (KindOfFault::TooDeep, 1, 9, 8)
     );
 }
 
@@ -250,15 +288,15 @@ fn the_ninth_level_is_named_where_it_opens() {
 fn a_text_of_ten_thousand_openings_ends_at_the_bound() {
     assert_eq!(
         fault(&"[".repeat(10_000), &ORDINARY),
-        (Kind::TooDeep, 1, 9, 8)
+        (KindOfFault::TooDeep, 1, 9, 8)
     );
     assert_eq!(
         fault(&"{\"a\":".repeat(10_000), &ORDINARY),
-        (Kind::TooDeep, 1, 41, 40)
+        (KindOfFault::TooDeep, 1, 41, 40)
     );
     assert_eq!(
         fault(&"{\"a\":".repeat(10_000), &STRICT),
-        (Kind::TooDeep, 1, 41, 40)
+        (KindOfFault::TooDeep, 1, 41, 40)
     );
 }
 
@@ -268,73 +306,100 @@ fn the_sixty_fifth_member_is_named_at_its_first_byte() {
     assert!(read(&an_array_of(64), &STRICT).is_ok());
     let text = an_array_of(65);
     // `{"a":[` is six bytes, and each of the 64 members before it takes four.
-    assert_eq!(fault(&text, &STRICT), (Kind::TooMany, 1, 263, 262));
+    assert_eq!(fault(&text, &STRICT), (KindOfFault::TooMany, 1, 263, 262));
     assert_eq!(&text[262..265], "\"x\"");
     // White space before the member is not the member.
     let spaced = text.replacen(",\"x\"]", ",\n  \"x\"]", 1);
-    assert_eq!(fault(&spaced, &STRICT), (Kind::TooMany, 2, 3, 265));
+    assert_eq!(fault(&spaced, &STRICT), (KindOfFault::TooMany, 2, 3, 265));
     // A comma after the last permitted member, with no member behind it, is the syntax's.
     let comma = an_array_of(64).replace("]}", ",]}");
-    assert_eq!(fault(&comma, &STRICT).0, Kind::Syntax);
+    assert_eq!(fault(&comma, &STRICT).0, KindOfFault::Syntax);
 }
 
 // holds: SEC-4
 #[test]
-fn a_string_is_named_at_the_byte_that_makes_it_too_long() {
+fn a_string_is_named_at_the_character_that_makes_it_too_long() {
     let fits = format!("{{\"a\":\"{}\"}}", "x".repeat(1024));
     assert!(read(&fits, &STRICT).is_ok());
     let beyond = format!("{{\"a\":\"{}\"}}", "x".repeat(1025));
-    assert_eq!(fault(&beyond, &STRICT), (Kind::TooLong, 1, 1031, 1030));
+    assert_eq!(
+        fault(&beyond, &STRICT),
+        (KindOfFault::TooLong, 1, 1031, 1030)
+    );
     // The bound counts bytes of the text, not characters.
     let two_bytes = format!("{{\"a\":\"{}é\"}}", "x".repeat(1022));
     assert!(read(&two_bytes, &STRICT).is_ok());
     let split = format!("{{\"a\":\"{}é\"}}", "x".repeat(1023));
-    assert_eq!(fault(&split, &STRICT), (Kind::TooLong, 1, 1030, 1029));
+    assert_eq!(
+        fault(&split, &STRICT),
+        (KindOfFault::TooLong, 1, 1030, 1029)
+    );
     // An escape counts as the one character that it stands for, and is named at its end.
     let escaped = format!("{{\"a\":\"{}\\\\\"}}", "x".repeat(1023));
     assert!(read(&escaped, &STRICT).is_ok());
     let escaped_beyond = format!("{{\"a\":\"{}\\\\\"}}", "x".repeat(1024));
     assert_eq!(
         fault(&escaped_beyond, &STRICT),
-        (Kind::TooLong, 1, 1032, 1031)
+        (KindOfFault::TooLong, 1, 1032, 1031)
     );
     // A key is bound as a string is.
     let key = format!("{{\"{}\":\"b\"}}", "k".repeat(1025));
-    assert_eq!(fault(&key, &STRICT), (Kind::TooLong, 1, 1027, 1026));
+    assert_eq!(fault(&key, &STRICT), (KindOfFault::TooLong, 1, 1027, 1026));
 }
 
 // holds: SEC-4
 #[test]
 fn anything_else_is_a_fault_of_the_syntax() {
-    assert_eq!(fault("", &STRICT), (Kind::Syntax, 1, 1, 0));
-    assert_eq!(fault("  \n\t", &STRICT), (Kind::Syntax, 2, 2, 4));
-    assert_eq!(fault("{", &STRICT), (Kind::Syntax, 1, 2, 1));
-    assert_eq!(fault("{\"a\"", &STRICT), (Kind::Syntax, 1, 5, 4));
-    assert_eq!(fault("{\"a\" \"b\"}", &STRICT), (Kind::Syntax, 1, 6, 5));
-    assert_eq!(fault("{\"a\":", &STRICT), (Kind::Syntax, 1, 6, 5));
-    assert_eq!(fault("{\"a\":\"b", &STRICT), (Kind::Syntax, 1, 8, 7));
-    assert_eq!(fault("{\"a\":\"b\"", &STRICT), (Kind::Syntax, 1, 9, 8));
+    assert_eq!(fault("", &STRICT), (KindOfFault::Syntax, 1, 1, 0));
+    assert_eq!(fault("  \n\t", &STRICT), (KindOfFault::Syntax, 2, 2, 4));
+    assert_eq!(fault("{", &STRICT), (KindOfFault::Syntax, 1, 2, 1));
+    assert_eq!(fault("{\"a\"", &STRICT), (KindOfFault::Syntax, 1, 5, 4));
+    assert_eq!(
+        fault("{\"a\" \"b\"}", &STRICT),
+        (KindOfFault::Syntax, 1, 6, 5)
+    );
+    assert_eq!(fault("{\"a\":", &STRICT), (KindOfFault::Syntax, 1, 6, 5));
+    assert_eq!(fault("{\"a\":\"b", &STRICT), (KindOfFault::Syntax, 1, 8, 7));
+    assert_eq!(
+        fault("{\"a\":\"b\"", &STRICT),
+        (KindOfFault::Syntax, 1, 9, 8)
+    );
     assert_eq!(
         fault("{\"a\":\"b\" \"c\":\"d\"}", &STRICT),
-        (Kind::Syntax, 1, 10, 9)
+        (KindOfFault::Syntax, 1, 10, 9)
     );
-    assert_eq!(fault("{\"a\":\"b\",}", &STRICT), (Kind::Syntax, 1, 10, 9));
-    assert_eq!(fault("{a:\"b\"}", &STRICT), (Kind::Syntax, 1, 2, 1));
-    assert_eq!(fault("{\"a\":\"b\";}", &STRICT), (Kind::Syntax, 1, 9, 8));
+    assert_eq!(
+        fault("{\"a\":\"b\",}", &STRICT),
+        (KindOfFault::Syntax, 1, 10, 9)
+    );
+    assert_eq!(fault("{a:\"b\"}", &STRICT), (KindOfFault::Syntax, 1, 2, 1));
+    assert_eq!(
+        fault("{\"a\":\"b\";}", &STRICT),
+        (KindOfFault::Syntax, 1, 9, 8)
+    );
     assert_eq!(
         fault("{\"a\":[\"b\" \"c\"]}", &STRICT),
-        (Kind::Syntax, 1, 11, 10)
+        (KindOfFault::Syntax, 1, 11, 10)
     );
-    assert_eq!(fault("{\"a\":[,]}", &STRICT), (Kind::Syntax, 1, 7, 6));
-    assert_eq!(fault("{\"a\":\"\\", &STRICT), (Kind::Syntax, 1, 8, 7));
-    assert_eq!(fault("{\"a\":x}", &STRICT), (Kind::Syntax, 1, 6, 5));
+    assert_eq!(
+        fault("{\"a\":[,]}", &STRICT),
+        (KindOfFault::Syntax, 1, 7, 6)
+    );
+    assert_eq!(
+        fault("{\"a\":\"\\", &STRICT),
+        (KindOfFault::Syntax, 1, 8, 7)
+    );
+    assert_eq!(fault("{\"a\":x}", &STRICT), (KindOfFault::Syntax, 1, 6, 5));
     // A comment, a single quote and a byte order mark are no JSON.
-    assert_eq!(fault("{/**/}", &STRICT).0, Kind::Syntax);
-    assert_eq!(fault("{'a':'b'}", &STRICT).0, Kind::Syntax);
-    assert_eq!(fault("\u{FEFF}{}", &ORDINARY), (Kind::Syntax, 1, 1, 0));
+    assert_eq!(fault("{/**/}", &STRICT).0, KindOfFault::Syntax);
+    assert_eq!(fault("{'a':'b'}", &STRICT).0, KindOfFault::Syntax);
+    assert_eq!(
+        fault("\u{FEFF}{}", &ORDINARY),
+        (KindOfFault::Syntax, 1, 1, 0)
+    );
     // Only four characters are white space.
-    assert_eq!(fault("{\u{00A0}}", &STRICT).0, Kind::Syntax);
-    assert_eq!(fault("{\u{000C}}", &STRICT).0, Kind::Syntax);
+    assert_eq!(fault("{\u{00A0}}", &STRICT).0, KindOfFault::Syntax);
+    assert_eq!(fault("{\u{000C}}", &STRICT).0, KindOfFault::Syntax);
 }
 
 // holds: SEC-4
@@ -342,19 +407,19 @@ fn anything_else_is_a_fault_of_the_syntax() {
 fn a_place_counts_lines_by_line_feeds_and_columns_in_bytes() {
     assert_eq!(
         fault("{\n\"a\":\"é\",\n\"b\":1}", &STRICT),
-        (Kind::ValueNotAllowed, 3, 5, 16)
+        (KindOfFault::ValueNotAllowed, 3, 5, 16)
     );
     assert_eq!(
         fault("{\"a\":\"é\",\"a\":\"x\"}", &STRICT),
-        (Kind::KeyTwice, 1, 13, 12)
+        (KindOfFault::KeyTwice, 1, 13, 12)
     );
     assert_eq!(
         fault("{\r\n\"a\":\r\n1}", &STRICT),
-        (Kind::ValueNotAllowed, 3, 1, 9)
+        (KindOfFault::ValueNotAllowed, 3, 1, 9)
     );
     assert_eq!(
         fault("{\"a\":\"雨😀\",\"b\":1}", &STRICT),
-        (Kind::ValueNotAllowed, 1, 20, 19)
+        (KindOfFault::ValueNotAllowed, 1, 20, 19)
     );
 }
 
@@ -401,17 +466,21 @@ fn a_value_knows_where_it_begins() {
             offset: 14
         }
     );
-    assert_eq!(strings[1].value, Value::String("y".to_owned()));
+    assert!(
+        strings[1]
+            .value
+            .holds_the_same_as(&Value::String("y".to_owned()))
+    );
 }
 
 // holds: SEC-4
 #[test]
-fn of_two_faults_at_one_byte_the_higher_is_named() {
+fn of_two_faults_at_one_place_the_higher_is_named() {
     // A number as the 65th member: a value that is not allowed, before one member too many.
     let number = an_array_of(64).replace("]}", ",7]}");
     assert_eq!(
         fault(&number, &STRICT),
-        (Kind::ValueNotAllowed, 1, 263, 262)
+        (KindOfFault::ValueNotAllowed, 1, 263, 262)
     );
     // A ninth level as the 65th member: too deep, before too many.
     // Seven objects, and the array as the eighth level: its 65th member would open the ninth.
@@ -422,34 +491,34 @@ fn of_two_faults_at_one_byte_the_higher_is_named() {
         "}".repeat(7)
     );
     assert!(read(&deep.replace(",[]]", "]"), &STRICT).is_ok());
-    assert_eq!(fault(&deep, &STRICT), (Kind::TooDeep, 1, 293, 292));
+    assert_eq!(fault(&deep, &STRICT), (KindOfFault::TooDeep, 1, 293, 292));
     assert_eq!(&deep[292..294], "[]");
     // A refused character as the 1,025th byte: refused, before too long.
     let hidden = format!("{{\"a\":\"{}\u{202E}\"}}", "x".repeat(1024));
     assert_eq!(
         fault(&hidden, &STRICT),
-        (Kind::RefusedCharacter, 1, 1031, 1030)
+        (KindOfFault::RefusedCharacter, 1, 1031, 1030)
     );
     // A refused character in a key: the shape of the key, before the character.
     assert_eq!(
         fault("{\"a\u{202E}\":\"b\"}", &STRICT),
-        (Kind::KeyShape, 1, 4, 3)
+        (KindOfFault::KeyShape, 1, 4, 3)
     );
     // A backslash in a key: the shape of the key, before the escape.
     assert_eq!(
         fault("{\"a\\n\":\"b\"}", &STRICT),
-        (Kind::KeyShape, 1, 4, 3)
+        (KindOfFault::KeyShape, 1, 4, 3)
     );
     // A refused character after a backslash: the escape, before the character.
     assert_eq!(
         fault("{\"a\":\"\\\u{202E}\"}", &STRICT),
-        (Kind::EscapeNotAllowed, 1, 8, 7)
+        (KindOfFault::EscapeNotAllowed, 1, 8, 7)
     );
     // An escape that is not allowed as the 1,025th byte: the escape, before too long.
     let escape = format!("{{\"a\":\"{}\\n\"}}", "x".repeat(1024));
     assert_eq!(
         fault(&escape, &STRICT),
-        (Kind::EscapeNotAllowed, 1, 1032, 1031)
+        (KindOfFault::EscapeNotAllowed, 1, 1032, 1031)
     );
     // A fault of the syntax comes last: a refused character where a digit must stand.
     let ordinary_with_a_list = Options {
@@ -458,11 +527,11 @@ fn of_two_faults_at_one_byte_the_higher_is_named() {
     };
     assert_eq!(
         fault("\"\\u00\u{202E}\"", &ordinary_with_a_list),
-        (Kind::RefusedCharacter, 1, 6, 5)
+        (KindOfFault::RefusedCharacter, 1, 6, 5)
     );
     assert_eq!(
         fault("\"\\ud83d\u{202E}\"", &ordinary_with_a_list),
-        (Kind::RefusedCharacter, 1, 8, 7)
+        (KindOfFault::RefusedCharacter, 1, 8, 7)
     );
 }
 
@@ -477,16 +546,34 @@ fn ordinary_json_is_read_in_full() {
     assert_eq!(string("\"\\ud83d\\ude00\""), "😀");
     assert_eq!(string("\"\\uD83D\\uDE00\""), "😀");
     assert_eq!(string("\"é雨😀\""), "é雨😀");
-    assert_eq!(read("true", &ORDINARY).unwrap().value, Value::True);
-    assert_eq!(read(" false ", &ORDINARY).unwrap().value, Value::False);
-    assert_eq!(read("null", &ORDINARY).unwrap().value, Value::Null);
+    for (text, value) in [
+        ("true", Value::True),
+        (" false ", Value::False),
+        ("null", Value::Null),
+        ("{}", Value::Object(Vec::new())),
+        ("[ ]", Value::Array(Vec::new())),
+    ] {
+        assert!(
+            read(text, &ORDINARY)
+                .unwrap()
+                .value
+                .holds_the_same_as(&value),
+            "{text}"
+        );
+    }
+    // The ends of the ranges of a pair, and the characters next to them.
+    assert_eq!(string("\"\\ud800\\udc00\""), "\u{10000}");
+    assert_eq!(string("\"\\udbff\\udfff\""), "\u{10FFFF}");
+    assert_eq!(string("\"\\ud7ff\\ue000\""), "\u{D7FF}\u{E000}");
+    // U+0020 is the first character that stands in a string as itself.
+    assert_eq!(string("\" \""), " ");
     assert_eq!(
-        read("{}", &ORDINARY).unwrap().value,
-        Value::Object(Vec::new())
+        fault("\"\u{001F}\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 2, 1)
     );
     assert_eq!(
-        read("[ ]", &ORDINARY).unwrap().value,
-        Value::Array(Vec::new())
+        fault("\"\u{0000}\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 2, 1)
     );
     let Value::Array(members) = read("[1, -2.5e+3, \"x\", true, null, {\"a\": []}]", &ORDINARY)
         .unwrap()
@@ -517,10 +604,19 @@ fn a_number_is_kept_as_it_is_spelled() {
         assert_eq!(number.spelling(), spelling);
     }
     // 1.0 and 1 are two spellings, and stay two.
-    assert_ne!(
-        read("1.0", &ORDINARY).unwrap().value,
-        read("1", &ORDINARY).unwrap().value
+    let one = read("1", &ORDINARY).unwrap().value;
+    assert!(
+        !read("1.0", &ORDINARY)
+            .unwrap()
+            .value
+            .holds_the_same_as(&one)
     );
+    // A number ends where its spelling ends: what follows is text after the end.
+    assert_eq!(
+        fault("01", &ORDINARY),
+        (KindOfFault::TextAfterTheEnd, 1, 2, 1)
+    );
+    assert_eq!(fault("[01]", &ORDINARY), (KindOfFault::Syntax, 1, 3, 2));
 }
 
 // holds: SEC-4
@@ -555,31 +651,154 @@ fn what_json_does_not_allow_is_refused_in_ordinary_json() {
     ] {
         assert!(read(text, &ORDINARY).is_err(), "{text}");
     }
-    assert_eq!(fault("-", &ORDINARY), (Kind::Syntax, 1, 2, 1));
-    assert_eq!(fault("1.", &ORDINARY), (Kind::Syntax, 1, 3, 2));
-    assert_eq!(fault("1e+", &ORDINARY), (Kind::Syntax, 1, 4, 3));
-    assert_eq!(fault("tru", &ORDINARY), (Kind::Syntax, 1, 4, 3));
-    assert_eq!(fault("trux", &ORDINARY), (Kind::Syntax, 1, 4, 3));
-    assert_eq!(fault("\"\\x\"", &ORDINARY), (Kind::Syntax, 1, 3, 2));
-    assert_eq!(fault("\"\\u12g4\"", &ORDINARY), (Kind::Syntax, 1, 6, 5));
+    assert_eq!(fault("-", &ORDINARY), (KindOfFault::Syntax, 1, 2, 1));
+    assert_eq!(fault("1.", &ORDINARY), (KindOfFault::Syntax, 1, 3, 2));
+    assert_eq!(fault("1e+", &ORDINARY), (KindOfFault::Syntax, 1, 4, 3));
+    assert_eq!(fault("tru", &ORDINARY), (KindOfFault::Syntax, 1, 4, 3));
+    assert_eq!(fault("trux", &ORDINARY), (KindOfFault::Syntax, 1, 4, 3));
+    assert_eq!(fault("\"\\x\"", &ORDINARY), (KindOfFault::Syntax, 1, 3, 2));
+    assert_eq!(
+        fault("\"\\u12g4\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 6, 5)
+    );
 }
 
 // holds: SEC-4
 #[test]
 fn a_half_of_a_pair_that_stands_alone_is_refused() {
     // The first half, and then no second half.
-    assert_eq!(fault("\"\\ud83d\"", &ORDINARY), (Kind::Syntax, 1, 8, 7));
-    assert_eq!(fault("\"\\ud83dx\"", &ORDINARY), (Kind::Syntax, 1, 8, 7));
-    assert_eq!(fault("\"\\ud83d\\n\"", &ORDINARY), (Kind::Syntax, 1, 9, 8));
+    assert_eq!(
+        fault("\"\\ud83d\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 8, 7)
+    );
+    assert_eq!(
+        fault("\"\\ud83dx\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 8, 7)
+    );
+    assert_eq!(
+        fault("\"\\ud83d\\n\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 9, 8)
+    );
     assert_eq!(
         fault("\"\\ud83d\\u0041\"", &ORDINARY),
-        (Kind::Syntax, 1, 13, 12)
+        (KindOfFault::Syntax, 1, 13, 12)
     );
     assert_eq!(
         fault("\"\\ud83d\\ud83d\"", &ORDINARY),
-        (Kind::Syntax, 1, 13, 12)
+        (KindOfFault::Syntax, 1, 13, 12)
     );
-    assert_eq!(fault("\"\\ud83d", &ORDINARY), (Kind::Syntax, 1, 8, 7));
+    assert_eq!(
+        fault("\"\\ud83d", &ORDINARY),
+        (KindOfFault::Syntax, 1, 8, 7)
+    );
     // The second half, with no first half before it.
-    assert_eq!(fault("\"\\ude00\"", &ORDINARY), (Kind::Syntax, 1, 7, 6));
+    assert_eq!(
+        fault("\"\\ude00\"", &ORDINARY),
+        (KindOfFault::Syntax, 1, 7, 6)
+    );
+}
+
+// holds: SEC-4
+#[test]
+fn a_character_is_one_place() {
+    // Six bytes stand before the string's text, so its 1,024th byte is at offset 1029. A
+    // character of several bytes that begins there crosses the bound, and is named where it
+    // begins.
+    let crossing = format!("{{\"a\":\"{}雨\"}}", "x".repeat(1023));
+    assert_eq!(
+        fault(&crossing, &STRICT),
+        (KindOfFault::TooLong, 1, 1030, 1029)
+    );
+    // Where that character is one that the caller refuses, the higher row is named there.
+    let refused = format!("{{\"a\":\"{}\u{202E}\"}}", "x".repeat(1023));
+    assert_eq!(
+        fault(&refused, &STRICT),
+        (KindOfFault::RefusedCharacter, 1, 1030, 1029)
+    );
+    // Within the bound it is refused as well, and a character of the same length that the
+    // caller does not refuse is read.
+    let within = format!("{{\"a\":\"{}\u{202E}\"}}", "x".repeat(1021));
+    assert_eq!(
+        fault(&within, &STRICT),
+        (KindOfFault::RefusedCharacter, 1, 1028, 1027)
+    );
+    let read_whole = format!("{{\"a\":\"{}\u{200B}\"}}", "x".repeat(1021));
+    assert!(read(&read_whole, &STRICT).is_ok());
+}
+
+// holds: SEC-4
+#[test]
+fn a_fault_of_the_syntax_comes_after_too_long() {
+    let narrow = Options {
+        most_bytes_of_a_string: 3,
+        ..ORDINARY
+    };
+    // A raw control character that the caller does not refuse, as the first character
+    // beyond the bound: too long. Within the bound: a fault of the syntax.
+    assert_eq!(
+        fault("\"abc\u{0001}\"", &narrow),
+        (KindOfFault::TooLong, 1, 5, 4)
+    );
+    assert_eq!(fault("\"abcd\"", &narrow), (KindOfFault::TooLong, 1, 5, 4));
+    assert_eq!(
+        fault("\"ab\u{0001}\"", &narrow),
+        (KindOfFault::Syntax, 1, 4, 3)
+    );
+    // Where the caller refuses it, that is named first, beyond the bound and within it.
+    let narrow_with_a_list = Options {
+        refused: listed,
+        ..narrow
+    };
+    assert_eq!(
+        fault("\"abc\u{0001}\"", &narrow_with_a_list),
+        (KindOfFault::RefusedCharacter, 1, 5, 4)
+    );
+    assert_eq!(
+        fault("\"ab\u{0001}\"", &narrow_with_a_list),
+        (KindOfFault::RefusedCharacter, 1, 4, 3)
+    );
+}
+
+// holds: SEC-4
+#[test]
+fn no_options_let_a_text_go_deeper_than_the_ceiling() {
+    assert_eq!(Options::MOST_LEVELS, 128);
+    let wide = Options {
+        deepest_level: usize::MAX,
+        ..ORDINARY
+    };
+    assert_eq!(
+        fault(&"[".repeat(100_000), &wide),
+        (KindOfFault::TooDeep, 1, 129, 128)
+    );
+    assert_eq!(
+        fault(&"{\"a\":".repeat(100_000), &wide),
+        (KindOfFault::TooDeep, 1, 641, 640)
+    );
+    let at_the_ceiling = format!("{}{}", "[".repeat(128), "]".repeat(128));
+    assert!(read(&at_the_ceiling, &wide).is_ok());
+    let beyond = format!("{}{}", "[".repeat(129), "]".repeat(129));
+    assert_eq!(fault(&beyond, &wide), (KindOfFault::TooDeep, 1, 129, 128));
+    // A caller's bound below the ceiling is the bound.
+    let narrow = Options {
+        deepest_level: 2,
+        ..ORDINARY
+    };
+    assert_eq!(fault("[[[]]]", &narrow), (KindOfFault::TooDeep, 1, 3, 2));
+}
+
+// holds: SEC-4
+#[test]
+fn the_shape_of_a_key_is_asked_of_its_spelling() {
+    // Every escape is allowed here, and the key stands for `a`: but a `\` is no character
+    // of the shape.
+    let shaped = Options {
+        keys_of_regns_shape: true,
+        ..ORDINARY
+    };
+    assert_eq!(
+        fault("{\"\\u0061\":1}", &shaped),
+        (KindOfFault::KeyShape, 1, 3, 2)
+    );
+    assert!(read("{\"a\":1}", &shaped).is_ok());
 }
