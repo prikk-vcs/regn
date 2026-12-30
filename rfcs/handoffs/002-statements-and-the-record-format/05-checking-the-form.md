@@ -1,0 +1,114 @@
+# Unit 002/05 — Checking the form: `regn check --files-only`, the report, the help
+
+| | |
+|---|---|
+| **RFC** | [RFC 002](../../accepted/002-statements-and-the-record-format.md), sections 6.3, 6.4 and 6.5; section 12, "The words", "No process" and the message of section 6.4. |
+| **Requirements** | CAP-4, EV-4, INT-6, SEC-1, SEC-4, UX-1, UX-5. |
+| **Depends on** | 002/03. |
+
+## Purpose
+
+The command `regn check --files-only`, for people and for programs; the help text of 0.2.0; and the message for an unknown argument as section 6.4 changes it.
+
+## Background
+
+- **This command must never be taken for more than it is.** It checks the form of files. It says in every output what it did not check, and a program is told the same in the report itself.
+- **Nothing to check is no pass.** A run in the wrong folder must not end with exit code 0.
+- **The report for programs is read by code that regn's authors never see.** Its fields, their names and their ids are fixed by the RFC. Every field is always there.
+- RFC 001 fixed the help text and the two forms of "not understood", and tests hold them. This unit replaces the help text by that of section 6.5, and keeps the two forms.
+
+## Change scope
+
+Changed: `crates/regn/` gains the command, with its modules and their `tests.rs`, and tests under `crates/regn/tests/`. `cli.rs` and its tests: the help text, and the commands that are understood. `text.rs` and its tests: the function that shows an argument.
+
+## Not in scope
+
+Anything that reads history. `regn check` without `--files-only` does one thing in this release: it says that it cannot, with exit code 1.
+
+## What to build
+
+**The arguments.** `regn check --files-only`, and `regn check --files-only --format json`, with the two options in any order. `--format` takes the one value `json`. `regn check` without `--files-only`, with `--format json` or without it, gives the sentence of section 6.3 on standard error, word for word, nothing on standard output, and exit code 1. Anything else after `check` is *not understood*: exit code 2.
+
+**The check** is the first function of unit 03, on the folder in which regn is run.
+
+**For people**, on standard output, in the layout of the example in section 6.3:
+
+- what was checked, with the number of files;
+- how many follow the form;
+- each file that is refused: its path, the refusal id, and one sentence for that id;
+- each file in a format that this regn does not know: its path, the format's name, and that only its strict form and its envelope were checked;
+- what was not checked, as the RFC words it, every time, also when everything follows the form;
+- where there is no statement file: "There is no statement file in this folder. Nothing was checked."
+
+The path of an entry that is refused, and the name of a format that is not known, are shown through the function that shows text. Both come from outside.
+
+**One sentence for each refusal id.** The builder words them, each from the row of the RFC that defines the id, and the review request lists them all. A sentence says what was found, not what to do, and holds no piece of the file's text.
+
+**For programs**, with `--format json`: one JSON object on standard output, written by the writer of unit 01, with the fields of the table in section 6.3, in the order of that table, every field always there, and `null` where the table says so. The counts and the places are numbers. `files` is in the order of the paths. A name that is no text is given with the replacement character in place of what cannot be read.
+
+**The exit code** is 0 exactly where `result` is `in-order`. It is 1 for `not-in-order` and for `nothing-checked`.
+
+**The help** is the text of section 6.5, with the version, the description and the address from the manifests, as RFC 001 has it. `--help` after a command is an argument that regn does not know there.
+
+**The message for an unknown argument** (section 6.4): the function that shows an argument writes every character outside U+0020 to U+007E as an escape of the form `\u{200b}`. The quotes, the two characters with a `\` before them, the cut after 80 characters and the `…` stay as RFC 001 has them.
+
+## Boundaries
+
+`crates/regn` reads the record through `regn-record` and writes the report through `regn-json`. It starts no process and reads no environment. It reads below the folder in which it is run, and nowhere else.
+
+## Tests
+
+| Where | What | Holds | Shown to fail by |
+|---|---|---|---|
+| the built program | A folder whose files all follow the form: the text of section 6.3, with the right numbers; exit code 0. | CAP-4, EV-4 | |
+| the built program | One refused file among good ones; one file of a format that is not known among good ones; each alone: the lines for it, and exit code 1. | UX-5 | the exit code taken from the count of refusals alone |
+| the built program | No `.regn`, no `statements`, an empty `statements`: the sentence, and exit code 1. For programs: `nothing-checked`, an empty `files`, three zeros. | UX-5 | exit code 0 for no file |
+| the built program | `regn check`, and `regn check --format json`: the sentence of the RFC word for word on standard error, nothing on standard output, exit code 1. | EV-4 | |
+| the built program | **The report**, read by the reader of unit 01 as ordinary JSON: every field of the table is there in each of the cases above; `null` exactly where the table says; `not_checked` is the fixed list; a refused file has its id, and its line and column where its refusal has a place; no field holds text of a statement or a path of the machine. | INT-6 | one field left out where it has no value |
+| the built program | An entry whose name holds an escape character, and on a system that allows it one whose name is no text: the output for people holds no such byte, and the report is JSON that the reader accepts. | SEC-4 | the name printed as it came |
+| the built program | **The words.** Over every output of this release that these tests and those of unit 04 produce, on both streams: none holds *sound*, *valid* or *verified*, in any case of letters. | EV-4, UX-1 | one such word put into a sentence |
+| the built program | **No process**, as in unit 04, for both forms of the command. | SEC-1 | |
+| the built program | The help: the text of section 6.5, word for word, for `--help` and for no argument. `regn write --help` and `regn check --help`: exit code 2. | UX-5 | |
+| `text/tests.rs` | An argument with a zero width space, with a letter of another script, and with a control character: each with its exact output. The joiners are now written as escapes. Printable ASCII stands as it is. | SEC-4 | the old list kept |
+| `cli/tests.rs` | A writer that fails: exit code 1 and the sentence, for both forms. | UX-5 | |
+
+## Documentation
+
+A doc line at the top of every file and on every item. The changelog gains its lines: the command under *Added*, and under *Output changes* the help text and the message for an unknown argument.
+
+## Compatibility
+
+- `regn --version` is unchanged.
+- The help text and the showing of an unknown argument change. Both are named under *Output changes*.
+- The report's `schema_version` is `regn-check-files-v0`. From this release on, a change within that version only adds.
+
+## Security and privacy
+
+- T-16: the check reads through unit 03 and adds no reading of its own. A name from the working copy never reaches a terminal as it came.
+- T-15: the report holds no path of the machine and no text of a statement.
+- EV-4: no output calls a check of the form anything else.
+
+## Not allowed
+
+- Exit code 0 where a file is refused, is in a format that is not known, or where there is no file.
+- A boolean in the report for anything that has three answers.
+- Leaving out *what was not checked* when everything follows the form.
+- A field in the report that the RFC does not name, or a field left out because it has no value.
+- A sentence for a refusal that quotes the file.
+
+## Known risks
+
+- The test of the words can only read the outputs that tests produce. A sentence that no test prints is not read. The review of each sentence is the other half.
+- A name that is no text cannot be made on every system. The review request names where that test ran.
+
+## Acceptance criteria
+
+1. The gates `fmt`, `lint`, `test`, `msrv`, `doc`, `deps` and `layers` pass.
+2. Acceptance criterion 4 of the RFC is met.
+3. The texts that the RFC fixes stand in the output character for character: the example of section 6.3, the two sentences of its table, and the help.
+4. Every refusal id has its one sentence, and the review request lists them.
+5. Each test of the table was seen to fail where the table names how.
+
+## Evidence to bring back
+
+The gates that were run, with the commit and their results; the output for people and the report for programs of one run of each case; the list of sentences; where the tests of names ran; the runs in which each named fault made its test fail.
