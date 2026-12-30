@@ -76,8 +76,8 @@ In the order of the build.
 
 | Unit | Title | Depends on | Outcome of its review |
 |---|---|---|---|
-| [002/01](01-the-reader-and-the-writer-of-json.md) | The reader and the writer of JSON | | |
-| [002/02](02-the-vocabulary-and-the-rules-for-keys.md) | The vocabulary, and the rules for keys | | |
+| [002/01](01-the-reader-and-the-writer-of-json.md) | The reader and the writer of JSON | | Read three times on 2026-12-30 by a reviewer who did not build it. First reading: design revision required. Third reading: no condition for this unit. |
+| [002/02](02-the-vocabulary-and-the-rules-for-keys.md) | The vocabulary, and the rules for keys | | Read three times on 2026-12-30 by a reviewer who did not build it. First and second reading: design revision required, each for a yes or a no where the rules cannot tell. Third reading: conditionally approved; the three conditions were sentences of the design and are written (RFC 002, its history). Two of those sentences wait for the owner (OQ-18). |
 | [002/03](03-reading-a-record.md) | Reading a record: the strict form, the fields, and the set of prepared files | 01, 02 | |
 | [002/04](04-writing-a-statement.md) | Writing a statement: the writer and `regn write` | 03 | |
 | [002/05](05-checking-the-form.md) | Checking the form: `regn check --files-only`, the report, the help | 03 | |
