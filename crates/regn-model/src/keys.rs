@@ -51,7 +51,12 @@ pub enum Act {
     /// regn does not know. Such a file is read by its envelope: without `record` and
     /// `replaces` it has the shape of a root, and with both that of a successor. With one of
     /// the two it takes no statement's place and names no record of its own: it changes
-    /// nothing, and is not given here.
+    /// nothing, and is not given here. [`crate::Envelope::shape_of_a_project`] says the shape.
+    ///
+    /// That such a file changes nothing, and that a statement of another kind changes nothing,
+    /// rests on a promise that every later format keeps (RFC 002, section 9, rule 4): the
+    /// keys of a record change, and a record ends, only through a `project` statement with
+    /// `record` and `replaces`.
     ///
     /// The rules never say of such a statement that it counts: this regn reads nothing of the
     /// file beyond its envelope, and does not know what that format asks of a successor.
@@ -213,10 +218,11 @@ pub enum Said {
     /// answer like the first. The answer errs to the side that says less.
     NotJudged,
     /// The act created a successor of this record in a format that this regn does not know,
-    /// in a block without the project's seal. It does not count, and it is no fault: no
-    /// format lets a `project` statement count without the project's seal on its own block.
-    /// What it would be with that seal, the rules cannot tell.
-    UnsealedInAFormatNotKnown,
+    /// in a block without the project's seal: nobody sealed the block, or only keys that are
+    /// not in force did. It does not count, and it is no fault: no format lets a `project`
+    /// statement count without a seal, on its own block, by a key that was in force when
+    /// that block began. What it would be with that seal, the rules cannot tell.
+    DoesNotCountInAFormatNotKnown,
     /// **The record has this fault:** the act is in a block that carries the project's seal.
     /// The act changes nothing else.
     Fault(FaultOfARecord),
@@ -456,7 +462,7 @@ impl Reading<'_> {
             }
             (Shape::Successor { .. }, None) => match seal {
                 // No format lets a `project` statement count without the project's seal.
-                Seal::Absent => Said::UnsealedInAFormatNotKnown,
+                Seal::Absent => Said::DoesNotCountInAFormatNotKnown,
                 // Whether it counts is not known, whatever it replaces.
                 Seal::Present(_) | Seal::NotJudged => self.may_stand(id),
             },

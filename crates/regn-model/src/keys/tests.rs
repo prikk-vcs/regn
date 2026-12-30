@@ -759,7 +759,7 @@ fn a_successor_in_a_format_that_is_not_known_is_never_said_to_count() {
                 judged(
                     keys(&[0x01]),
                     Seal::Absent,
-                    &[(0x02, Said::UnsealedInAFormatNotKnown)]
+                    &[(0x02, Said::DoesNotCountInAFormatNotKnown)]
                 ),
                 judged(keys(&[0x01]), present(0x01), &[]),
                 judged(keys(&[0x01]), present(0x01), &[(0x03, Said::NotJudged)]),
@@ -906,7 +906,7 @@ fn a_successor_in_a_format_that_is_not_known_is_judged_whatever_it_replaces() {
                 judged(
                     InForce::NoKey,
                     Seal::Absent,
-                    &[(0x0a, Said::UnsealedInAFormatNotKnown)]
+                    &[(0x0a, Said::DoesNotCountInAFormatNotKnown)]
                 ),
                 judged(keys(&[0x01]), present(0x01), &[(0x01, Said::TheRoot)]),
                 judged(keys(&[0x01]), present(0x01), &[(0x02, Said::Counts)]),
@@ -914,8 +914,8 @@ fn a_successor_in_a_format_that_is_not_known_is_judged_whatever_it_replaces() {
                     keys(&[0x02]),
                     Seal::Absent,
                     &[
-                        (0x03, Said::UnsealedInAFormatNotKnown),
-                        (0x04, Said::UnsealedInAFormatNotKnown)
+                        (0x03, Said::DoesNotCountInAFormatNotKnown),
+                        (0x04, Said::DoesNotCountInAFormatNotKnown)
                     ]
                 ),
                 // The unsealed ones changed nothing.
