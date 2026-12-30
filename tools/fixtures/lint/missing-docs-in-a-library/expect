@@ -1,0 +1,3 @@
+`-D missing-docs`
+missing documentation for a function
+crates/regn-model/src/lib.rs

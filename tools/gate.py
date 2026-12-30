@@ -158,6 +158,8 @@ ALLOWED = [
 # The planted faults that must exist, by gate. The gate `lint` has one more for each lint
 # of the workspace: its folder is the lint's name with hyphens.
 CASES = {
+    # A second place where a lint must fire: a public item of a library (RFC 002, section 12).
+    "lint": {"missing-docs-in-a-library"},
     "fmt": {"a-line-that-is-not-formatted"},
     "test": {"a-test-that-fails"},
     "msrv": {"a-call-newer-than-the-lowest-version"},
@@ -2320,7 +2322,7 @@ def expected_cases(root):
     """The planted faults that must exist: those of CASES, and one for each lint."""
     wanted = {gate: set(cases) for gate, cases in CASES.items()}
     lints = workspace_manifest(root).get("workspace", {}).get("lints", {})
-    wanted["lint"] = {name.replace("_", "-") for group in lints.values() for name in group}
+    wanted["lint"] = wanted.get("lint", set()) | {name.replace("_", "-") for group in lints.values() for name in group}
     return wanted
 
 

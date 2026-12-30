@@ -338,7 +338,9 @@ class Proof(unittest.TestCase):
         wanted = gate.expected_cases(gate.REPOSITORY)["lint"]
         for lint in ["unsafe-code", "missing-docs", "unwrap-used", "print-stdout", "disallowed-methods"]:
             self.assertIn(lint, wanted)
-        self.assertEqual(len(wanted), 15)
+        # Beside them: the one case that the script names itself.
+        self.assertIn("missing-docs-in-a-library", wanted)
+        self.assertEqual(len(wanted), 16)
 
     # holds: SEC-9
     def test_the_planted_faults_are_compared_with_the_list(self):
