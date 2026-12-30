@@ -52,7 +52,7 @@ Anything that knows a statement, a refusal id or a file. Turning the spelling of
 | an escape that is not allowed | Known at the character after the `\`. |
 | a character that no string may hold | By the caller's function. |
 | too deep, too many, too long | By the caller's bounds. Where two of them are known at one place, the one that is named first here wins. |
-| a fault of the syntax | Everything else: a text that is empty or holds white space only, a text that is cut off, a missing or misplaced comma or colon, a key that is not a string, a control character below U+0020 in a string where the caller's function does not name it. |
+| a fault of the syntax | Everything else: a text that is empty or holds white space only, a text that is cut off, a missing or misplaced comma or colon, a key that is not a string, a control character below U+0020 in a string where the caller's function does not name it. Beyond the bound of a string, an escape that is broken, a half of a pair that stands alone and the end of the text are faults of the syntax still: what is broken stands for no text, and makes none longer. A whole escape that goes beyond the bound is too long, at its last character. |
 
 **One error: the first.** The reader stops at the first byte at which one of these is known. Where two are known at the same byte, the one that stands higher in this table wins, and a fault of the syntax comes last. That is the order of RFC 002, section 7.3. **A character is one place:** every fault of a character is named at the byte at which the character begins, also where a character of several bytes crosses the bound of a string.
 
