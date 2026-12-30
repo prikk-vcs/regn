@@ -185,6 +185,7 @@ Prikk's reference states:
 | V-7 | **A deletion or a move of the folder `.regn` or `.regn/statements`.** Whether it is reported as one operation on the folder, or as one for each file. | The rules of section 7.5 must see every statement that it touches. | **Measured on 2026-12-29:** M-30. Every file has its own operation, so the rules see each statement. A folder that was moved reads as statements that were deleted, and files that were created where no statement lives. |
 | V-8 | **`prikk remote`:** its reports and its refusals. | Following, in phase 2. | When Prikk 0.74.0 is published |
 | V-9 | **Every measurement of section 3, again, on Prikk 0.74.0.** | The lowest Prikk version is 0.74.0. | When it is published |
+| V-10 | **One patch that creates a file at a path, takes it away, and creates it there again.** Whether Prikk makes such a patch, and how `log` lists its operations. | A statement id is a patch and a name, and must name one statement. Section 7.6 has the rule, which holds whatever the answer is: the first file is the statement, and the later one is a fault. | With the build of 0.3.0. The rule does not wait for it. |
 
 **V-1 was answered with a test tool of regn's own** (section 3.5), so that it waited for nobody. The bundles that it made are kept by the architect, and become the prepared bundles of section 12 when this RFC is built. A published test file from Prikk is no longer asked for: the tool is small, and it is needed again only when Prikk's format changes.
 
@@ -433,6 +434,7 @@ The text of a statement is what step 8 returns: what the creating patch wrote. r
 |---|---|
 | `create-file` at `.regn/statements/<a permitted name>`, where no statement stands | A statement is created. Its id is this patch and this name. |
 | `create-file` at such a path, where a statement stands | A fault: `created-where-a-statement-stands`. The statement that stands is not changed. |
+| `create-file` at such a path, where no statement stands, by a patch that created a file at that path before | A fault: `created-twice-by-one-patch`. **One id names one statement:** the first file that the patch created there. The later file is no statement. |
 | `create-file` of another file directly under `.regn/statements/` | A fault, with the refusal id `bad-file-name`. |
 | `create-file` at any other path that touches the record | A fault: `stray-file`. |
 | `create-symlink` | A fault, with the refusal id `not-a-plain-file`. regn follows no link. |
@@ -467,7 +469,8 @@ No row gives a speaker other than the key that the text names. **A signature can
 | The seals of the block | The project's seal |
 |---|---|
 | One has the outcome `sound`, its key id leads to a public key (step 3), and that key is in force at this block | **Present**, with that key. |
-| None is as above, and one has another outcome, or a key id that leads to no public key. Or the keys in force at this block are not known. | **Not judged.** "This block carries a seal that Prikk could not check here, or whose key this copy cannot name." Where the keys in force are not known, regn says from which block on. |
+| None is as above, a key is in force, and one seal has another outcome, or a key id that leads to no public key. Or the keys in force at this block are not known. | **Not judged.** "This block carries a seal that Prikk could not check here, or whose key this copy cannot name." Where the keys in force are not known, regn says from which block on. |
+| No key is in force: the block stands before the block of the root | **Absent**, whatever the block carries. No seal can be the project's there. |
 | Every seal is `sound`, by a key that this copy can name and that is not in force | **Absent** in this copy. For each key that did seal: "The record does not name this key for this block. Its seal says nothing about the project." |
 
 The basis *sealed* of a statement is the project's seal on the block whose operations hold its creating patch. regn reads every seal of a block. It does not use the field `trusted_by`, which names one (M-5).
@@ -495,9 +498,13 @@ The basis *sealed* of a statement is the project's seal on the block whose opera
 |---|---|---|
 | the `project` statement that stands | present | **It counts** (K-2). It stands from here on, and its keys are in force from the next block. |
 | the `project` statement that stands | absent | A proposal. It does not count, and it is no fault. **regn names it and says what would make it count:** the seal of a key that is in force at this block. Such a seal can come later (M-32), and the record would then change from the next block on, backwards for whoever had read it before. |
-| the `project` statement that stands | not judged | regn cannot tell whether the keys changed. From the next block on, the keys in force are not known. |
+| the `project` statement that stands | not judged | regn cannot tell whether the keys changed. From the next block on, the keys in force are not known. The statement that stands is then the last one that is known to stand. |
+| a successor that is itself not judged | any: from such a successor on, no seal of the project is judged | **Not judged.** The earlier one may stand, so this one may count as well. |
 | a `project` statement that no longer stands | present | It does not count, and the record has the fault `replaces-what-does-not-stand` (K-5). |
-| a `project` statement that no longer stands | absent, or not judged | It does not count, and it is no fault. |
+| a `project` statement that no longer stands | absent | It does not count, and it is no fault. It waits: regn lists it as what would be the fault `replaces-what-does-not-stand` if the project sealed this block. |
+| a `project` statement that no longer stands | not judged | It does not count. Whether the record has the fault is *not judged*. |
+
+**A `project` statement in a format that this regn does not know** is read by its envelope (RFC 002, section 9). Without `record` and `replaces` it has the shape of a root; with both, that of a successor; with one of the two it takes no statement's place and names no record of its own, and changes nothing. As a successor it is judged by the table above. Where it counts, regn cannot read the keys that it names: it stands, and **from the next block on the keys in force are not known**. Where it is the root of the record that regn was asked about, regn cannot judge that record, and says that the record is written in a format that it does not know.
 
 **Standing**, for a contribution of this record whose text follows the form:
 
@@ -512,7 +519,10 @@ The basis *sealed* of a statement is the project's seal on the block whose opera
 
 | The statement | The project's seal on the block of the deletion | |
 |---|---|---|
-| A `project` statement that counts or counted | any | Nothing ends (K-6). The record has the fault `project-statement-deleted`. |
+| A `project` statement that counts or counted | present | Nothing ends (K-6). The record has the fault `project-statement-deleted`. |
+| A `project` statement that counts or counted | absent | Nothing ends. No fault: the deletion waits, and regn lists it as what would be that fault if the project sealed this block. |
+| A `project` statement that counts or counted | not judged | Nothing ends. Whether the record has the fault is *not judged*. |
+| A successor that is not judged | any | *Not judged*: regn cannot tell whether the statement counted. No fault. |
 | A contribution that has not ended | present | It is **removed**: the project's act. |
 | A contribution that has not ended | absent | **A proposed removal.** Nothing ends, the statement keeps its standing, and it is no fault. regn adds: "A patch in this copy deletes this statement's file, in a block that the project has not sealed." |
 | A contribution that has not ended | not judged | The statement is *not judged*: "A patch deleted this statement's file, in a block whose seal regn could not judge here." No fault. |
@@ -550,6 +560,7 @@ Something that **does not count**, and a proposal that would be no fault, are no
 | The file of a `project` statement that counts or counted was deleted. | `project-statement-deleted` |
 | A file was created at a path that touches the record and is not directly under `.regn/statements/`. | `stray-file` |
 | A file was created where a statement stands. | `created-where-a-statement-stands` |
+| One patch created a file at one path of the record a second time, after the first was deleted or moved. | `created-twice-by-one-patch` |
 | A file directly under `.regn/statements/` does not follow the form, or has a name that is not permitted. | Its refusal id of RFC 002. |
 | A statement names a statement that this record does not hold before it, or one of the wrong kind. | `names-no-statement-of-this-record` |
 | The project sealed a successor that names a `project` statement which no longer stands. | `replaces-what-does-not-stand` |
@@ -559,7 +570,7 @@ Something that **does not count**, and a proposal that would be no fault, are no
 
 | The fault lies in | It is settled when |
 |---|---|
-| The file of a contribution or of a withdrawal, a file that is no statement, or a `project` statement that never counted. That is: `edited`, `moved`, `stray-file`, `created-where-a-statement-stands`, a refusal id, `names-no-statement-of-this-record`, `replaces-what-does-not-stand`. | **The project deletes that file,** where it now lies. For `moved`: no file of the move is left at a path that touches the record. A contribution whose file had the fault stays not standing, and regn shows it as *removed by the project, after a fault*. |
+| The file of a contribution or of a withdrawal, a file that is no statement, or a `project` statement that never counted. That is: `edited`, `moved`, `stray-file`, `created-where-a-statement-stands`, `created-twice-by-one-patch`, a refusal id, `names-no-statement-of-this-record`, `replaces-what-does-not-stand`. | **The project deletes that file,** where it now lies. For `moved`: no file of the move is left at a path that touches the record. A contribution whose file had the fault stays not standing, and regn shows it as *removed by the project, after a fault*. |
 | The file of a `project` statement that counts or counted: `edited`, `moved`, `project-statement-deleted`. | **A successor that counts replaces that statement.** Its file is never deleted (K-6); the successor says the name and the keys again, in a file that nobody touched. Where the statement no longer stood when the fault was made, the fault is settled from the start. |
 | The root: `root-does-not-count`. | Never. There is no record to settle it in. |
 
@@ -705,3 +716,6 @@ A person needs `prikk` on `PATH`, at 0.74.0 or higher. The guide "A first record
 | 2026-12-30 | **V-2 is measured** (section 3.7): a rollback of Prikk inverts the whole history and leaves the branch empty. The rule of section 7.5 stays, now with its reason. Every item of section 4 that is marked *before acceptance* is measured. | The last measurement that this RFC's acceptance waited for. |
 | 2026-12-30 | **The two open points of design are closed** (section 7.6). *Whose act it is:* only what the project sealed is the record's; an act in a block without the project's seal waits, changes nothing, and is listed as what it would be. So a deletion that the project has not sealed is a proposal, and the fault `deleted-without-the-project` is gone. *How a fault ends:* a fault is listed for good and changes the exit code only while it is open; the project settles it by deleting the file, or by a successor for a `project` statement. Five things are now kept apart in the reports, and the tests name the new cases. Left before acceptance: the fields of the report for programs. | The open points of section 14, which the architect was to close before acceptance. |
 | 2026-12-30 | **The fields of the report for programs are written** (section 6.1): ids and no words, three answers kept three, every field always there, nothing of the machine and no key id. Section 6.3 gains the situation of a rollback. With this, the architect has no open point left that the acceptance of this RFC waits for. | The last open point of section 14 that was the architect's before acceptance. |
+| 2026-12-30 | **Two rows are added to section 7.6,** found while the rules for keys were built as unit 02 of the handoff of RFC 002: a successor of a successor that is itself not judged is *not judged*, and so is the deletion of such a successor's file. Without them both fell under rows that say "it does not count" and "nothing changes": a no where regn cannot tell. |
+| 2026-12-30 | **One id names one statement** (section 7.6): where one patch creates a file at one path of the record a second time, the first file is the statement and the later one is a fault, `created-twice-by-one-patch`. Found with the same build: the rules for keys take each statement id as created once, and nothing said what regn reads where a history does otherwise. V-10 asks whether Prikk makes such a patch; the rule holds either way. |
+| 2026-12-30 | **After the first reading of the two base crates, section 7.6 is made exact** with RFC 002, sections 7.5, 7.10 and 9, as changed on the same day. The deletion of a `project` statement's file and a successor of a statement that no longer stands each have three rows, by the project's seal: a fault, what waits and would be one, and *not judged*. Before the block of the root the project's seal is absent. A `project` statement in a format that this regn does not know is read by its envelope, and leaves the keys in force not known where it counts. |

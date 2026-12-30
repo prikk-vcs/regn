@@ -45,6 +45,7 @@ Nothing in this release reads history, starts Prikk or judges who signed. That i
 - **Tests.** A module's tests are in `foo/tests.rs`. Tests that touch the file system or run the built program are under the crate's `tests/` folder. Every test file carries the one attribute of RFC 001, section 7.3. Every test names the requirement that it holds, on the line before it: `// holds: SEC-4`.
 - **Every check can fail.** Each table of tests in a unit names what must be shown to fail. The review request shows it: the fault, the run, and the fault taken back.
 - **A temporary folder of a test** is made under the folder that Cargo gives to tests (`CARGO_TARGET_TMPDIR`), never under the system's temporary folder, and never in the source tree.
+- **A public name says what it is a kind or a fault of.** No two public types of the crates of regn have one name: a crate that uses two of them never has to rename one.
 - **A public key is one type**, compared as 32 bytes. No code has a type or a comparison for a key id. No id is ever shortened, in any output.
 - **No output holds a path of the machine.** A path is given from the root of the working copy, with `/` between its parts.
 - **A name or a text that came from outside is shown as text**, never as something that a terminal obeys: through the one function of RFC 001, section 6.1, as section 6.4 of RFC 002 changes it. That holds for the name of an entry that regn refuses.
