@@ -127,7 +127,7 @@ At a decision point the architect gives the owner a written review: what was bui
 | Breadth | The records hold acknowledged contributions of at least four kinds of work that leave no patch. |
 | Honesty | A prepared test with readers who have never seen regn: for each of a fixed list of pages, they say who states the thing and what was checked. No statement is misread. |
 | The reading of Prikk | Every item of RFC 003, section 4, is answered by measurement on Prikk 0.74.0 or higher, except the one on `prikk remote`, which belongs to phase 2. An item that Prikk's own commands cannot make a case for is named, with what regn says in that case. What regn needs from Prikk and does not get is written as a request. |
-| The format | The record format has been changed once on purpose, and the way forward for existing records worked. The rule for changing the keys of a record is decided for the first format (the owner, 2026-12-30: one key is enough). Agreement by several keys is designed in an RFC of its own, and the owner has decided on it. |
+| The format | The record format has been changed once on purpose, and the way forward for existing records worked. The rule for changing the keys of a record is decided for the first format (the owner, 2026-12-30: one key is enough). Agreement by several keys is designed in an RFC of its own (RFC 004, proposed on 2026-12-30), and the owner has decided on it. |
 | What it cost | The effort of each release, against its estimate. |
 
 **The owner's options:** go on to phase 2; go on, with changes to the model or the format; stay in phase 1 for more use; stop.
