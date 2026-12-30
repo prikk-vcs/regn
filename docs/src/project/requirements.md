@@ -199,7 +199,7 @@ What regn needs from others. [Upstream](upstream.md) says how each is followed.
 
 ## 12. Open questions of the owner
 
-They are listed, with options and the architect's leaning, in [Open questions](open-questions.md): `OQ-1` to `OQ-17`.
+They are listed, with options and the architect's leaning, in [Open questions](open-questions.md): `OQ-1` to `OQ-18`.
 
 ## 13. Traceability
 

@@ -142,6 +142,16 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 **Needed by.** Before RFC 003 is accepted.
 
+### OQ-18. What may an older regn take as true of every later format?
+
+**Why it matters.** A record lives longer than a version of regn. A person who runs an older regn on a record that has moved to a newer format must get no wrong answer about whose keys are the project's. An older regn reads only the envelope of a statement in a format that it does not know, so whatever it still says of such a statement rests on promises that every later format keeps.
+
+**Options.** (a) An older regn never says that a `project` statement in a format that it does not know counts: where the project sealed it, the keys are *not known* from the next block on, and the person is told to take a newer regn. Two promises carry the rest: no format lets a `project` statement count without a seal, on its own block, by a key that was in force when that block began; and in every format the keys of a record change, and a record ends, only through a `project` statement that names its record and the statement whose place it takes. (b) An older regn goes on judging such a statement by today's rule for a successor, and every later format promises to keep that rule. (c) No promise: an older regn says *not judged* for everything after the first statement in a format that it does not know, whoever added it.
+
+**Leaning.** (a), which is written in RFC 002, section 9, rule 4, and built in the crate `regn-model`. (b) binds every later format to a rule that the format with agreement by several keys is meant to change, and lets two versions of regn give opposite answers. (c) lets anyone who can add a file to a copy make an older regn stop judging a record. The cost of (a): the format with agreement, and a way to end a record, must keep the two promises. The shape that RFC 002 recommends for agreement keeps them.
+
+**Needed by.** Before the first release that judges the keys of a record, which is 0.3.0.
+
 ## Decided
 
 A question that is decided leaves the list above, and keeps its number.

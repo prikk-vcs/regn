@@ -79,7 +79,7 @@ A phase starts when the decision point before it says go on. What the architect 
 | **0.5.0** | **A page a project can publish.** | An RFC on pages, to be written. | The owner's answer to OQ-12. | Static pages from a checked record, in the languages that the owner names. An automated check finds any fact on a page that lacks its speaker or its bases. The test with readers is prepared. |
 | **Decision point 1** | Is the record worth a host? | The architect's review. | 0.5.0 in use; records of at least three projects; readers for the test. | The owner has decided how to go on. |
 
-The open questions `OQ-1` to `OQ-17` are in [Open questions](docs/src/project/open-questions.md).
+The open questions `OQ-1` to `OQ-18` are in [Open questions](docs/src/project/open-questions.md).
 
 ## 6. After decision point 1
 
