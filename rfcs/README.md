@@ -31,7 +31,7 @@ A handoff has no state of its own. It inherits the state of its RFC: under an RF
 
 | No. | RFC | Builds | Note |
 |---|---|---|---|
-| 002 | [Statements and the record format](accepted/002-statements-and-the-record-format.md) | 0.2.0 | A statement names its speaker's key and its record, and a record names its own keys. Accepted by the owner on 2026-12-30, with the answers to OQ-1, OQ-2, OQ-14 and OQ-16. [Its handoff](handoffs/002-statements-and-the-record-format/README.md) is written, in seven units. The build waits for the authorization of the foundation and for a development team (the roadmap, D-1 and D-2). |
+| 002 | [Statements and the record format](accepted/002-statements-and-the-record-format.md) | 0.2.0 | A statement names its speaker's key and its record, and a record names its own keys. Accepted by the owner on 2026-12-30, with the answers to OQ-1, OQ-2, OQ-14 and OQ-16. [Its handoff](handoffs/002-statements-and-the-record-format/README.md) is written, in seven units. The architect builds units 01 and 02 ([ADR 0019](../docs/src/adr/0019-the-architect-builds-the-base-crates.md)); the others wait for the authorization of the foundation and for a development team (the roadmap, D-1 and D-2). |
 
 ## Implemented
 

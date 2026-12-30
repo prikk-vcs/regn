@@ -19,7 +19,7 @@
 - **The third reviewer read the answers to its own findings** and approved them on three small conditions, which are answered. The release is prepared: its changelog, its security review, and the site's workflow.
 - **The site shows the book of the tag `0.1.0`**, and its environment no longer allows `main`: a run on a branch cannot publish.
 - **The attack that the model is built against is measured** (2026-12-29, on Prikk 0.72.0): a patch whose signature was replaced, and one with a second signature. No statement got a speaker that its text does not name. Two further observations were conveyed to the Prikk team, who confirmed them; their details are held back at the request of the Prikk team until a Prikk release corrects what they show ([RFC 003](rfcs/proposed/003-reading-prikk.md), section 3.5).
-- **Next, and whose it is.** The owner accepted RFC 002 on 2026-12-30 and answered the four questions that it waited for (section 9). **Step 1 of the cycle of 0.2.0 is done:** [the handoff of RFC 002](rfcs/handoffs/002-statements-and-the-record-format/README.md) is written, in seven units. Writing it made the RFC exact in several places, which its history lists. **The architect's:** the RFC on agreement by several keys, before decision point 1. **The owner's:** the authorization of the foundation and a development team, for which the build of 0.2.0 waits (D-1, D-2); the acceptance of RFC 003, whose measurements before acceptance are made and whose open points of design are closed; and the word on the look-up of the name on the registry, which is due before the first crate of RFC 002 is created (OQ-10).
+- **Next, and whose it is.** The owner accepted RFC 002 on 2026-12-30 and answered the four questions that it waited for (section 9). **Step 1 of the cycle of 0.2.0 is done:** [the handoff of RFC 002](rfcs/handoffs/002-statements-and-the-record-format/README.md) is written, in seven units. Writing it made the RFC exact in several places, which its history lists. **The owner told the architect on the same day to build the foundation of the codebase now, with a development team to come later** ([ADR 0019](docs/src/adr/0019-the-architect-builds-the-base-crates.md)). The architect reads that as units 01 and 02 of the handoff, the two crates that depend on nothing, and builds them. **The architect's, after them:** the RFC on agreement by several keys, before decision point 1. **The owner's:** the authorization of the foundation and a development team, for which units 03 to 07 of 0.2.0 wait (D-1, D-2); the acceptance of RFC 003, whose measurements before acceptance are made and whose open points of design are closed.
 
 ## 2. The rules of the schedule
 
@@ -68,7 +68,7 @@ A phase starts when the decision point before it says go on. What the architect 
 
 **The ground came first, and out of this order.** The architect built it from 2026-12-28 on ([ADR 0017](docs/src/adr/0017-the-architect-builds-the-ground.md)). The reading of section 1 is answered, and the owner authorized the tag of 0.1.0 on 2026-12-29.
 
-**RFC 002 is accepted** (2026-12-30). **The build of 0.2.0 needs two things more:** the owner has authorized the foundation, and a development team can start (section 8, D-1 and D-2). The handoff of RFC 002 is written, so the build can start on the day on which both hold. The team, when it starts, first reads the foundation and the ground, and writes what it finds.
+**RFC 002 is accepted** (2026-12-30). **The build of 0.2.0 needs two things more:** the owner has authorized the foundation, and a development team can start (section 8, D-1 and D-2). The handoff of RFC 002 is written. **Its units 01 and 02, the two base crates, are built by the architect ahead of this,** by the owner's word of 2026-12-30 ([ADR 0019](docs/src/adr/0019-the-architect-builds-the-base-crates.md)); units 03 to 07 start on the day on which both hold. The team, when it starts, first reads the foundation and the ground, and writes what it finds.
 
 | Release | Theme | Design | Needs | It is done when |
 |---|---|---|---|---|
@@ -118,7 +118,7 @@ An RFC gets its number when its file is first written. The lifecycle is in [`rfc
 | ID | Dependency | Whose | What waits for it |
 |---|---|---|---|
 | D-1 | The authorization of the foundation. | The owner | The build of 0.2.0, and everything after it. 0.1.0 does not. |
-| D-2 | A development team for regn. | The owner | The build of 0.2.0, and everything after it. The ground did not wait for it. |
+| D-2 | A development team for regn. | The owner | Units 03 to 07 of 0.2.0, and everything after them. The ground did not wait for it, and neither do the two base crates (ADR 0019). |
 | D-3 | **Prikk 0.74.0, published.** On 2026-12-29 Prikk 0.72.0 is published. 0.73.0 comes next, and 0.74.0, with `prikk remote`, after it. Prikk gives no date. | Prikk | 0.3.0, unless the owner allows a lower Prikk for that one release. 0.1.0 and 0.2.0 do not need it. |
 | D-4 | The design of `prikk remote` is not frozen. | Prikk | Nothing in phase 1: it starts no `remote` command. Phase 2 is designed against the release, not against the proposal. |
 | D-5 | Projects that keep the first records. | The owner (OQ-11) | Decision point 1: it lacks its evidence without them. |
@@ -134,7 +134,7 @@ The risks to the plan, and what is done about each, are in the [development plan
 | Before | Decision |
 |---|---|
 | 0.1.0 is tagged | Authorize the tag. **Authorized on 2026-12-29.** |
-| The first crate of RFC 002 is created, for the look-up; a crate is published, for the rest | Answer OQ-10 (names on the registry). The look-up was to come before RFC 002 was accepted, and did not: the architect had not said in time that it was due. No crate of RFC 002 exists yet. The tag of 0.1.0 did not wait for it: 0.1.0 publishes no crate, and a gate holds that. A name there is taken once. |
+| A crate is published | Answer the rest of OQ-10 (whether crates are published, and which). **The owner holds the name `regn` on the registry, as a placeholder** (2026-12-30), so no look-up is needed. The tag of 0.1.0 did not wait for it: 0.1.0 publishes no crate, and a gate holds that. A name there is taken once. |
 | The build of 0.2.0 starts | Authorize, or change: the charter, the development plan, this roadmap and the cycle. **Done on 2026-12-30:** RFC 002 is accepted, and OQ-1, OQ-2, OQ-14 and OQ-16 are answered. |
 | The build of 0.3.0 starts | Accept RFC 003. Answer OQ-17 for Planeter. (For Prikk it is answered: the owner conveyed the requests on 2026-12-29.) |
 | 0.3.0 is tagged | Answer OQ-11 for regn's own record: which repository keeps it. |
@@ -157,6 +157,8 @@ The risks to the plan, and what is done about each, are in the [development plan
 | 2026-12-29 | From 0.1.0 the site is published from the release tag, as RFC 001 designs it, and with that tag the site's environment stops allowing `main`. | [RFC 001](rfcs/done/001-the-ground.md), section 7.9 |
 | 2026-12-29 | The schedule holds no calendar. | [ADR 0018](docs/src/adr/0018-the-schedule-holds-no-calendar.md) |
 | 2026-12-30 | **RFC 002 is accepted.** | [RFC 002](rfcs/accepted/002-statements-and-the-record-format.md) |
+| 2026-12-30 | The architect builds the foundation of the codebase now; the development team is organized later. | [ADR 0019](docs/src/adr/0019-the-architect-builds-the-base-crates.md) |
+| 2026-12-30 | The owner holds the name `regn` on the registry of crates, as a placeholder. | [Open questions](docs/src/project/open-questions.md), OQ-10 |
 | 2026-12-30 | Signed statements live in Prikk history, for the first records (OQ-1). Any project may keep a record from the start (OQ-2). The project keeps the core list of kinds of work, with each format (OQ-14). One key is enough to change the keys of a record in the first format (OQ-16). The owner accepted two residual risks with these: RR-11 for the first format, and RR-12 until Prikk ends it. | [Open questions](docs/src/project/open-questions.md), section *Decided*; [ADR 0006](docs/src/adr/0006-records-live-in-prikk-history.md); [ADR 0016](docs/src/adr/0016-a-record-names-its-own-keys.md) |
 
 ## 10. Changes to this roadmap
@@ -183,3 +185,4 @@ The risks to the plan, and what is done about each, are in the [development plan
 | 2026-12-30 | **The architect's review of the same day is corrected in three places.** A record's history is kept apart from code, and whether by a repository or a branch of its own is left to measurement. The core list of kinds of work belongs to the format. The risk of a late seal (RR-12) is a cost of keeping records in Prikk history, and not of the one-key rule. | The owner asked for a second review of the recommended answers. It found that the first had reached too far once, not far enough once, and had placed one risk wrongly. |
 | 2026-12-30 | **RFC 002 is accepted, and four open questions are decided** (OQ-1, OQ-2, OQ-14, OQ-16). The file moved to `rfcs/accepted/`. The build of 0.2.0 now waits for the authorization of the foundation and for a development team, and no longer for a design. | The owner's word of that day, after two reviews of the questions by the architect. |
 | 2026-12-30 | **The handoff of RFC 002 is written,** in seven units, and step 1 of the cycle of 0.2.0 is done. RFC 002 was made exact where it could not be built as written; its history lists each place. | The cycle: a design is accepted, and its handoff is written before the build. The build waits for the authorization of the foundation and for a development team. |
+| 2026-12-30 | **The architect builds the two base crates, units 01 and 02 of the handoff of RFC 002, ahead of the development team.** Units 03 to 07 wait as before. The name `regn` is held on the registry, so the look-up of OQ-10 falls away. | The owner's word of that day ([ADR 0019](docs/src/adr/0019-the-architect-builds-the-base-crates.md)). |

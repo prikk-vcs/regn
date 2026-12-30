@@ -90,13 +90,15 @@ Each question belongs to **the owner**. For each, the page gives why it matters,
 
 ### OQ-10. Are the crates published, and under which names?
 
-**Why it matters.** A name on a public registry is taken once. The architect has not looked whether `regn` and `regn-*` are free there, because looking means asking an outside service about this project's name.
+**Why it matters.** A name on a public registry is taken once.
+
+**Decided in part on 2026-12-30.** The owner holds the name `regn` on the registry, as a placeholder, and told the architect so on that day. So no look-up is needed. The names of the library crates are not held, and whether they are ever published is open with the rest of this question.
 
 **Options.** (a) Publish from the first release. (b) Publish from decision point 1. (c) Do not publish; ship programs only.
 
-**Leaning.** The look-up, of the one name `regn`, as soon as the owner agrees to it. **No empty crate to reserve a name** (changed on 2026-12-29): a crate that carries the project's name and does nothing tells its user something untrue, a published version is never removed, and publishing needs a secret of the owner's. The first thing published under the name is a true release, and an RFC on publishing comes before it: who publishes, from which workflow, and with which credential. If the name is taken, that RFC chooses the name of the package, and the command stays `regn`.
+**Leaning.** The architect's leaning of 2026-12-29 was against an empty crate to reserve a name; the owner decided for the one name `regn`. What stays: the first thing published under the name after the placeholder is a true release, and an RFC on publishing comes before it: who publishes, from which workflow, with which credential, and which library crates, if any. That RFC needs the version that the placeholder carries: a version on the registry is never used twice.
 
-**Needed by.** The look-up: before the first crate of RFC 002 is created, because that RFC names more crates, and another name is cheapest before they exist. It was to come before RFC 002 was accepted. The owner accepted that RFC on 2026-12-30, and the architect had not said in time that the look-up was due. No crate of it exists yet, so nothing is lost by it. The decision on publishing: before the first release that publishes a crate. The tag of 0.1.0 did not wait for either: the owner authorized that tag on 2026-12-29, 0.1.0 publishes no crate, and a gate holds `publish = false`.
+**Needed by.** The decision on publishing: before the first release that publishes a crate. The tag of 0.1.0 did not wait for either: the owner authorized that tag on 2026-12-29, 0.1.0 publishes no crate, and a gate holds `publish = false`.
 
 ### OQ-11. Which repositories keep the first records?
 

@@ -67,3 +67,4 @@ Every record carries one of these, and this is how the book keeps decided things
 ```
 
 A new record takes the next number. A number is never reused.
+| [0019](0019-the-architect-builds-the-base-crates.md) | The architect builds the base crates | Established; what it covers and how it is reviewed are proposed | the owner, 2026-12-30 |

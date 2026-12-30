@@ -5,7 +5,7 @@
 | **RFC** | [RFC 002, Statements and the record format](../../accepted/002-statements-and-the-record-format.md) |
 | **Release** | 0.2.0, "a statement on paper" |
 | **Written** | 2026-12-30, by the architect. |
-| **Built by** | The development team. **The build does not start before the owner has authorized the foundation and the team can start** ([the roadmap](../../../ROADMAP.md), D-1 and D-2). |
+| **Built by** | Units 01 and 02: the architect, by the owner's decision of 2026-12-30 ([ADR 0019](../../../docs/src/adr/0019-the-architect-builds-the-base-crates.md)). Units 03 to 07: the development team. **Those do not start before the owner has authorized the foundation and the team can start** ([the roadmap](../../../ROADMAP.md), D-1 and D-2). |
 
 A handoff says how to build what the RFC decided. It never changes what the RFC decided: where the two disagree, the RFC is changed first.
 
@@ -85,7 +85,7 @@ In the order of the build.
 
 Units 01 and 02 do not depend on each other, and neither do units 04 and 05.
 
-**Who reviews.** The architect reviews each unit as it arrives, against the RFC and the unit, in the form of [`templates/review.md`](../../templates/review.md). Nobody reviews their own code. The table holds the outcome for each unit, with the date.
+**Who reviews.** The architect reviews each unit as it arrives, against the RFC and the unit, in the form of [`templates/review.md`](../../templates/review.md). Nobody reviews their own code. So units 01 and 02, which the architect builds, are read together by a reviewer who did not build them and who does not get the builder's account of them, and the development team reads them first when it starts ([ADR 0019](../../../docs/src/adr/0019-the-architect-builds-the-base-crates.md)). The table holds the outcome for each unit, with the date.
 
 ## 6. Done
 
