@@ -190,7 +190,7 @@ RFC 001 shows an argument that regn does not know between quotes, with the chara
 
 **The folder `.regn/statements/` at the root of one branch of a Prikk repository.** The same rule holds for a project that keeps its source in that repository and for one that keeps its source elsewhere: the second has a repository that holds `.regn/` and nothing more.
 
-**The architect recommends the second form for every project: a repository for the record alone.** A record that shares a branch with source shares its fate: a rollback of Prikk empties the whole branch (RFC 003, M-36), and a repository that adopts keys for the sake of its source can come to hold a change of keys that no key of the record sealed (section 7.5). The format does not require it. The guide is to say why it is the safer form.
+**The history of a record is kept apart from the history of code.** A record that shares a branch with source shares its fate: a rollback of Prikk empties the whole branch (RFC 003, M-36), a long history of code is read in full for every check, and a repository that adopts keys for the sake of its source can come to hold a change of keys that no key of the record sealed (section 7.5). The format does not require it, and the guide is to say why. For a project whose source is in Prikk, a branch of its own in the same repository would keep the patches that statements point to within reach; whether that or a repository of its own serves better is measured when such a project exists.
 
 Under `.regn/` there is one folder, `statements/`, and under it only statement files. Any other entry directly under `.regn/`, and a folder under `statements/`, is refused (`stray-file`). An entry that is neither a plain file nor, for `.regn` and `statements`, a plain folder is refused (`not-a-plain-file`); regn does not open it and does not follow it. A plain file under `statements/` whose name section 7.2 does not permit is refused as `bad-file-name`, and not as a stray file. The format keeps the rest of `.regn/` for later versions.
 
@@ -337,7 +337,7 @@ A pointer in `evidence` is one of `{ "is": "patch", "patch_id": "<64 hex digits>
 
 ### 7.7 Kinds of work
 
-`work` is a word of lower-case ASCII letters, digits and `-`, at most 32 bytes. The list is **open**: regn keeps a word that it does not know and shows it as written, marked as not one of the core list. **A word of the core list is never given another meaning:** a statement that was signed with it must go on meaning what it meant. The list grows, or a word is marked as no longer offered and is still shown.
+`work` is a word of lower-case ASCII letters, digits and `-`, at most 32 bytes. The list is **open**: regn keeps a word that it does not know and shows it as written, marked as not one of the core list. **The core list is part of this format** (section 9, rule 2): a statement that was signed with a word must go on meaning what it meant, and a word that entered the list later would give a meaning to statements that were signed before it had one. So nothing is added to the list of a format, taken from it, or changed in it. A later format may have another list.
 
 The proposed core:
 
@@ -546,7 +546,7 @@ Nothing for an operator. For a person: a new guide, "A first record", with the c
 | | Who decides | By |
 |---|---|---|
 | **A patch with a replaced or an added signature must be refused by the rule of section 7.4.** **Measured on 2026-12-29** with a test tool of regn's own, on Prikk 0.72.0 (RFC 003, section 3.5): the rule held in every case. This no longer blocks acceptance. | The architect, from RFC 003, item V-1. | Done |
-| **Any one key in force can change the keys of a record,** and **a seal that comes later can make an old proposal count** (section 7.5). Accepting this RFC accepts both risks for the first format. | The owner, with this RFC (OQ-16). | Before this RFC is accepted |
+| **Any one key in force can change the keys of a record** (section 7.5, RR-11). Accepting this RFC accepts that risk for the first format. **A seal that comes later can make an old proposal count** (section 7.5, RR-12): that risk comes from Prikk and not from this rule, and it is accepted or not with the choice of Prikk history. | The owner, with this RFC (OQ-16, OQ-1). | Before this RFC is accepted |
 | The core list of kinds of work, and who keeps it. | The owner (OQ-14) | Before this RFC is accepted |
 | Whether typing `--speaker` and `--record` each time is acceptable to people, or regn should remember them. | The architect, from the first records. | 0.3.0 |
 | Whether `{ "is": "unnamed" }` is the right way to acknowledge someone who has no identifier yet, or whether the RFC on actors and keys finds a better one (design question DQ-6). | The architect | The RFC on actors and keys |
@@ -593,3 +593,4 @@ Two questions that the first version left open are answered by the measurement o
 | 2026-12-30 | Section 7.10 follows RFC 003: a deletion that the project has not sealed is a proposal and no fault. Nothing else changes. |
 | 2026-12-30 | **The open point on characters that show nothing is closed.** The format's list stays; regn says where a text holds such a character (section 7.3); the message for an unknown argument escapes everything outside printable ASCII (new section 6.4); section 12 names the tests. With this, no open point that this RFC's acceptance waits for is the architect's. |
 | 2026-12-30 | Two sentences from a review of the owner's open questions. Section 7.1 recommends a repository for the record alone, for every project. Section 7.7: a word of the core list is never given another meaning. No rule of the format changes. |
+| 2026-12-30 | A second review of the same day corrects the first. Section 7.1: the history of a record is kept apart from that of code; whether by a repository or by a branch of its own is measured later, because a record in another repository cannot be checked against the patches it points to. Section 7.7: the core list is part of the format, by rule 2 of section 9. Section 14: the risk of a late seal comes from Prikk and belongs to the choice of Prikk history. |
