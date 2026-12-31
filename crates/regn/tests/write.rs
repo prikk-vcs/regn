@@ -676,6 +676,7 @@ fn no_form_of_the_command_starts_prikk() {
 }
 
 /// The arguments of a root, of a key `a1`.
+#[cfg(unix)]
 fn a_root(a1: &str) -> [&str; 8] {
     [
         "write",
