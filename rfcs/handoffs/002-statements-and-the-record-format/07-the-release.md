@@ -18,7 +18,7 @@ The commit of the release: the version, the changelog, the security review, the 
 
 ## Change scope
 
-Changed: the version in the workspace's manifest and `Cargo.lock`; `CHANGELOG.md`; `docs/src/project/security-reviews/`, with a new review; the threat model; the RFC, which moves from `accepted/` to `done/` with its status, and every link that leads to it; `rfcs/README.md`; `ROADMAP.md`, sections 1, 5 and 7; this handoff's table of units.
+Changed: the version in the workspace's manifest and `Cargo.lock`; `docs/src/introduction.md`, which names the version that the pages belong to; `CHANGELOG.md`; `docs/src/project/security-reviews/`, with a new review, and `docs/src/SUMMARY.md`, which names it; the threat model; the RFC, which moves from `accepted/` to `done/` with its status, and every link that leads to it; `rfcs/README.md`; `ROADMAP.md`, sections 1, 5 and 7; this handoff's table of units.
 
 ## Not in scope
 
@@ -31,11 +31,11 @@ A tag. A publication to any registry. Anything of RFC 003.
    - *Output changes* first: the help text; the message for an unknown argument, which now writes every character outside printable ASCII as an escape.
    - *Added*: the two commands, the record format `regn-statement-v0`, the three crates, the pages.
    - In plain words, as the RFC's section 17 asks: **this release checks the form of files and nothing about who signed them, and the format is `v0`, a trial that a later format will replace.**
-3. **The security review** of the release, as a page beside that of 0.1.0. It covers: the reader of files against hostile input, with its bounds and what it never opens; what `regn write` creates, where, and what it refuses to write over; that no process is started, with what holds that; what the outputs can hold, and that none holds a path of the machine or a text that a terminal obeys; the limit that an entry can be exchanged between the look at it and its opening; every finding of the reviews of units 01 to 06 that touched security, with its answer.
+3. **The security review** of the release, as a page beside that of 0.1.0. It covers: the reader of files against hostile input, with its bounds and what it never opens; what `regn write` creates, where, and what it refuses to write over; that no process is started, with what holds that; what the outputs can hold, and that none holds a path of the machine or a text that a terminal obeys; the limit that an entry can be exchanged between the look at it and its opening; that the number of statement files has no bound; that names are compared byte for byte, and what follows on a file system that does not tell upper case from lower case; what stays where regn cannot take away what a failed run made; that what could not be read is never a pass; every finding of the reviews of units 01 to 06 that touched security, with its answer.
 4. **The threat model** says which controls of RFC 002, section 10, are built in 0.2.0, and which are defined here and checked from 0.3.0.
 5. **The RFC** moves to `done/`, with the status `Implemented (0.2.0)`, a row in its history, and every link to it corrected in the same commit: the index, the roadmap, RFC 003, this handoff.
 6. **The roadmap** says where things stand.
-7. **The request to the owner** for the tag names the commit, the result of every gate on it, the result of CI on Linux, macOS and Windows, and where each acceptance criterion of the RFC is shown.
+7. **The request to the owner** for the tag is a section of this unit's review request. The architect reviews the unit and puts the request to the owner. It names the commit, the result of every gate on it, the result of CI on Linux, macOS and Windows, and where each acceptance criterion of the RFC is shown.
 
 ## Boundaries
 

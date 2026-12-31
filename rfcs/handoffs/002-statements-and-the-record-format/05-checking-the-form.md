@@ -33,20 +33,24 @@ Anything that reads history. `regn check` without `--files-only` does one thing 
 
 **For people**, on standard output, in the layout of the example in section 6.3:
 
-- what was checked, with the number of files;
-- how many follow the form;
+- what was checked, with the number of statement files: the plain files directly under `.regn/statements/`, whatever their names;
+- how many of them follow the form. For one file and for none, the lines are those that section 6.3 gives word for word;
 - each file that is refused: its path, the refusal id, and one sentence for that id;
+- each entry that regn could not read: its path and one sentence. The output then says of the folder as a whole only that regn could not read all of it;
+- under a line of its own that counts them, each entry that is no statement file and is refused or not read. Where there is no statement file and such an entry is listed, the first line is "There is no statement file in this folder." alone;
 - each file in a format that this regn does not know: its path, the format's name, and that only its strict form and its envelope were checked;
 - what was not checked, as the RFC words it, every time, also when everything follows the form;
-- where there is no statement file: "There is no statement file in this folder. Nothing was checked."
+- where there is no entry at all: "There is no statement file in this folder. Nothing was checked."
 
-The path of an entry that is refused, and the name of a format that is not known, are shown through the function that shows text. Both come from outside.
+The path of an entry, and the name of a format that is not known, are shown through the function that shows text. Both come from outside. **A path is shown whole:** the function gets a second form that does not cut, because a file's name is part of a statement id. The cut after 80 characters stays for an argument. **Every sentence of this command is ASCII,** so that both of its outputs are.
 
 **One sentence for each refusal id.** The builder words them, each from the row of the RFC that defines the id, and the review request lists them all. A sentence says what was found, not what to do, and holds no piece of the file's text.
 
-**For programs**, with `--format json`: one JSON object on standard output, written by the writer of unit 01, with the fields of the table in section 6.3, in the order of that table, every field always there, and `null` where the table says so. The counts and the places are numbers. `files` is in the order of the paths. A name that is no text is given with the replacement character in place of what cannot be read.
+**For programs**, with `--format json`: one JSON object on standard output, written by the writer of unit 01 in its spelling for a report (`write_in_ascii`), with the fields of the table in section 6.3, in the order of that table, every field always there, and `null` where the table says so. The counts and the places are numbers. `files` is in the order of the paths. A name that is no text is given with the replacement character in place of what cannot be read.
 
-**The exit code** is 0 exactly where `result` is `in-order`. It is 1 for `not-in-order` and for `nothing-checked`.
+**The exit code** is 0 exactly where `result` is `in-order`. It is 1 for `not-in-order`, for `not-read` and for `nothing-checked`.
+
+**The sentence of `regn check` without `--files-only`** takes its version from where the help takes it. It is not typed.
 
 **The help** is the text of section 6.5, with the version, the description and the address from the manifests, as RFC 001 has it. `--help` after a command is an argument that regn does not know there.
 
@@ -62,12 +66,16 @@ The path of an entry that is refused, and the name of a format that is not known
 |---|---|---|---|
 | the built program | A folder whose files all follow the form: the text of section 6.3, with the right numbers; exit code 0. | CAP-4, EV-4 | |
 | the built program | One refused file among good ones; one file of a format that is not known among good ones; each alone: the lines for it, and exit code 1. | UX-5 | the exit code taken from the count of refusals alone |
-| the built program | No `.regn`, no `statements`, an empty `statements`: the sentence, and exit code 1. For programs: `nothing-checked`, an empty `files`, three zeros. | UX-5 | exit code 0 for no file |
+| the built program | No `.regn`, an empty `.regn`, an empty `statements`: the sentence, and exit code 1. For programs: `nothing-checked`, an empty `files`, four zeros. | UX-5 | exit code 0 for no file |
+| the built program | **A refused entry and no statement file:** `.regn` is a link; an empty `statements` beside `.regn/notes`. For people: no statement file, and the entry with its id; not the sentence that nothing was checked. For programs: `not-in-order`, the entry in `files`, and 1 in `counts.refused`. | UX-5 | `nothing-checked` given |
+| the built program | **What cannot be read:** a statement file without the right to read it, among good ones. Exit code 1; for programs `not-read` for the file and for the whole, `null` for its refusal, and 1 in `counts.not_read`. With a refused file beside it: `not-in-order`. | UX-5, SEC-4 | the file counted as following the form |
+| the built program | One statement file, and none that follows the form: the lines of section 6.3 for one and for none, word for word. | UX-5 | |
+| the built program | A statement file with a name of 64 characters that is refused: its path stands whole in the output for people. | UX-5 | the path cut |
 | the built program | `regn check`, and `regn check --format json`: the sentence of the RFC word for word on standard error, nothing on standard output, exit code 1. | EV-4 | |
-| the built program | **The report**, read by the reader of unit 01 as ordinary JSON: every field of the table is there in each of the cases above; `null` exactly where the table says; `not_checked` is the fixed list; a refused file has its id, and its line and column where its refusal has a place; no field holds text of a statement or a path of the machine. | INT-6 | one field left out where it has no value |
-| the built program | An entry whose name holds an escape character, and on a system that allows it one whose name is no text: the output for people holds no such byte, and the report is JSON that the reader accepts. | SEC-4 | the name printed as it came |
+| the built program | **The report**, read by the reader of unit 01 as ordinary JSON: every field of the table is there in each of the cases above; `null` exactly where the table says; the four counts add up to the number of objects in `files`; `format` is `null` for a file that is `bad-format`; `not_checked` is the fixed list; a refused file has its id, and its line and column where its refusal has a place; no field holds text of a statement or a path of the machine. | INT-6 | one field left out where it has no value |
+| the built program | **Both outputs are ASCII.** Entries whose names hold U+001B, U+007F, U+009B, U+202E, U+2028 and a letter outside ASCII, each where the system allows such a name, and one whose name is no text where it allows that: every byte of both outputs is a line feed or lies within 0x20 to 0x7E, and the report, read as ordinary JSON, gives each name back. | SEC-4 | the report written with the writer's other spelling |
 | the built program | **The words.** Over every output of this release that these tests and those of unit 04 produce, on both streams: none holds *sound*, *valid* or *verified*, in any case of letters. | EV-4, UX-1 | one such word put into a sentence |
-| the built program | **No process**, as in unit 04, for both forms of the command. | SEC-1 | |
+| the built program | **No process**, as in unit 04 and on Unix, for both forms of the command. | SEC-1 | |
 | the built program | The help: the text of section 6.5, word for word, for `--help` and for no argument. `regn write --help` and `regn check --help`: exit code 2. | UX-5 | |
 | `text/tests.rs` | An argument with a zero width space, with a letter of another script, and with a control character: each with its exact output. The joiners are now written as escapes. Printable ASCII stands as it is. | SEC-4 | the old list kept |
 | `cli/tests.rs` | A writer that fails: exit code 1 and the sentence, for both forms. | UX-5 | |
@@ -90,7 +98,8 @@ A doc line at the top of every file and on every item. The changelog gains its l
 
 ## Not allowed
 
-- Exit code 0 where a file is refused, is in a format that is not known, or where there is no file.
+- Exit code 0 where an entry is refused, is in a format that is not known or could not be read, or where there is no file.
+- A refusal id for what could not be read, or a text of the system in a sentence.
 - A boolean in the report for anything that has three answers.
 - Leaving out *what was not checked* when everything follows the form.
 - A field in the report that the RFC does not name, or a field left out because it has no value.
@@ -105,7 +114,7 @@ A doc line at the top of every file and on every item. The changelog gains its l
 
 1. The gates `fmt`, `lint`, `test`, `msrv`, `doc`, `deps` and `layers` pass.
 2. Acceptance criterion 4 of the RFC is met.
-3. The texts that the RFC fixes stand in the output character for character: the example of section 6.3, the two sentences of its table, and the help.
+3. The texts that the RFC fixes stand in the output character for character: the example of section 6.3, its lines for one file and for none, the two sentences of its table, and the help.
 4. Every refusal id has its one sentence, and the review request lists them.
 5. Each test of the table was seen to fail where the table names how.
 

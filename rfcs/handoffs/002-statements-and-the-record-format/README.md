@@ -48,7 +48,7 @@ Nothing in this release reads history, starts Prikk or judges who signed. That i
 - **A public name says what it is a kind or a fault of.** No two public types of the crates of regn have one name: a crate that uses two of them never has to rename one.
 - **A public key is one type**, compared as 32 bytes. No code has a type or a comparison for a key id. No id is ever shortened, in any output.
 - **No output holds a path of the machine.** A path is given from the root of the working copy, with `/` between its parts.
-- **A name or a text that came from outside is shown as text**, never as something that a terminal obeys: through the one function of RFC 001, section 6.1, as section 6.4 of RFC 002 changes it. That holds for the name of an entry that regn refuses.
+- **A name or a text that came from outside is shown as text**, never as something that a terminal obeys: through the one function of RFC 001, section 6.1, as section 6.4 of RFC 002 changes it. That holds for the name of an entry that regn refuses. A path of the working copy is shown whole. In the report for programs, a name is written in ASCII (RFC 002, section 6.3).
 - **Words.** The glossary binds a message as it binds a page. The words *sound*, *valid* and *verified* stand in no output of this release. A check of the form is called a check of the form.
 - **Every sentence that a person reads is reviewed.** The RFC fixes some texts word for word, and tests hold those. The builder words the others, and the review request of the unit lists each new sentence with the place where it is printed.
 - **Nothing private** enters a tracked file (RFC 001, section 7.7). Every prepared file is made up. Keys and ids in examples are those of the RFC's own examples, or made-up digits. The gate `repo` reads the prepared files as it reads any file: none holds what looks like an address of mail, a home folder or a network address.
@@ -85,6 +85,8 @@ In the order of the build.
 | [002/07](07-the-release.md) | The release 0.2.0 | 06, and the owner | |
 
 Units 01 and 02 do not depend on each other, and neither do units 04 and 05.
+
+**Before unit 03, the development team read units 03 to 07 and the two base crates,** on 2026-12-31, and brought 29 questions. Each is answered in RFC 002 (the row of that date in its history) and in the units. In the base crates it found that the writer of unit 01 could not write a report that is safe on a terminal, and that one test was missing. Both are corrected, and unit 02 gained one function for the new rule on a subject. The team reads those three changes before it builds on them.
 
 **Who reviews.** The architect reviews each unit as it arrives, against the RFC and the unit, in the form of [`templates/review.md`](../../templates/review.md). Nobody reviews their own code. So units 01 and 02, which the architect builds, are read together by a reviewer who did not build them and who does not get the builder's account of them, and the development team reads them first when it starts ([ADR 0019](../../../docs/src/adr/0019-the-architect-builds-the-base-crates.md)). The table holds the outcome for each unit, with the date.
 

@@ -19,7 +19,7 @@ The writing half of `regn-record`, and the command `regn write`: one statement f
 
 ## Change scope
 
-Changed: `crates/regn-record/` gains the writer and the maker of file names. `crates/regn/` gains the command, with its modules and their `tests.rs`, and tests under `crates/regn/tests/`. `crates/regn/Cargo.toml` names the three crates.
+Changed: `crates/regn-record/` gains the writer, the maker of file names, and the putting of a file into a working copy, with tests under `crates/regn-record/tests/`. `crates/regn/` gains the command, with its modules and their `tests.rs`, and tests under `crates/regn/tests/`. `crates/regn/Cargo.toml` names the three crates. The root manifest gains the entry for `regn-record` under `[workspace.dependencies]`, in whichever of units 04 and 05 is built first.
 
 ## Not in scope
 
@@ -27,16 +27,16 @@ Changed: `crates/regn-record/` gains the writer and the maker of file names. `cr
 
 ## What to build
 
-**The writer**, in `regn-record`: a statement of unit 02 in, a text out, through the writer of unit 01. The keys stand in the order of the RFC: `format`, `kind`, `record`, `speaker`, `replaces` or `of`, and then the keys of the kind in the order of their table. A key that has no value is left out; so is a list that is empty.
+**The writer**, in `regn-record`: a statement of unit 02 in, a text out, through the writer of unit 01. The keys stand in the order of the RFC: `format`, `kind`, `record`, `speaker`, `replaces` or `of`, and then the keys of the kind in the order of their table. A key that has no value is left out; so is a list that is empty. **The writer gives no text that the reader refuses:** where the text would be longer than 16,384 bytes it gives none, and the command says `too-large` (section 6.2); and it writes no contribution that names its speaker as a key.
 
 **The name of the file**: the kind, a `-`, and 16 lower-case hexadecimal digits from the standard library's randomly keyed hasher.
 
 **The command**, as section 6.2 gives its three forms.
 
-1. **Understand the arguments.** An option and its value are two arguments, in any order. An option that the form does not have, an option without its value, a required option that is missing, and an option given twice that may be given once: each is *not understood*, exit code 2, with a sentence that names it and `Try: regn --help`. Values that may repeat keep the order in which they were given.
-2. **Build the statement.** Each value is turned into its type of unit 02. A value that breaks a rule of section 7 is refused: exit code 1, the refusal id where the RFC has one for it, a sentence that names the option, and nothing written. `--record` without `--replaces` on a `project` statement, or the reverse, is `neither-root-nor-successor`.
-3. **Look at the folder.** The folder in which regn is run is taken as the root. Refused, with exit code 1 and nothing written: `.regn` or `.regn/statements` exists and is not a plain folder; there is no `.regn/statements/` and the command is not the writing of a root. Only the writing of a root makes the two folders.
-4. **Write the file**, in a way that fails if a file of that name exists. That failure is a refusal, with exit code 1; the command does not try another name.
+1. **Understand the arguments.** An option and its value are two arguments, in any order. The argument after an option is its value, whatever it holds, unless it is the name of an option of regn, of the list in section 6.2: then the option is without its value. An option that the form does not have, an option without its value, a required option that is missing, and an option given twice that may be given once: each is *not understood*, exit code 2, with a sentence that names it and `Try: regn --help`. Values that may repeat keep the order in which they were given.
+2. **Build the statement.** Each value is turned into its type of unit 02. A value that breaks a rule of section 7 is refused: exit code 1, a refusal id, a sentence that names the option, and nothing written. **The id is the one that a file would get which held the value** (section 6.2): `not-utf-8`, `hidden-character`, `too-long` and `too-many` come before the id of a field. Where several values break a rule, the command names one of them; which one is the builder's choice, and no test fixes it. `--record` without `--replaces` on a `project` statement, or the reverse, is `neither-root-nor-successor`. `--subject key:` with the speaker's own key is `bad-subject`, and the sentence names `--subject speaker`.
+3. **Look at the folder.** The folder in which regn is run is taken as the root. The look is a function of `regn-record`, and it finds `.regn` and `statements` as the reading function of unit 03 does, through the same code: by listing, byte for byte. Refused, with exit code 1 and nothing written: `.regn` or `.regn/statements` exists and is not a plain folder; regn could not read what it must look at; there is no `.regn/statements/` and the command is not the writing of a root. Only the writing of a root makes the two folders.
+4. **Write the file.** This too is a function of `regn-record`: it makes the folders where a root needs them, and then the file, in a way that fails if an entry of that name exists, and writes all of its bytes. A failure is a refusal, with exit code 1; the command does not try another name. **Where a step fails, the function takes away what this call made, in the reverse order, and nothing else.** A folder is taken away only by a call that removes an empty folder, so nothing that another program put there is ever removed.
 5. **Print**, on standard output, the parts of section 6.2 in their order:
 
 | Part | What |
@@ -46,15 +46,15 @@ Changed: `crates/regn-record/` gains the writer and the maker of file names. `cr
 | 3 | What is not published yet: the fixed sentences. |
 | 4 | What will be permanent: the fixed sentences. Where the statement holds words that the person typed, the further fixed sentences about them. |
 | | For a root, a `project` statement that replaces another, and a withdrawal: its fixed sentence of the table in section 6.2. |
-| 5 | The Prikk commands that come next, with a commit message that names the kind of statement and nothing else. |
+| 5 | What comes next, with Prikk: the fixed lines of section 6.2, with the message of the kind of statement and the address of the documentation from the manifest. No other command of Prikk is named. |
 
 **The characters that show nothing** are a list of the program, in `crates/regn`, with the first value of section 7.3. It is no part of the format and no part of `regn-record`. The text of the statement is never changed.
 
-**Where the output cannot be written**, RFC 001 holds: `regn: could not write its output.`, exit code 1. regn then takes away again the file that it had just made, and no other: no file stays whose notice was not printed. Exit code 1 always means that this command left no file.
+**Where the output cannot be written**, RFC 001 holds: `regn: could not write its output.`, exit code 1. regn then takes away again the file that it had just made, and after it each folder that this run made, through the function of step 4: no file stays whose notice was not printed, and no folder stays that a later run would take for a record. **Where that cannot be done, the last sentence on standard error says so and gives the path of what stays** (section 6.2). The exit code is 1 there as well.
 
 ## Boundaries
 
-`crates/regn` uses `regn-record` to write and `regn-model` to build. It starts no process. It writes one file, below the folder in which it is run, and nowhere else. It reads no environment.
+`crates/regn` uses `regn-record` to look at the folder and to write, and `regn-model` to build. It touches the file system through `regn-record` alone. Nothing here starts a process or reads the environment. One file is written, and for a root the two folders, below the folder in which regn is run, and nowhere else.
 
 ## Tests
 
@@ -66,13 +66,20 @@ Changed: `crates/regn-record/` gains the writer and the maker of file names. `cr
 | the built program | Each form of the command writes its file, and `regn check --files-only` of unit 05 accepts it, once that unit exists. | CAP-3 | |
 | the built program | **The permanence notice.** The parts in their order; each fixed sentence word for word; the sentence about typed words where the statement holds any, and not where it holds none; the further sentence for each of the three statements; the sentence about the record where `--record` was given. | PRV-1, PRV-5, PRV-7 | two parts swapped; one sentence left out |
 | the built program | Every refusal writes nothing: after it, the folder holds what it held before. One case for each option that can be refused, and one for each rule of step 3. | SEC-4, UX-5 | the file written before the check |
-| the built program | `.regn` is a link, and `statements` is a link: refused, and nothing is written behind the link. An existing file of the same name is not replaced. | SEC-4 | the link followed |
+| the built program | `.regn` is a link, and `statements` is a link: refused, and nothing is written behind the link. With `.regn/Statements` there and no `statements`: a contribution is refused as where there is no record, and nothing is written into `Statements`. | SEC-4 | the link followed |
+| `regn-record`, under `tests/` | **An entry of the same name is not replaced.** The function of step 4, with a name that is taken by a file, and by a link to nothing: it fails, what was there is untouched, and nothing is written through the link. The name of the built program is random, so this cannot be shown there. | SEC-4 | the file made without that condition |
+| `regn-record`, under `tests/` | **What a failed call made is taken away.** A root whose file cannot be made: neither folder stays. A folder that was there before the call stays, with what it held. | SEC-4, PRV-5 | the folders left in place |
+| `regn-record` | **Too large.** A contribution with sixteen links of 512 bytes, each a `"`: no text is given. With fifteen: the text is given, and the reader of unit 03 accepts it. | CAP-3 | the bound left out |
+| the built program | **One id, whichever command says it.** For one value of each kind that can be refused, the id of the command is the id that the second function of unit 03 gives a file which holds that value. Among them: an `--about` of 2,000 bytes (`too-long`), of 600 bytes (`bad-text`), with a control character (`hidden-character`), and one that is not UTF-8 (`not-utf-8`, where the system can pass one); 65 links (`too-many`) and five (`bad-links`); the speaker's own key as a subject (`bad-subject`). | UX-5 | `bad-text` given for 2,000 bytes |
+| the built program | **What a value is.** `--about --link` is not understood, with exit code 2; an `--about` that begins with `--` and is no name of an option is written as given. | UX-5 | every argument taken as a value |
 | the built program | Each way in which a command is not understood: exit code 2, nothing on standard output, nothing written. | UX-5 | |
 | the built program | **Characters that show nothing.** For each character of the list: the text is accepted, the file holds it unchanged, and part 1 names it and counts it. A joiner and a variation selector are written and not named. | PRV-5 | one character taken from the list |
-| the built program | **No process.** With a search path that holds one program, a stand-in named `prikk` that leaves a mark when it is started: after every form of the command, the mark is not there. | SEC-1 | |
-| the built program | Standard output cannot be written: exit code 1, the sentence on standard error, and the file is not there. A file that was there before is untouched. | UX-5, PRV-5 | the file left in place |
+| the built program | **No process,** on Unix. With a search path that holds one program, a stand-in named `prikk` that leaves a mark when it is started: after every form of the command, the mark is not there. | SEC-1 | |
+| the built program | Standard output cannot be written: exit code 1, the sentence on standard error, and the file is not there. For a root, neither folder is there. A file that was there before is untouched. | UX-5, PRV-5 | the file left in place |
 
-The test of no process can only see a start of `prikk` by its name. The lint of RFC 001 holds the rest, and the review request says so.
+The test of no process can only see a start of `prikk` by its name, and it runs on Unix: a stand-in that Windows starts must be a built program. The lint of RFC 001 holds the rest, on every system, and the review request says so.
+
+That a taking away fails cannot be provoked in a test without rights that a test should not have. The sentence for it is read in the review.
 
 ## Documentation
 
@@ -101,6 +108,7 @@ A doc line at the top of every file and on every item. The changelog gains its l
 ## Known risks
 
 - The fixed sentences are long, and a test that holds them word for word is tedious to keep. It is kept anyway: these are the sentences that people act on.
+- The command of part 5 is that of the Prikk which the guide of unit 06 is run on. regn starts no Prikk and cannot know which one a person has. The guide's run is where a changed command is found.
 - A person may run the command in a folder that is not the root of their working copy. regn cannot know in this release. The guide of unit 06 says it, and RFC 003 closes it.
 
 ## Acceptance criteria

@@ -18,7 +18,7 @@ The pages that say what was built: the reference of the record format, the refer
 
 ## Change scope
 
-Created: `docs/src/reference/record-format.md`, `docs/src/reference/kinds-of-work.md`, `docs/src/guide/a-first-record.md`. Changed: `docs/src/SUMMARY.md`; `docs/src/design/concepts.md`, where it differs from what was built; the [glossary](../../../docs/src/reference/glossary.md), for a word that the pages need and it lacks; `README.md`, the introduction of the book and `docs/src/project/development.md`, which stop saying that regn has no commands; the [threat model](../../../docs/src/design/threat-model.md), which says which controls of RFC 002, section 10, are built.
+Created: `docs/src/reference/record-format.md`, `docs/src/reference/kinds-of-work.md`, `docs/src/guide/a-first-record.md`; the tests that read a page, as one file each under `crates/regn-record/tests/`, `crates/regn-model/tests/` and `crates/regn/tests/`. Changed: `docs/src/SUMMARY.md`; `docs/src/design/concepts.md`, where it differs from what was built; the [glossary](../../../docs/src/reference/glossary.md), for a word that the pages need and it lacks; `README.md`, the introduction of the book and `docs/src/project/development.md`, which stop saying that regn has no commands; the [threat model](../../../docs/src/design/threat-model.md), which says which controls of RFC 002, section 10, are built.
 
 ## Not in scope
 
@@ -42,6 +42,8 @@ Any page about signatures, seals, standing or a host. A translation. Changing wh
 **The guide "A first record".** For a maintainer who has Prikk and regn. In order: a repository for the record; the public keys, and how to print them; the root, with what `regn write` prints; the check of the form; the commit and the seal, with Prikk; the record id, and where a project publishes it; a first contribution statement. It says that regn takes the folder in which it is run as the root, and that this release cannot check that.
 
 - Every command of the guide is run, in its order, with keys made for the run and thrown away, on the newest published Prikk. The outputs in the guide are those of the run, with nothing of the machine in them.
+- **The run is the architect's.** The team writes the guide with every command of regn run and its output in place, and marks each place where a command of Prikk and its output belong, with what the step must do. The architect then runs the whole guide in its order, in a home folder made for the run, so that Prikk reads no key and no setting of a person; puts the commands of Prikk and their outputs in; and commits that. Nothing that the team builds or runs for this unit starts Prikk.
+- The command that part 5 of `regn write` prints is run in the guide exactly as it is printed. Where the newest published Prikk does not take it, that is a finding against RFC 002, section 6.2, before the release.
 - The guide names the Prikk version of the run. It does not promise that a later Prikk prints the same.
 
 ## Boundaries
@@ -58,6 +60,8 @@ A page links to no file outside the book by a path, and to the RFC by its name a
 | The help text in the pages, where they show it, is the text that the program prints. | UX-5 |
 
 Each of the two tests that read a page is shown to fail once: a word taken from the page, the run, and the word put back.
+
+The gate `prepush` plans no test for a change that touches a page and no crate. Until the architect has added these pages to its plan, after the review of this unit, CI is where a later edit of a page alone is caught.
 
 ## Documentation
 
@@ -88,9 +92,9 @@ The pages describe 0.2.0. The site shows them when the release is tagged, not be
 1. The gates `book`, `repo`, `test` and `rfcs` pass.
 2. Acceptance criteria 7 and 8 of the RFC are met.
 3. Each sentence of the table of warnings stands in the reference, in its place.
-4. The review request holds the whole run of the guide.
+4. The team's review request holds the run of every command of regn in the guide. The architect's commit of the Prikk steps names the run of the whole, with the versions of regn and of Prikk.
 5. Concepts and the reference do not contradict each other; where Concepts was changed, the request says where.
 
 ## Evidence to bring back
 
-The gates that were run, with the commit and their results; the run of the guide, every command with its output and its exit code, and the versions of regn and of Prikk; the runs in which the two tests that read a page failed.
+The gates that were run, with the commit and their results; the run of the guide's commands of regn, each with its output and its exit code, and the version of regn; the runs in which the two tests that read a page failed.
