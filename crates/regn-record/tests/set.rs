@@ -549,6 +549,56 @@ fn of_two_broken_rows_the_file_gets_the_one_that_stands_first() {
     }
 }
 
+// holds: SEC-4
+#[test]
+fn an_object_where_a_text_or_a_list_belongs_has_the_id_of_its_field() {
+    use Change::Is;
+    let object = "{\"x\": \"y\"}";
+    let value = || object.to_owned();
+    let listed = || format!("[{object}]");
+    let subject = |is: &str| format!("{{\"is\": {is}, \"public_key\": {object}}}");
+    let pointer = |is: &str, key: &str| format!("[{{\"is\": \"{is}\", \"{key}\": {object}}}]");
+    let both = [
+        ("format", value(), "bad-format"),
+        ("kind", value(), "unknown-kind"),
+        ("record", value(), "bad-statement-id"),
+        ("speaker", value(), "bad-public-key"),
+        ("replaces", value(), "bad-statement-id"),
+        ("about", value(), "bad-text"),
+    ];
+    let project = [
+        ("name", value(), "bad-text"),
+        ("maintainers", value(), "bad-maintainers"),
+        ("maintainers", listed(), "bad-public-key"),
+        ("links", value(), "bad-links"),
+        ("links", listed(), "bad-link"),
+    ];
+    let contribution = [
+        ("work", value(), "bad-work"),
+        ("period", value(), "bad-period"),
+        ("subject", listed(), "bad-subject"),
+        ("subject", subject(object), "bad-subject"),
+        ("subject", subject("\"key\""), "bad-public-key"),
+        ("evidence", value(), "bad-evidence"),
+        ("evidence", format!("[{}]", listed()), "bad-evidence"),
+        ("evidence", pointer("patch", "patch_id"), "bad-patch-id"),
+        ("evidence", pointer("link", "to"), "bad-link"),
+    ];
+    for (kind, own) in [("project", &project[..]), ("contribution", &contribution)] {
+        for (key, value, id) in both.iter().chain(own) {
+            let text = changed(&good_file(kind), &[Is(key, value.clone())]);
+            assert_eq!(id_of(&text), *id, "{text}");
+        }
+    }
+    // A withdrawal has one key of its own.
+    let mut withdrawal = good_file("contribution");
+    withdrawal.retain(|(key, _)| !["subject", "work"].contains(key));
+    withdrawal[1].1 = Ok(quoted("withdrawal"));
+    withdrawal.push(("of", Ok(value())));
+    let text = changed(&withdrawal, &[]);
+    assert_eq!(id_of(&text), "bad-statement-id", "{text}");
+}
+
 /// A generator of numbers from a fixed start, so that a failure can be run again.
 struct Numbers(u64);
 

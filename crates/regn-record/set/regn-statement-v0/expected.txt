@@ -82,11 +82,14 @@ refused/a-maintainer-twice.json                                                 
 refused/an-empty-name.json                                                      bad-text 1 139
 refused/a-name-of-129-bytes.json                                                bad-text 1 139
 refused/a-name-that-is-no-text.json                                             bad-text 1 139
+refused/a-name-that-is-an-object-with-an-id.json                                names-what-prikk-knows 1 140
+refused/a-name-that-is-an-object.json                                           bad-text 1 139
 refused/an-about-of-513-bytes.json                                              bad-text 1 294
 refused/an-empty-about.json                                                     bad-text 1 238
 refused/a-link-without-https.json                                               bad-link 1 239
 refused/a-link-with-a-space.json                                                bad-link 1 319
 refused/a-link-that-is-no-text.json                                             bad-link 1 239
+refused/a-link-that-is-an-object.json                                           bad-link 1 239
 refused/links-that-are-no-list.json                                             bad-links 1 238
 refused/an-empty-list-of-links.json                                             bad-links 1 238
 refused/five-links.json                                                         bad-links 1 291
@@ -102,7 +105,9 @@ refused/work-that-is-no-text.json                                               
 refused/a-thirteenth-month.json                                                 bad-period 1 295
 refused/a-period-that-ends-first.json                                           bad-period 1 295
 refused/a-bad-patch-id.json                                                     bad-patch-id 1 326
+refused/a-patch-id-that-is-an-object.json  bad-patch-id 1 326
 refused/evidence-that-is-no-list.json                                           bad-evidence 1 297
+refused/evidence-without-its-brackets.json                                      bad-evidence 1 297
 refused/an-empty-list-of-evidence.json                                          bad-evidence 1 297
 refused/seventeen-pointers.json                                                 bad-evidence 1 1850
 refused/a-pointer-that-is-no-object.json                                        bad-evidence 1 298

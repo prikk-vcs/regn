@@ -135,9 +135,6 @@ fn note_keys_of_the_file(file: Object<'_>, kind: KindOfStatement, noted: &mut No
     for member in file.members {
         if !defined.contains(&member.key.as_str()) {
             noted.note(RefusalId::UnknownKey, member.key_place);
-        } else if !matches!(member.key.as_str(), "subject" | "evidence") {
-            // The format defines a text or a list of texts here, and so no key below.
-            note_every_key_below(&member.value, noted);
         }
     }
 }
@@ -237,11 +234,6 @@ fn links(node: &Node, noted: &mut Noted) -> Option<Links> {
 
 /// Reads `evidence`: 1 to 16 pointers.
 fn evidence(node: &Node, noted: &mut Noted) -> Option<Evidence> {
-    let Value::Array(_) = node.value else {
-        note_every_key_below(node, noted);
-        noted.note(RefusalId::BadEvidence, node.place);
-        return None;
-    };
     let members = noted.list(node, RefusalId::BadEvidence, Evidence::MOST)?;
     let pointers = members
         .iter()
@@ -253,7 +245,6 @@ fn evidence(node: &Node, noted: &mut Noted) -> Option<Evidence> {
 /// Reads one pointer of `evidence`: `patch` or `link`.
 fn pointer(node: &Node, noted: &mut Noted) -> Option<Pointer> {
     let Value::Object(members) = &node.value else {
-        note_every_key_below(node, noted);
         noted.note(RefusalId::BadEvidence, node.place);
         return None;
     };
@@ -292,7 +283,6 @@ enum PointerForm {
 /// Reads `subject`. `speaker` is the file's speaker, where it could be read.
 fn subject(node: &Node, speaker: Option<PublicKey>, noted: &mut Noted) -> Option<Subject> {
     let Value::Object(members) = &node.value else {
-        note_every_key_below(node, noted);
         noted.note(RefusalId::BadSubject, node.place);
         return None;
     };
@@ -349,14 +339,6 @@ fn every_member(node: &Node, each: &mut impl FnMut(&Member)) {
     }
 }
 
-/// Notes every key in `node`, at any depth, as a key that the format does not define: for a
-/// value at a place where the format defines no object.
-fn note_every_key_below(node: &Node, noted: &mut Noted) {
-    every_member(node, &mut |member| {
-        noted.note(RefusalId::UnknownKey, member.key_place);
-    });
-}
-
 /// Notes every key in the file, at any depth, that names what Prikk knows.
 fn note_what_prikk_knows(whole: &Node, noted: &mut Noted) {
     every_member(whole, &mut |member| {
@@ -386,13 +368,10 @@ impl<'file> Object<'file> {
         self.member(key).map(|member| &member.value)
     }
 
-    /// Notes, for a subject or a pointer of a known form, every key beyond `is` and `key`,
-    /// and every key below the values of those two.
+    /// Notes, for a subject or a pointer of a known form, every key beyond `is` and `key`.
     fn note_keys_beyond(self, key: &str, noted: &mut Noted) {
         for member in self.members {
-            if member.key == "is" || member.key == key {
-                note_every_key_below(&member.value, noted);
-            } else {
+            if member.key != "is" && member.key != key {
                 noted.note(RefusalId::UnknownKey, member.key_place);
             }
         }

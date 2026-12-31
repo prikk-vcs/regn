@@ -477,6 +477,13 @@ fn a_name_that_is_no_text_is_refused_and_given_with_a_mark() {
 }
 
 // holds: SEC-4
+#[cfg(not(target_os = "linux"))]
+#[test]
+fn a_name_that_is_no_text() {
+    did_not_run("a name that is no text is tried on Linux only");
+}
+
+// holds: SEC-4
 #[cfg(not(unix))]
 #[test]
 fn sockets_and_rights() {
