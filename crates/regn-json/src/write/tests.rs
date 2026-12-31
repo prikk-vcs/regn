@@ -10,7 +10,7 @@
     clippy::disallowed_methods
 )]
 
-use super::{Unwritable, write};
+use super::{Unwritable, write, write_in_ascii};
 use crate::{Member, Node, Number, Options, Value, read};
 
 /// A string value.
@@ -113,6 +113,65 @@ fn a_string_has_one_spelling() {
         written(&Value::Object(vec![Member::of("a\"\n", Value::Null)])),
         "{\n  \"a\\\"\\u000a\": null\n}\n"
     );
+}
+
+// holds: SEC-4
+#[test]
+fn in_ascii_nothing_is_written_that_a_terminal_obeys() {
+    // An escape character, a delete, the one-byte opening of a control sequence, a character
+    // that turns the direction of text, a separator of lines, a letter of another script, and
+    // a character above U+FFFF.
+    let name = "a\u{001B}b\u{007F}c\u{009B}d\u{202E}e\u{2028}f雨g😀h\"\\~ ";
+    assert_eq!(
+        write_in_ascii(&string(name)).unwrap(),
+        "\"a\\u001bb\\u007fc\\u009bd\\u202ee\\u2028f\\u96e8g\\ud83d\\ude00h\\\"\\\\~ \"\n"
+    );
+    // A key is written as a string is.
+    let value = Value::Object(vec![Member::of(name, string(name))]);
+    let text = write_in_ascii(&value).unwrap();
+    assert!(
+        text.bytes()
+            .all(|byte| byte == b'\n' || (0x20..=0x7E).contains(&byte)),
+        "{text:?}"
+    );
+    // A reader of JSON gets the same value from it.
+    let ordinary = Options {
+        whole_text_is_an_object: false,
+        only_text_values: false,
+        only_the_two_escapes: false,
+        keys_of_regns_shape: false,
+        refused: |_| false,
+        deepest_level: 8,
+        most_members_of_an_array: 64,
+        most_bytes_of_a_string: 1024,
+    };
+    assert!(
+        read(&text, &ordinary)
+            .unwrap()
+            .value
+            .holds_the_same_as(&value)
+    );
+    // Every character from U+0000 to U+FFFF and beyond: ASCII out, and the same string back.
+    for code in (0..=0x0011_0000_u32)
+        .step_by(7)
+        .chain([0x7E, 0x7F, 0xFFFF, 0x0001_0000])
+    {
+        let Some(character) = char::from_u32(code) else {
+            continue;
+        };
+        let value = string(&format!("x{character}y"));
+        let text = write_in_ascii(&value).unwrap();
+        assert!(text.is_ascii(), "{code:x}");
+        assert!(
+            read(&text, &ordinary)
+                .unwrap()
+                .value
+                .holds_the_same_as(&value),
+            "{code:x}"
+        );
+    }
+    // The other spelling is untouched by it.
+    assert_eq!(written(&string("\u{007F}雨")), "\"\u{007F}雨\"\n");
 }
 
 // holds: SEC-4

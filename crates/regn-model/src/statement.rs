@@ -89,7 +89,9 @@ pub enum Subject {
     /// The holder of the key that the statement names as its speaker: they say it about their
     /// own work.
     Speaker,
-    /// The holder of this AUTHOR key.
+    /// The holder of this AUTHOR key. The format refuses the speaker's own key here: that is
+    /// [`Subject::Speaker`], and one meaning keeps one spelling
+    /// ([`Contribution::names_its_speaker_as_a_key`]).
     Key(PublicKey),
     /// Somebody whom the record does not identify.
     Unnamed,
@@ -238,6 +240,18 @@ pub struct Contribution {
     pub period: Option<Period>,
     /// What the speaker points to.
     pub evidence: Evidence,
+}
+
+impl Contribution {
+    /// Says whether the subject is given as a key, and that key is the speaker's own.
+    ///
+    /// The format refuses such a contribution (RFC 002, section 7.6): it would say what
+    /// [`Subject::Speaker`] says, in a form that reads as one person's word about another. A
+    /// reader refuses the file, and a writer does not write it.
+    #[must_use]
+    pub fn names_its_speaker_as_a_key(&self) -> bool {
+        self.subject == Subject::Key(self.speaker)
+    }
 }
 
 /// A statement of the kind `withdrawal`: "The statement that I name no longer stands."

@@ -264,6 +264,27 @@ fn a_character_that_the_caller_refuses_is_named_where_it_stands() {
 
 // holds: SEC-4
 #[test]
+fn a_character_that_the_caller_refuses_is_refused_in_a_key() {
+    // A caller that does not ask for keys of regn's shape and has a list of its own: the list
+    // holds for a key as for a string, as the character itself and through an escape.
+    let ordinary_with_a_list = Options {
+        refused: listed,
+        ..ORDINARY
+    };
+    assert_eq!(
+        fault("{\"x\u{202E}\":\"a\"}", &ordinary_with_a_list),
+        (KindOfFault::RefusedCharacter, 1, 4, 3)
+    );
+    assert_eq!(
+        fault("{\"\\u202e\":\"a\"}", &ordinary_with_a_list),
+        (KindOfFault::RefusedCharacter, 1, 8, 7)
+    );
+    // Without the list, the same key is read.
+    assert!(read("{\"x\u{202E}\":\"a\"}", &ORDINARY).is_ok());
+}
+
+// holds: SEC-4
+#[test]
 fn the_ninth_level_is_named_where_it_opens() {
     assert!(read(&nested_objects(8), &STRICT).is_ok());
     let nine = nested_objects(9);

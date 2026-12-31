@@ -212,6 +212,25 @@ fn every_statement_but_a_root_names_its_record() {
 
 // holds: CAP-1
 #[test]
+fn the_speakers_own_key_as_a_subject_is_told_apart() {
+    let about = |subject| Contribution {
+        record: record(2),
+        speaker: key(0xa2),
+        replaces: None,
+        subject,
+        work: KindOfWork::new("review").unwrap(),
+        about: None,
+        period: None,
+        evidence: Evidence::default(),
+    };
+    assert!(about(Subject::Key(key(0xa2))).names_its_speaker_as_a_key());
+    assert!(!about(Subject::Key(key(0xa3))).names_its_speaker_as_a_key());
+    assert!(!about(Subject::Speaker).names_its_speaker_as_a_key());
+    assert!(!about(Subject::Unnamed).names_its_speaker_as_a_key());
+}
+
+// holds: CAP-1
+#[test]
 fn an_envelope_holds_a_format_a_kind_and_what_the_file_has() {
     let format = Format::new("regn-statement-v999").unwrap();
     let mut envelope = Envelope::new(format.clone(), "withdrawal").unwrap();

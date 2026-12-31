@@ -39,7 +39,7 @@ Reading or writing a file or JSON. Bases, standing and speakers: RFC 003. A bloc
 | A link | `https://` and at least one character more, at most 512 bytes, characters U+0021 to U+007E only. | A text. |
 | A kind of work | A word of lower-case ASCII letters, digits and `-`, 1 to 32 bytes. It says whether it is one of the fourteen of the core list of `regn-statement-v0`. | A text. |
 | A period | `YYYY`, `YYYY-MM` or `YYYY-MM/YYYY-MM`, digits only, a month from 01 to 12, the end not before the beginning. | A text. |
-| A subject | The speaker; a public key; or unnamed. | |
+| A subject | The speaker; a public key; or unnamed. A contribution says whether its subject is the speaker's own key given as a key, which the format refuses (RFC 002, section 7.6; added on 2026-12-31). The type can hold it, so that a reader can name it; the reader refuses it and the writer does not write it. | |
 | A pointer | A patch id, or a link. | |
 | The maintainers | 1 to 8 public keys, none twice, in the order given. | |
 | The links of a `project` statement, the evidence of a contribution | At most 4 links, and at most 16 pointers, in the order given. There may be none. | |

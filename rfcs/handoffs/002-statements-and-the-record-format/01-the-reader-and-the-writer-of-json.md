@@ -60,6 +60,8 @@ Anything that knows a statement, a refusal id or a file. Turning the spelling of
 
 **The writer** takes a value and gives a text, in one layout: two spaces of indentation, every object and every array with one member on each line, an empty one as `{}` or `[]`, a line feed at the end of each line and of the text, the keys in the order given. A string is written with `\"` and `\\`; a character below U+0020 is written as `\u00XX`; every other character stands for itself. A number is written as its spelling. **The writer writes nothing that the reader refuses for every caller:** a value in which an object holds a key twice, or one that is deeper than the crate's ceiling, is not written, and the writer says which of the two it is. What it writes is JSON. It is not text for a terminal: a character from U+007F on stands for itself.
 
+**A second function writes the same in ASCII,** for a text that holds names from outside and may reach a terminal: every character outside U+0020 to U+007E, in a string and in a key, is an escape `\uXXXX` with lower-case digits, and a character above U+FFFF is the two escapes of its pair. A reader of JSON gets the same value from it. It was added on 2026-12-31, after the development team's reading: the report of unit 05 goes to standard output and holds paths of a working copy (RFC 002, sections 6.3 and 7.12). A statement file is never written with it.
+
 ## Boundaries
 
 `regn-json` depends on no crate. It opens no file, starts no process and reads no environment.
