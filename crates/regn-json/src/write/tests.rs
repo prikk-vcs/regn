@@ -126,8 +126,20 @@ fn in_ascii_nothing_is_written_that_a_terminal_obeys() {
         write_in_ascii(&string(name)).unwrap(),
         "\"a\\u001bb\\u007fc\\u009bd\\u202ee\\u2028f\\u96e8g\\ud83d\\ude00h\\\"\\\\~ \"\n"
     );
-    // A key is written as a string is.
-    let value = Value::Object(vec![Member::of(name, string(name))]);
+    // A key is written as a string is, and so is everything inside an array and inside an
+    // object, at any depth: the report's `files` is an array of objects.
+    let inner = Value::Object(vec![Member::of(name, string(name))]);
+    let value = Value::Object(vec![
+        Member::of(name, string(name)),
+        Member::of(
+            "files",
+            Value::Array(vec![
+                Node::of(string(name)),
+                Node::of(inner.clone()),
+                Node::of(Value::Array(vec![Node::of(inner)])),
+            ]),
+        ),
+    ]);
     let text = write_in_ascii(&value).unwrap();
     assert!(
         text.bytes()
@@ -151,7 +163,8 @@ fn in_ascii_nothing_is_written_that_a_terminal_obeys() {
             .value
             .holds_the_same_as(&value)
     );
-    // Every character from U+0000 to U+FFFF and beyond: ASCII out, and the same string back.
+    // Every seventh character from U+0000 on, and four at the edges: ASCII out, and the same
+    // string back. What is no character, a half of a pair, is passed over.
     for code in (0..=0x0011_0000_u32)
         .step_by(7)
         .chain([0x7E, 0x7F, 0xFFFF, 0x0001_0000])

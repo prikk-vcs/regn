@@ -91,10 +91,23 @@ pub enum Subject {
     Speaker,
     /// The holder of this AUTHOR key. The format refuses the speaker's own key here: that is
     /// [`Subject::Speaker`], and one meaning keeps one spelling
-    /// ([`Contribution::names_its_speaker_as_a_key`]).
+    /// ([`Subject::is_given_as_the_key_of`]).
     Key(PublicKey),
     /// Somebody whom the record does not identify.
     Unnamed,
+}
+
+impl Subject {
+    /// Says whether the subject is given as a key, and that key is `speaker`.
+    ///
+    /// The format refuses a contribution of which this holds for its own speaker (RFC 002,
+    /// section 7.6): it would say what [`Subject::Speaker`] says, in a form that reads as one
+    /// person's word about another. A reader asks this as soon as it has the two values, before
+    /// it knows whether the rest of the file can be built.
+    #[must_use]
+    pub fn is_given_as_the_key_of(self, speaker: PublicKey) -> bool {
+        self == Self::Key(speaker)
+    }
 }
 
 /// Something that the speaker of a contribution points to. regn follows no link.
@@ -245,12 +258,11 @@ pub struct Contribution {
 impl Contribution {
     /// Says whether the subject is given as a key, and that key is the speaker's own.
     ///
-    /// The format refuses such a contribution (RFC 002, section 7.6): it would say what
-    /// [`Subject::Speaker`] says, in a form that reads as one person's word about another. A
-    /// reader refuses the file, and a writer does not write it.
+    /// The format refuses such a contribution (RFC 002, section 7.6). A reader refuses the
+    /// file, and a writer does not write it. The rule is [`Subject::is_given_as_the_key_of`].
     #[must_use]
     pub fn names_its_speaker_as_a_key(&self) -> bool {
-        self.subject == Subject::Key(self.speaker)
+        self.subject.is_given_as_the_key_of(self.speaker)
     }
 }
 

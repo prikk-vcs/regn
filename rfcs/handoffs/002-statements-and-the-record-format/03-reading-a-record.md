@@ -31,7 +31,7 @@ Writing a file: unit 04. The commands and every sentence that a person reads on 
 
 - **It finds `.regn`, `statements` and the entries under `statements/` by listing the folder that holds them, and compares names byte for byte** (section 7.1). It never asks the file system whether a path exists: on a file system that does not tell upper case from lower case, that finds `.regn/Statements`. Unit 04 looks at the folder through the same code.
 - It asks what each entry is without following a link, and opens only a plain file. The table of section 7.1 gives the refusal of every other entry. It reads no entry of a folder that it refuses.
-- **What it cannot read, it gives as *not read*:** a folder that cannot be listed in full, of which it then gives no entry; a file that cannot be opened or read; an entry that cannot be looked at, or that is gone when the function looks. That is no refusal and has no refusal id (section 7.1). It carries no text of the system: such a text differs between machines, and came from outside.
+- **What it cannot read, it gives as *not read*:** a folder that cannot be listed in full, of which it then gives no entry; a file that cannot be opened or read; an entry that cannot be looked at, or that is gone when the function looks. An entry that cannot be looked at is *not read* whatever the listing said of its kind. **The function also says whether it knows every statement file:** it does where it listed every folder that could hold one and could look at every entry there. Unit 05 needs that to say "none" only where it is true. That is no refusal and has no refusal id (section 7.1). It carries no text of the system: such a text differs between machines, and came from outside.
 - It reads at most 16,385 bytes of a file. More than 16,384 is `too-large`. Then `not-utf-8`. Then `byte-order-mark`.
 - It gives the entries in the order of their paths, compared as bytes. A path is given from the root of the working copy, with `/` between its parts.
 - **Where it has no entry to give, it says so in a way that the caller cannot take for an empty success:** no `.regn`, an empty `.regn`, or nothing under it but an empty `statements/`. A refused entry is an entry. Where `.regn` is a link, the function gives that one refusal, and not "nothing" (section 6.3).
@@ -61,7 +61,7 @@ A refusal of this step carries the line and the column of the reader's error.
 - A file in `regn-statement-v0` is held to every other row, and is given as a statement of unit 02.
 - A refusal of this step carries the place that the table of places in section 7.11 gives it. Where one row is broken at several places, it is the first of them in the text.
 - Inside a subject or a pointer, the keys are those that section 7.11 says the object defines. An object whose `is` names no form defines none.
-- A contribution whose subject is the speaker's own key is `bad-subject` (section 7.6). `Contribution::names_its_speaker_as_a_key` of unit 02 says whether it is.
+- A contribution whose subject is the speaker's own key is `bad-subject` (section 7.6), also where a later row is broken too: `bad-subject` stands before `bad-work`. `Subject::is_given_as_the_key_of` of unit 02 says whether it is, from the subject and the speaker alone, so that the rule stands in one place.
 - A file in a format that this regn does not know may lack any key of the envelope but `format` and `kind` (section 7.11).
 
 **The refusal ids** are one closed type of this crate: those of sections 7.1 and 7.2, of the table of section 7.3, and of the table of section 7.11. Each gives its id as the RFC spells it. No other text of a refusal is built here.
@@ -95,7 +95,7 @@ A refusal of this step carries the line and the column of the reader's error.
 | A file of exactly 16,384 bytes is read; one of 16,385 is `too-large`; one far larger is refused after 16,385 bytes were read. | SEC-4 | the whole file read first |
 | **Nothing to give:** no `.regn`, an empty `.regn`, an empty `statements`. Each is told apart from a record whose files all follow the form. | CAP-4 | |
 | **A refused entry and no statement file** is not "nothing": `.regn` is a link; `statements` is a plain file; an empty `statements` beside `.regn/notes`; a `statements` that holds only a link. Each gives its one refusal. | CAP-4, SEC-4 | the refusals dropped where no file is there |
-| **What cannot be read.** A statement file without the right to read it, and a `statements` without the right to list it: *not read*, never a refusal, never "nothing", and no entry of that folder. | SEC-4 | the error taken for an empty folder |
+| **What cannot be read.** A statement file without the right to read it; a `statements` without the right to list it, of which no entry is given; a `statements` that may be listed and not entered, which gives one *not read* for each entry. Each is *not read*, never a refusal, never "nothing", and the function says that it does not know every statement file. | SEC-4 | the error taken for an empty folder |
 | **Upper and lower case.** `.regn/Statements`, made under that name: a stray entry, and there is no `statements`. | SEC-4 | |
 | **No panic.** The second function, over the accepted files cut off at every length and changed at random places: a statement, an envelope or a refusal, and never a panic. | SEC-4 | |
 

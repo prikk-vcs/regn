@@ -227,6 +227,11 @@ fn the_speakers_own_key_as_a_subject_is_told_apart() {
     assert!(!about(Subject::Key(key(0xa3))).names_its_speaker_as_a_key());
     assert!(!about(Subject::Speaker).names_its_speaker_as_a_key());
     assert!(!about(Subject::Unnamed).names_its_speaker_as_a_key());
+    // A reader asks the subject, before it has a whole contribution.
+    assert!(Subject::Key(key(0xa2)).is_given_as_the_key_of(key(0xa2)));
+    assert!(!Subject::Key(key(0xa2)).is_given_as_the_key_of(key(0xa3)));
+    assert!(!Subject::Speaker.is_given_as_the_key_of(key(0xa2)));
+    assert!(!Subject::Unnamed.is_given_as_the_key_of(key(0xa2)));
 }
 
 // holds: CAP-1

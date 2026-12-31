@@ -33,11 +33,12 @@ Anything that reads history. `regn check` without `--files-only` does one thing 
 
 **For people**, on standard output, in the layout of the example in section 6.3:
 
-- what was checked, with the number of statement files: the plain files directly under `.regn/statements/`, whatever their names;
+- what was checked, with the number of statement files whose form was checked: the plain files directly under `.regn/statements/`, whatever their names, that regn read. A file that could not be read is not in that number;
 - how many of them follow the form. For one file and for none, the lines are those that section 6.3 gives word for word;
 - each file that is refused: its path, the refusal id, and one sentence for that id;
-- each entry that regn could not read: its path and one sentence. The output then says of the folder as a whole only that regn could not read all of it;
-- under a line of its own that counts them, each entry that is no statement file and is refused or not read. Where there is no statement file and such an entry is listed, the first line is "There is no statement file in this folder." alone;
+- under a line of its own that counts them, each entry that is no statement file and is refused;
+- under the line "regn could not read all of this folder.", each entry that regn could not read: its path and one sentence. Such an entry is counted in no other line. **Where the form of no statement file was checked, that line is the first, and no line counts statement files or says that there is none;**
+- "There is no statement file in this folder." as the first line, alone, only where regn listed every folder that could hold one, could look at every entry there, found none, and lists a refused entry;
 - each file in a format that this regn does not know: its path, the format's name, and that only its strict form and its envelope were checked;
 - what was not checked, as the RFC words it, every time, also when everything follows the form;
 - where there is no entry at all: "There is no statement file in this folder. Nothing was checked."
@@ -68,7 +69,8 @@ The path of an entry, and the name of a format that is not known, are shown thro
 | the built program | One refused file among good ones; one file of a format that is not known among good ones; each alone: the lines for it, and exit code 1. | UX-5 | the exit code taken from the count of refusals alone |
 | the built program | No `.regn`, an empty `.regn`, an empty `statements`: the sentence, and exit code 1. For programs: `nothing-checked`, an empty `files`, four zeros. | UX-5 | exit code 0 for no file |
 | the built program | **A refused entry and no statement file:** `.regn` is a link; an empty `statements` beside `.regn/notes`. For people: no statement file, and the entry with its id; not the sentence that nothing was checked. For programs: `not-in-order`, the entry in `files`, and 1 in `counts.refused`. | UX-5 | `nothing-checked` given |
-| the built program | **What cannot be read:** a statement file without the right to read it, among good ones. Exit code 1; for programs `not-read` for the file and for the whole, `null` for its refusal, and 1 in `counts.not_read`. With a refused file beside it: `not-in-order`. | UX-5, SEC-4 | the file counted as following the form |
+| the built program | **What cannot be read:** a statement file without the right to read it, among two good ones. Exit code 1; for people "Checked: the form of 2 statement files in this folder.", and the file under the line that regn could not read all; for programs `not-read` for the file and for the whole, `null` for its refusal, and 1 in `counts.not_read`. With a refused file beside it: `not-in-order`. | UX-5, SEC-4 | the file counted as following the form |
+| the built program | **regn never says "none" where it cannot tell.** A `statements` without the right to list it, with good files in it; the same without the right to enter it; and a `.regn` without the right to list it. In each, the first line is "regn could not read all of this folder.", and no output holds "There is no statement file" or a count of statement files. For programs: `not-read`. | UX-5, EV-4 | the sentence of no statement file printed where a folder was not listed |
 | the built program | One statement file, and none that follows the form: the lines of section 6.3 for one and for none, word for word. | UX-5 | |
 | the built program | A statement file with a name of 64 characters that is refused: its path stands whole in the output for people. | UX-5 | the path cut |
 | the built program | `regn check`, and `regn check --format json`: the sentence of the RFC word for word on standard error, nothing on standard output, exit code 1. | EV-4 | |
@@ -114,7 +116,7 @@ A doc line at the top of every file and on every item. The changelog gains its l
 
 1. The gates `fmt`, `lint`, `test`, `msrv`, `doc`, `deps` and `layers` pass.
 2. Acceptance criterion 4 of the RFC is met.
-3. The texts that the RFC fixes stand in the output character for character: the example of section 6.3, its lines for one file and for none, the two sentences of its table, and the help.
+3. The texts that the RFC fixes stand in the output character for character: the example of section 6.3, its lines for one file and for none, the line for what could not be read, the two sentences of its table, and the help.
 4. Every refusal id has its one sentence, and the review request lists them.
 5. Each test of the table was seen to fail where the table names how.
 
