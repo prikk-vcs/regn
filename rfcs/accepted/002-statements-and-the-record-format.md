@@ -114,7 +114,11 @@ regn write contribution --record RECORD_ID --speaker KEY --work WORK
 regn write withdrawal   --record RECORD_ID --speaker KEY --of STATEMENT_ID
 ```
 
-**An option and its value are two arguments,** and the options stand in any order. An option that may be given several times keeps its values in the order in which they were given: the keys of `maintainers`, the links, and the pointers of `evidence`, a patch or a link each at its place. An option that may be given once is refused when it is given twice.
+**An option and its value are two arguments,** and the options stand in any order. An option that may be given several times keeps its values in the order in which they were given: the keys of `maintainers`, the links, and the pointers of `evidence`, a patch or a link each at its place.
+
+**The argument after an option is its value, whatever it holds, with one exception: the name of an option of regn is never a value.** So a text may begin with `--`, and `--about --link` is an `--about` without its value, not a statement about "--link". The names are those of every command of this release: `--speaker`, `--name`, `--maintainer`, `--about`, `--link`, `--record`, `--replaces`, `--work`, `--subject`, `--period`, `--patch`, `--of`, `--files-only`, `--format`, `--help` and `--version`. An option is without its value where no argument follows it, or where one of these names follows it.
+
+**Four things are not understood, with exit code 2** (section 6.5): an option that this form of the command does not have; an option without its value; a required option that is missing; and an option given twice that may be given once.
 
 **In this release regn takes the folder in which it is run as the root of the working copy, and cannot check that it is:** it reads no history, and it looks in no folder above. The guide says so.
 
@@ -126,7 +130,9 @@ regn write withdrawal   --record RECORD_ID --speaker KEY --of STATEMENT_ID
 2. **whose word it will be:** "This statement names the key … as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with `prikk key public --role author`.";
 3. **what is not published yet:** "Nothing has left this machine. The file is not signed.";
 4. **what will be permanent:** "When you commit this file and it is sealed, and anyone else has fetched it, everything above is public and cannot be taken back: the text, the file's name, and the message of your commit." Where the statement holds words that the person typed (a name of a project, an `about`, a link), one sentence more: "The words that you typed are part of it. If they hold a person's name, that name stays for good.";
-5. the Prikk commands that come next, with a message that holds no personal detail, for example `prikk commit -m "regn: a contribution statement"`.
+5. **what comes next, with Prikk:** the line "Next, with Prikk:"; on a line of its own, the command `prikk commit -m "regn: a contribution statement"`; then "That commits what has changed in this working copy, and not this file alone. The message holds no word of yours."; and "The guide \"A first record\" shows the steps after it:" with the address of the documentation, as the help has it. The message names the kind of statement and nothing else: `regn: a project statement`, `regn: a contribution statement` or `regn: a withdrawal statement`.
+
+**regn names no other command of Prikk.** Which command seals a statement depends on whose copy holds it, and regn 0.2.0 reads nothing that tells it. The guide shows those steps, for the version of Prikk that it names.
 
 Two sayings have a fixed place. Where a text of the statement holds a character that shows nothing (section 7.3), part 1 says so directly after the file's text. Where `--record` was given, the sentence of this section that regn has not checked the record follows part 2.
 
@@ -138,7 +144,15 @@ Three statements get one more sentence, before part 5:
 | a *project* statement that replaces another | "This changes the keys of the record. From the block after the one that holds it, only the keys above speak for the project. It counts only if a key that the record names today seals it." |
 | a withdrawal | "In a project's record, readers see a withdrawal when a maintainer has sealed it." |
 
-It refuses, with exit code 1 and with nothing written, when a value breaks a rule of section 7; when the file would replace an existing one; when `.regn` or `.regn/statements` exists and is not a plain folder; and when there is no record here and the command is not the writing of a root. The folder `.regn/` is made only by `regn write project` without `--record`. **Where the output cannot be written, regn takes away again the file that it had just made,** and exits with 1: no file stays whose notice was not printed. So exit code 1 always means that this command left no file.
+It refuses, with exit code 1 and with nothing written, when a value breaks a rule of section 7; when the file would be larger than the bound of section 7.3; when the file would replace an existing one; when `.regn` or `.regn/statements` exists and is not a plain folder; when regn cannot read what it must look at, or cannot make what it must make; and when there is no record here and the command is not the writing of a root. The folders `.regn/` and `.regn/statements/` are made only by `regn write project` without `--record`.
+
+**A value gets the refusal id that a file would get which held it,** by the order of section 7.11. A value that is not UTF-8 is `not-utf-8`. A value that holds a character of the list of section 7.3 is `hidden-character`. A value longer than 1,024 bytes is `too-long`, and more than 64 members of one list are `too-many`: maintainer keys, links, or the pointers of `evidence`. Every other fault has the id of its field: an `--about` of 600 bytes is `bad-text`, a fifth link is `bad-links`, and `--record` without `--replaces` on a `project` statement, or the reverse, is `neither-root-nor-successor`. `--subject key:` with the speaker's own key is `bad-subject` (section 7.6). So one id means one thing, whichever command says it. Where several values break a rule, the command names one of them, and which one is not fixed: the person corrects it and is told the next.
+
+**The far end of the bounds.** The bounds of the fields do not keep every file within 16,384 bytes: sixteen links of 512 bytes, each byte a `"` or a `\`, are written with twice their bytes. `regn write` refuses such a statement as `too-large`, before it makes anything. So whatever it writes, the reader accepts (section 12).
+
+**How regn looks at the folder.** It lists the folder in which it is run, and then the folder `.regn`, and takes an entry for `.regn` or for `statements` only where its name is that, byte for byte (section 7.1). It writes into no folder that it did not find that way.
+
+**What this run made, it takes away again where it fails.** Where the file cannot be written in full, or the output cannot be written, regn takes away the file that it had just made, then each folder that this run made, and exits with 1: no file stays whose notice was not printed, and no folder stays that a later run would take for a record. **So exit code 1 means that this command left nothing behind, with one exception, which regn names.** Where it cannot take away what it made, its last sentence on standard error says so and gives the path of what stays. The exit code cannot say it: regn has three exit codes (RFC 001), and this is 1 as well. A program that must be certain looks at the folder.
 
 **What "no record here" means in this release.** regn 0.2.0 reads no history. To `regn write`, there is a record here when the folder `.regn/statements/` exists in the working copy, and none when it does not. It checks that `RECORD_ID` has the shape of a record id, and it cannot tell whether that record's root is in this repository: `regn check` tells, from 0.3.0. The printed text says so: "regn has not checked that this repository holds the record that you named."
 
@@ -161,42 +175,51 @@ Not checked: who signed them, who sealed them, which keys the record names,
   That needs the repository's history. It comes with regn 0.3.0.
 ```
 
+**A statement file is a plain file directly under `.regn/statements/`, whatever its name.** The first line counts those, and the second those of them that follow the form. For one: "Checked: the form of 1 statement file in this folder." and "1 follows the form." Where none follows: "0 follow the form." An entry that is no statement file and is refused or could not be read is listed after the files, under a line of its own that counts such entries: a link, a folder under `statements/`, anything else under `.regn/`, or `.regn` itself. Where there is no statement file and such an entry is listed, the first line is "There is no statement file in this folder." alone: something was checked.
+
+**A path is shown whole,** through the function that shows text (section 6.4), and is never cut: a file's name is part of a statement id (section 7.9). **Both outputs of this command are ASCII:** the sentences are, and a path is shown with every other character as an escape.
+
 | Result | Exit code |
 |---|---|
-| Every file follows the form. | 0 |
-| At least one file does not. Each is listed with its path, the id of the refusal, and a sentence. | 1 |
+| There is at least one statement file, every one follows the form, and nothing else is listed. | 0 |
+| At least one entry is refused: a statement file that does not follow the form, or an entry that may not be there (section 7.1). Each is listed with its path, the id of the refusal, and a sentence. | 1 |
+| regn could not read at least one entry (section 7.1). Each is listed with its path and a sentence. The output says of the folder as a whole only that regn could not read all of it. | 1 |
 | At least one file is in a format that this regn does not know. Only its strict form and its envelope were checked, and the output says so and names the format. | 1 |
-| There is no statement file here: no folder `.regn/statements/`, or no file in it. | 1, with: "There is no statement file in this folder. Nothing was checked." |
+| There is nothing to check: no `.regn`, an empty `.regn`, or nothing under it but an empty `statements/`. | 1, with: "There is no statement file in this folder. Nothing was checked." |
 | `regn check` without `--files-only`, in this release | 1, with: "regn 0.2.0 cannot check who signed and who sealed. Nothing was checked. `regn check --files-only` checks the form of the files." |
 | A command that was not understood | 2 |
 
+The version in the sentence of `regn check` without `--files-only` is that of the program, taken from where the help takes it.
+
 The words *sound*, *valid* and *verified* do not appear in any output of this release. A check of the form is called a check of the form (requirement EV-4).
 
-**The exit code is 0 exactly when at least one file follows the form and no file is refused or in a format that this regn does not know.** A check that found nothing to check is not a pass.
+**The exit code is 0 exactly when at least one statement file follows the form and no entry is refused, is in a format that this regn does not know, or could not be read.** A check that found nothing to check is not a pass, and neither is one that could not read what it found.
 
-**The report for programs** is one JSON object. Within one version, changes only add (requirement INT-6). **Every field is always there, and one that has no value is `null`:** a program never has to ask whether a key exists. Where there is no statement file, `files` is empty and the three counts are 0. `--format` takes the one value `json`.
+**The report for programs** is one JSON object. Within one version, changes only add (requirement INT-6). **Every field is always there, and one that has no value is `null`:** a program never has to ask whether a key exists. `files` is empty exactly where the result is `nothing-checked`. The four counts add up to the number of objects in `files`. `--format` takes the one value `json`.
+
+**The report is written in ASCII.** Every character outside U+0020 to U+007E is written as a `\uXXXX` escape of JSON, and a character above U+FFFF as two of them. A path comes from the working copy and can hold anything, and the report goes to standard output, which can be a terminal. A reader of JSON gets the same text from it.
 
 | Field | Value |
 |---|---|
 | `schema_version` | `regn-check-files-v0` |
-| `result` | `in-order`: at least one file, and every file follows the form. `not-in-order`: a file is refused or is in a format that this regn does not know. `nothing-checked`: there is no statement file. The exit code is 0 exactly for `in-order`. |
+| `result` | Said of the objects in `files`. `in-order`: there is at least one, and each is a statement file that follows the form. `not-in-order`: one is refused or is in a format that this regn does not know. `not-read`: none is refused or in such a format, and regn could not read at least one. `nothing-checked`: there is none. The exit code is 0 exactly for `in-order`. |
 | `checked` | `form`: the one thing that this command checks. |
 | `not_checked` | The fixed list `signatures`, `seals`, `keys-of-the-record`, `history`. A program that reads this report is told in the report itself what it does not say. |
-| `files` | One object for each plain file under `.regn/statements/`, and one for every other entry under `.regn/` that is refused. In the order of their paths. |
-| `files[].path` | The path from the root of the working copy, with `/` between its parts. Never a path of the machine. |
-| `files[].result` | `follows-the-form`; `refused`; or `unknown-format`, for a file whose strict form and envelope are in order and whose format this regn does not know. |
-| `files[].format` | The value of the file's `format`, where it could be read; else `null`. |
+| `files` | One object for each statement file, and one for every other entry at or under `.regn` that is refused or that regn could not read. In the order of their paths, compared as bytes. |
+| `files[].path` | The path from the root of the working copy, with `/` between its parts, whole. Never a path of the machine. Where regn could not list the folder in which it is run: `.`. |
+| `files[].result` | `follows-the-form`; `refused`; `unknown-format`, for a file whose strict form and envelope are in order and whose format this regn does not know; or `not-read`, for an entry that regn could not look at, list, open or read. `not-read` says nothing about the entry: it is no refusal, and it has no refusal id. |
+| `files[].format` | The file's `format`, where the file is not refused in step 1 or step 2 of section 7.11 and the value has the shape of a format's name, `regn-statement-v` and digits; else `null`. So a file that is `bad-format` has `null` here. |
 | `files[].kind` | The kind of statement, where the file follows the form; else `null`. |
 | `files[].refusal` | The refusal id, where the result is `refused`; else `null`. A program compares this field. |
-| `files[].line`, `files[].column` | Where in the text the refusal arose, counted from 1, the column in bytes. A line ends at a line feed, and at nothing else. `null` where the file is not refused, and where the refusal concerns the entry or its bytes as a whole (step 1 of section 7.11). For a refusal of a field: where the key or the value stands that breaks the row, and for `missing-key`, where the object begins that lacks the key. |
+| `files[].line`, `files[].column` | Where in the text the refusal arose, counted from 1, the column in bytes. A line ends at a line feed, and at nothing else. `null` where the file is not refused, and where the refusal concerns the entry or its bytes as a whole (step 1 of section 7.11). For a refusal of the strict form: the byte at which the rule is known to be broken. For a refusal of a field: the place that section 7.11 gives it. |
 | `files[].sentence` | The sentence that a person would read, where the result is not `follows-the-form`; else `null`. Its wording may change between versions. |
-| `counts` | `follows_the_form`, `refused`, `unknown_format`: three numbers. |
+| `counts` | `follows_the_form`, `refused`, `unknown_format`, `not_read`: four numbers. |
 
 The report holds no text of a statement. A program that wants the text reads the file.
 
 ### 6.4 The message for an unknown argument
 
-RFC 001 shows an argument that regn does not know between quotes, with the characters of this RFC's list written as escapes. **From 0.2.0, every character outside U+0020 to U+007E is written as an escape there,** of the same form, `\u{200b}`. No argument of regn holds such a character, so nothing is lost, and an argument can no longer look like one that regn knows. The rest of RFC 001, section 6.1, stays. A message is not a statement: the list of section 7.3 is for what people write, and it stays as it is.
+RFC 001 shows an argument that regn does not know between quotes, with the characters of this RFC's list written as escapes. **From 0.2.0, every character outside U+0020 to U+007E is written as an escape there,** of the same form, `\u{200b}`. No argument of regn holds such a character, so nothing is lost, and an argument can no longer look like one that regn knows. The rest of RFC 001, section 6.1, stays, and with it the cut after 80 characters: that is for an argument. A path of the working copy is shown by the same rules and whole (section 6.3). A message is not a statement: the list of section 7.3 is for what people write, and it stays as it is.
 
 ### 6.5 The help
 
@@ -244,6 +267,12 @@ Under `.regn/` there is one folder, `statements/`, and under it only statement f
 | Under `statements/`: a plain file whose name section 7.2 does not permit. | `bad-file-name` |
 
 regn reads no entry of a folder that it refuses.
+
+**regn finds `.regn`, `statements` and every statement file by listing the folder that holds them, and compares names byte for byte.** It never asks the file system whether a path exists. On a file system that does not tell upper case from lower case, that question finds `.regn/Statements` under the name `.regn/statements`. History holds a name as it was written, and a check must say the same on every system. So `.regn/Statements` is a stray entry everywhere, and a folder `.REGN` is no record anywhere.
+
+**What regn cannot read is neither refused nor passed.** A folder that cannot be listed in full, a file that cannot be opened or read, an entry that cannot be looked at or that is gone when regn looks: regn says that it could not read it (`not-read`, section 6.3). It gives no entry of a folder that it could not list in full, and it calls the folder as a whole neither in order nor out of order. This is no refusal: a refusal says what an entry is, and here regn does not know.
+
+**The number of statement files has no bound.** A record grows for as long as its project lives. Each file is bounded, and what regn keeps of each is small; the folder is not bounded.
 
 **A statement belongs to the record that it names, not to the folder that holds it.** A branch may hold statements of more than one record: a fork that began a record of its own still holds the statements of the original. A reader reads one record at a time, and lists the others only as "names another record".
 
@@ -384,6 +413,8 @@ A `project` statement comes in two shapes, and a file that is neither is refused
 | `{ "is": "key", "public_key": "<64 hex digits>" }` | The holder of that AUTHOR key. |
 | `{ "is": "unnamed" }` | Somebody whom this record does not identify. The speaker can replace the statement later, when that person has an identifier and wishes to be identified. |
 
+**The speaker's own key is never given as a key.** `{ "is": "key" }` with the key that the statement names as its speaker would say what `{ "is": "speaker" }` says, in a form that reads as one person's word about another. It is refused (`bad-subject`): one meaning keeps one spelling.
+
 A fourth form, for an actor, comes with the RFC on actors and keys.
 
 A pointer in `evidence` is one of `{ "is": "patch", "patch_id": "<64 hex digits>" }` and `{ "is": "link", "to": "<a link>" }`. regn follows no link. It shows a pointer as something that the speaker points to, and from 0.3.0 it says whether the repository holds a named patch.
@@ -452,7 +483,7 @@ A deletion of a contribution's file in a block on which a copy holds no seal by 
 | R-4. The root counts (K-1), and from its block on exactly one `project` statement stands at every block (K-2 to K-6). | 0.3.0, RFC 003 |
 | R-5. Every statement id that a file names leads to a statement of the same record that history created before it, and of the right kind: `of` names a contribution, and `replaces` names a statement of the same kind as the file itself. | 0.3.0, RFC 003 |
 
-A file in a format that this regn does not know breaks no rule by that. It is reported as "written in a format that this regn does not know", with the format's name. regn holds it to the strict form, reads its envelope, and reads nothing more (section 9).
+A file in a format that this regn does not know breaks no rule by that. It is reported as "written in a format that this regn does not know", with the format's name. regn holds it to the strict form, reads its envelope, and reads nothing more (section 9). **A key of the envelope that such a file does not have is no refusal:** `missing-key` is for a format that this regn knows, and this regn does not know what a later format requires. `{ "format": "regn-statement-v999", "kind": "withdrawal" }` is read as an envelope that names no speaker and no statement, and it ends nothing.
 
 **The refusals of the fields.** A file that follows the strict form of section 7.3 is refused when one of these holds. The rows marked *every file* hold whatever the format is: they are the shape of the envelope. The others hold for a file in a format that this regn knows.
 
@@ -470,7 +501,7 @@ A file in a format that this regn does not know breaks no rule by that. It is re
 | `name` or `about` is not a text, is empty, or is longer than its bound. | `bad-text` | a known format |
 | A link breaks section 7.8, in `links` or in a pointer of `evidence`. | `bad-link` | a known format |
 | `links` is not an array, is empty, or holds more than 4 links. | `bad-links` | a known format |
-| `subject` is not an object of one of the three forms. | `bad-subject` | a known format |
+| `subject` is not an object of one of the three forms, or has the form `key` with the key that the statement names as its speaker (section 7.6). | `bad-subject` | a known format |
 | `work` is not a word of the permitted characters and length. | `bad-work` | a known format |
 | `period` has none of the three shapes, names a month outside 01 to 12, or ends before it begins. | `bad-period` | a known format |
 | The `patch_id` of a pointer of `evidence` is not 64 lower-case hexadecimal digits. | `bad-patch-id` | a known format |
@@ -478,11 +509,27 @@ A file in a format that this regn does not know breaks no rule by that. It is re
 
 **The narrower id wins.** A value that has a form of its own gets the id of that form wherever it stands: a public key inside a subject is `bad-public-key` and not `bad-subject`; a link inside a pointer is `bad-link` and not `bad-evidence`. `bad-subject` and `bad-evidence` are for an object of the wrong form: an `is` that the format does not define, or an object that lacks the key which its form needs.
 
+**Which keys a subject or a pointer defines.** `is`, and the key of the form that `is` names: `public_key` for `key`, `patch_id` for `patch`, `to` for `link`, and none for `speaker` and `unnamed`. Any other key in it is an unknown key: `{ "is": "speaker", "public_key": … }` is `unknown-key` whatever the value is, and so is a `patch_id` in a link. **A row on the form of a value holds for a key where the format defines that key.** Where `is` is absent, is not a text, or names no form of the format, the object has no form and defines no key: it is `bad-subject` or `bad-evidence`, and no key in it is an unknown key. `names-what-prikk-knows` holds at any depth, there too.
+
 **The order.** A file gets one refusal: the first that arises in this order.
 
 1. The entry and its bytes: `not-a-plain-file`, `stray-file`, `bad-file-name`; then `too-large`, `not-utf-8`, `byte-order-mark`. The size comes first, so that a reader never reads more than 16,385 bytes of a file to refuse it: a file that is too large and is not UTF-8 either is `too-large`.
 2. The strict form, read from the start of the text: the first byte at which a reader can know that a rule of section 7.3 is broken. Where two rules are broken at the same byte, the row that stands higher in the table of section 7.3 wins. So a number in any field is `not-a-text-value`, and never a refusal of that field.
-3. The fields, in the order of the table above. Where a row concerns the members of a list, the first member that breaks it.
+3. The fields, in the order of the table above. Where a row concerns the members of a list, the first member that breaks it. Where one row is broken at several places, the first of them in the text.
+
+**The place of a refusal of the fields.** A report gives it as a line and a column (section 6.3), so every reader must name the same one.
+
+| What breaks the row | The place |
+|---|---|
+| A key that may not stand there: `unknown-key`, `names-what-prikk-knows`; and for `neither-root-nor-successor`, the one of `record` and `replaces` that is there. | The key. |
+| A key that is absent: `missing-key`; `bad-format` and `unknown-kind` where the key is not there; a subject or a pointer without `is`, or without the key of its form. | The opening brace of the object that lacks it. |
+| A value of the wrong form or of the wrong type, an `is` that names no form among them. | The value. |
+| A list that is empty. | The list. |
+| A list with too many members. | The first member too many. |
+| A list that holds a member twice. | The second of the two. |
+| A subject that is the speaker's own key. | The value of `public_key`. |
+
+A value is named at its first byte, and a key at its opening quote.
 
 The bounds of section 7.3 are wider than the bound of any field of this format. A reader holds to them before it knows the fields, and for a file in a format that it does not know. A file that goes beyond one of them is refused in step 2: a text of 2,000 bytes in `about` is `too-long`, and not `bad-text`.
 
@@ -494,7 +541,7 @@ One refusal is enough to refuse a file. In the set of prepared files, every file
 |---|---|---|
 | `regn-json` | A reader and a writer for JSON: values with their place in the text, a duplicate key refused, bounds on size and depth. It serves statement files here and Prikk's reports in RFC 003. | nothing |
 | `regn-model` | The vocabulary as types: a statement, its kinds, a subject, a kind of work, a period, a public key, a patch id, a statement id, a record id. The rules K-1 to K-6 as functions with no input and no output of their own. | nothing of regn |
-| `regn-record` | The strict form on top of `regn-json`; the envelope; the fields of each kind; the rules R-1 and R-2; the refusal ids; the writer. | `regn-json`, `regn-model` |
+| `regn-record` | The strict form on top of `regn-json`; the envelope; the fields of each kind; the rules R-1 and R-2; the refusal ids; the writer; the look at a working copy's `.regn`, for reading and for putting a file into it. | `regn-json`, `regn-model` |
 | `regn` | The commands. | all of them |
 
 `regn-json` stands in the [architecture](../../docs/src/design/architecture.md), section 5, and in the table of layers of RFC 001.
@@ -502,6 +549,10 @@ One refusal is enough to refuse a file. In the set of prepared files, every file
 **Two readers, kept apart.** Prikk's reports are ordinary JSON, with numbers and with every escape. The strict form is for statement files only. `regn-json` reads JSON; `regn-record` puts the strict form on top.
 
 **The writer has one layout:** two spaces of indentation, the keys in the order of this RFC, a line feed at the end of each line and of the file. Every object and every array is written with one member on each line; the examples of section 6.1 were typed by hand, and are laid out more tightly. **The reader does not ask for that layout.** A person may edit a file before committing it, and white space carries no meaning.
+
+**The writer has two spellings of a string, and its caller chooses.** For a statement file: `\"`, `\\`, and every other character as itself, which is the one spelling of section 7.3. For a report: the same, with every character outside U+0020 to U+007E as an escape of JSON, so that what regn prints for programs is ASCII (section 6.3). A character below U+0020 cannot stand in JSON as itself and is an escape in both; no statement holds one.
+
+**One crate knows where a record is.** `regn-record` reads the folder `.regn` and puts a file into it, so that `regn check` and `regn write` look at it in one way (section 7.1).
 
 **The random part of a file's name** comes from the standard library's randomly keyed hasher. It needs to be unlikely to repeat, not secret.
 
@@ -562,13 +613,16 @@ Nothing for an operator. For a person: a new guide, "A first record", with the c
 
 - **The set of prepared files.** Under `regn-record`, one folder for each format: files that must be accepted, and files that must be refused, each with the refusal id that it must get. **Every refusal id has at least one file that must get it:** those of sections 7.1 and 7.2, of the table of section 7.3, and of the table of refusals in section 7.11. The rules that need history cannot be broken by a file alone. K-1 to K-6 are tested as functions here. R-3 to R-5, and what counts in section 7.10, are built and tested in RFC 003. *holds: CAP-4, SEC-4.*
 - **One spelling.** For every text that the writer can write, exactly one sequence of bytes is accepted as that text. A property test over generated inputs. *holds: SEC-4.*
-- **Written, then read.** Whatever `regn write` can write is accepted by the reader and means what was asked. A property test over generated inputs. *holds: CAP-3.*
+- **Written, then read.** Whatever `regn write` writes is accepted by the reader and means what was asked. A property test over generated inputs. At the far end of the bounds it refuses what would be too large (section 6.2): a test holds one statement that is refused so, and one just below the bound that is written and read. *holds: CAP-3.*
 - **The envelope.** Files in a made-up later format, `regn-statement-v999`, with keys that this regn does not know: a withdrawal among them is read as a withdrawal of the statement that it names, and a statement that replaces another is read as replacing it. *holds: OPS-5, PRV-7.*
 - **Characters that show nothing.** For each character of the list of section 7.3 for saying, a text that holds it is accepted, written unchanged, and said to hold it; a joiner and a variation selector are not said. For the message of section 6.4: an argument with a zero width space, with a letter of another script, and with a control character, each with its exact output.
 - **The rules for keys.** K-1 to K-6 are tested as functions, over prepared sequences of blocks: a root that no named key sealed; a contribution in the root's own block; a successor sealed by a key that is not in force; a successor sealed by the key that it introduces; two successors of one statement, in two blocks and in one; a seal by a key that was in force earlier and is no more; a deleted file of the `project` statement that stands, in a block that the project sealed and in one that it did not; a block whose seal is *not judged*; a successor in a format that this regn does not know, under each of the three seals, and after it in the same block a successor that this regn can read. *holds: SEC-13.*
 - **No panic.** The reader is run over mutated and truncated files; it must refuse or accept, and never stop the program. *holds: SEC-4.*
-- **No process.** The lint of RFC 001 holds that no code of these crates starts a process. Beside it, a test of the built program runs `regn write` and `regn check --files-only` with a search path that holds one program, a stand-in named `prikk` that leaves a mark when it is started; the test fails if the mark is there. *holds: SEC-1.*
-- **Not a plain file.** A link, a named pipe and a folder at the place of a statement file are each reported and never opened. `regn write` refuses where `.regn` is a link. *holds: SEC-4.*
+- **No process.** The lint of RFC 001 holds that no code of these crates starts a process. Beside it, a test of the built program runs `regn write` and `regn check --files-only` with a search path that holds one program, a stand-in named `prikk` that leaves a mark when it is started; the test fails if the mark is there. That test runs on Unix: a stand-in that Windows starts must be a built program. The lint holds on every system. *holds: SEC-1.*
+- **Not a plain file.** A link, a socket and a folder at the place of a statement file are each reported and never opened. A named pipe is refused by the same row; the standard library of the lowest Rust version makes none, and a test starts no program of the system to make one. `regn write` refuses where `.regn` is a link. *holds: SEC-4.*
+- **What cannot be read.** A file and a folder that the system does not let regn read are each `not-read`: never a refusal, and never a pass. Where the test runs with rights that read everything, it says that it did not run. *holds: SEC-4, UX-5.*
+- **Upper and lower case.** `.regn/Statements` is a stray entry on every system, and `regn write` writes nothing into it. *holds: SEC-4.*
+- **The outputs of the check are ASCII.** With entries whose names hold U+001B, U+007F, U+009B, U+202E, U+2028 and a letter outside ASCII: every byte of both outputs of `regn check --files-only` is a line feed or lies within 0x20 to 0x7E, and the report, read as JSON, gives each name back. *holds: SEC-4.*
 - **The words.** A test fails if the output of this release holds *sound*, *valid* or *verified*. *holds: EV-4, UX-1.*
 - **The permanence notice.** A test holds that `regn write` prints its five parts in order, the sentence about typed words wherever a statement holds any, and the extra sentence for each of the three statements of section 6.2. *holds: PRV-1, PRV-5, PRV-7.*
 - **`missing_docs` in a library.** A public item of `regn-model` without documentation fails the gate `lint`: one more planted fault beside those of RFC 001.
@@ -656,3 +710,4 @@ Two questions that the first version left open are answered by the measurement o
 | 2026-12-30 | **After the second reading: section 9, rule 4, says less about the keys.** The sentence that the first reading brought in said that a `project` statement in a format that this regn does not know "counts by the same seal as any successor". This regn cannot tell that: it does not read the file beyond its envelope, and it does not know what a later format asks of a successor (section 14 holds one that asks for more). Whether such a statement counts is now *not judged* where the project's seal on its block is present or not judged, and the keys are not known from the next block, without an exception. Where that seal is absent it does not count, **by a promise about every later format that is new in words: no format lets a `project` statement count without the project's seal on its own block.** Two sentences of section 7.5 are made exact: K-5 says what waits, and "where that seal is not judged" is written out. No field, no refusal id and no fault id changes. |
 | 2026-12-30 | **After a third reading, which approved the two base crates on conditions.** *Section 9, rule 4:* the promise about later formats names what it means in its own words (a seal, on its own block, by a key that was in force when that block began), and a second promise stands beside it, on which the rules for keys rested without saying so: the keys of a record change, and a record ends, only through a `project` statement with `record` and `replaces`. Both are the owner's to decide (section 14, OQ-18). *Section 7.11:* an empty list of links or of evidence is refused. The RFC did not say; an empty `about` and an empty list of maintainers are refused already, the writer never writes an empty list, and one meaning keeps one spelling. No refusal id is new. |
 | 2026-12-30 | Section 14 points to RFC 004, the RFC on agreement by several keys, which is proposed, and says what that RFC found about the sketch of that row. No rule changes. |
+| 2026-12-31 | **After the development team's reading before unit 03, which brought 29 questions: what the RFC did not say, or said in two ways, is made exact.** *What regn cannot read* (sections 6.3, 7.1): a fourth result, `not-read`, for an entry and for the whole; it is no refusal and no pass. *A refused entry where there is no statement file* (section 6.3): it is listed, and the result is `not-in-order`; `nothing-checked` is for no entry at all; a statement file is a plain file under `statements/`, whatever its name. *Upper and lower case* (section 7.1): regn lists folders and compares names byte for byte, on every system. *The places of refusals*, *the keys that a subject or a pointer defines*, and *the first of several places* (section 7.11). *An unknown format without keys of the envelope* is read as an envelope (section 7.11). *The speaker's own key as a subject* is refused (sections 7.6, 7.11): it had two spellings. *`regn write`* (section 6.2): what a value is; the four ways of not being understood, an option given twice among them, which the RFC had called refused; a value gets the id that a file would get which held it; a statement that would be too large is refused, which the RFC's own promise needed; the folders of a failed run are taken away, and exit code 1 no longer promises more than regn can keep; part 5 names one command of Prikk, word for word. *The report* (section 6.3) is ASCII, counts four things, and gives `format` only where it has the shape of a format's name; a path is shown whole. *The tests* (section 12): a socket in place of a named pipe; the test of no process on Unix; three new ones. *The crates* (section 7.12): the writer of `regn-json` has a second spelling, and `regn-record` knows where a record is. No rule of the format changes but one: a subject that is the speaker's own key. |
