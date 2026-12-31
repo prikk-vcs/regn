@@ -1,0 +1,9 @@
+{
+  "format": "regn-statement-v999",
+  "kind": "contribution",
+  "record": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4/project-0000000000000001",
+  "speaker": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "replaces": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4/contribution-0000000000000003",
+  "subject": { "is": "actor", "actor": "x" },
+  "weight": ["x"]
+}

@@ -1,0 +1,10 @@
+{
+  "format": "regn-statement-v0",
+  "kind": "contribution",
+  "record": "ddf4de42ed8b7580fcd35717aae6f128bcf399357a3784d3a889c8045dcd66c4/project-0000000000000001",
+  "speaker": "a411b88bbd62168e82cc066dd459d47b531c7d6482be2fed45e3f6d7c8f24321",
+  "subject": { "is": "speaker" },
+  "work": "review",
+  "about": "The storage design.",
+  "period": "2027-02"
+}

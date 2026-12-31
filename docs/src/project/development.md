@@ -9,7 +9,7 @@
 
 ## 1. What exists today
 
-**The documents, the ground, and the two base crates.** regn is a Cargo workspace. Its command, `regn`, prints its version and its help and does nothing else yet. Beside it stand `regn-json`, the reader and the writer of JSON that the later crates use, and `regn-model`, the vocabulary of the statements as types and the rules for the keys of a record. The command uses neither yet. They are the first two units of the handoff of RFC 002, built ahead of the rest ([ADR 0019](../adr/0019-the-architect-builds-the-base-crates.md)). Around them stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
+**The documents, the ground, the two base crates, and the reading of statement files.** regn is a Cargo workspace. Its command, `regn`, prints its version and its help and does nothing else yet. Beside it stand `regn-json`, the reader and the writer of JSON that the later crates use, and `regn-model`, the vocabulary of the statements as types and the rules for the keys of a record. They are the first two units of the handoff of RFC 002, built ahead of the rest ([ADR 0019](../adr/0019-the-architect-builds-the-base-crates.md)). On them stands `regn-record`, the third unit: it reads the statement files of a working copy by the strict form. The command uses none of the three yet. Around them stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
 
 | Where | What |
 |---|---|
@@ -27,6 +27,8 @@
 | `crates/regn/` | The command. |
 | `crates/regn-json/` | A reader and a writer for JSON. The reader is told what a caller allows, and names the first fault of a text with its place. It depends on no crate. |
 | `crates/regn-model/` | The words of the format `regn-statement-v0` as types that cannot hold what the format refuses: a public key, the ids, a name, a link, a kind of work, a period, a statement. And the rules K-1 to K-6 for the keys of a record, as one function over what a reader knows of a history. It has no input and no output, and depends on no crate. |
+| `crates/regn-record/` | The statement files of a working copy: what is at and under `.regn`, the strict form, the fields, and the one refusal of each entry. It depends on `regn-json` and `regn-model`. |
+| `crates/regn-record/set/` | **The prepared files:** for each format, files that must be accepted and files that must be refused, each with what it must be read as. With RFC 002 they define the format. `set/README.md` says how a file is added. |
 | `tools/` | The script of the gates, the guard for heavy runs, the versions of the tools that the gates need, the planted faults that prove the gates, and the tests of the scripts. |
 | `.github/workflows/` | `ci.yml` runs the gates on every push and pull request. `docs.yml` publishes the site. |
 | `.gitattributes` | A checkout does not change a file: regn checks signed text, and a signature is made over bytes. |
@@ -75,7 +77,7 @@ The rules marked *(given)* are established: the owner or a shared rule of the ow
 
 | | |
 |---|---|
-| **The crates** | Three today: `crates/regn/`, the command, `crates/regn-json/` and `crates/regn-model/`. A crate arrives with the RFC that needs it. The workspace names each of its crates, and holds no pattern that takes in a folder by its place. Every crate stands in a folder of its own under `crates/`, and no manifest stands anywhere else. *(gates `repo` and `layers`)* |
+| **The crates** | Four today: `crates/regn/`, the command, `crates/regn-json/`, `crates/regn-model/` and `crates/regn-record/`. A crate arrives with the RFC that needs it. The workspace names each of its crates, and holds no pattern that takes in a folder by its place. Every crate stands in a folder of its own under `crates/`, and no manifest stands anywhere else. *(gates `repo` and `layers`)* |
 | **A manifest** | It holds what a list names, and nothing else: see below. *(gate `repo`)* |
 | **The compiler** | One for developers, CI and releases. `rust-toolchain.toml` names it by its exact version, and `rustup` reads that file. A gate that builds fails with any other compiler. It is moved on purpose, at the start of a cycle, in a commit of its own. |
 | **The lowest Rust version** | 1.85, as Prikk's: whoever can build Prikk can build regn. *(gate `msrv`)* |

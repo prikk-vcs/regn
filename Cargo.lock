@@ -13,3 +13,11 @@ version = "0.1.0"
 [[package]]
 name = "regn-model"
 version = "0.1.0"
+
+[[package]]
+name = "regn-record"
+version = "0.1.0"
+dependencies = [
+ "regn-json",
+ "regn-model",
+]

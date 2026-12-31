@@ -1,0 +1,12 @@
+{
+  "format": "regn-statement-v0",
+  "kind": "contribution",
+  "record": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4/project-0000000000000001",
+  "speaker": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "subject": { "is": "key", "public_key": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2" },
+  "work": "gardening-2",
+  "replaces": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4/contribution-0000000000000003",
+  "about": "A \"quoted\" word, a back\\slash, a joiner a<<e2 80 8d>>b, a space<<e2 80 8b>>that shows nothing.",
+  "period": "2027-01/2027-03",
+  "evidence": [{ "is": "patch", "patch_id": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3" }, { "is": "link", "to": "https://example.org/x" }]
+}

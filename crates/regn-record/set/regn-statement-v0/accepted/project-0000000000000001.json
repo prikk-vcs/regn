@@ -1,0 +1,9 @@
+{
+  "format": "regn-statement-v0",
+  "kind": "project",
+  "speaker": "34ec1bb63e9d0ed4a8e7e681f123483135b668ed1580fbdb7d8068db3749bf50",
+  "name": "Example project",
+  "maintainers": [
+    "b3956dae8776aad8e85a71277100f7f41b4eed897f6c3660c15c240948387574"
+  ]
+}

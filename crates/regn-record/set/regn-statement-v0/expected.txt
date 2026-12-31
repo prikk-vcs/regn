@@ -1,0 +1,148 @@
+# One row for each file of this folder: the file, and what it must be read as.
+# accepted: the kind of statement, or `envelope` and the kind.
+# refused: the refusal id, then line and column, or `no-place`.
+
+accepted/project-0000000000000001.json                                          project
+accepted/contribution-0000000000000003.json                                     contribution
+accepted/successor.json                                                         project
+accepted/full-contribution.json.written                                         contribution
+accepted/unnamed.json                                                           contribution
+accepted/withdrawal.json                                                        withdrawal
+accepted/other-layout.json                                                      contribution
+accepted/most-of-a-project.json                                                 project
+accepted/most-of-a-contribution.json                                            contribution
+accepted/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json  withdrawal
+accepted/exactly-the-most-bytes.json.written                                    withdrawal
+refused/Capital.json                                                            bad-file-name no-place
+refused/under_score.json                                                        bad-file-name no-place
+refused/no-ending.txt                                                           bad-file-name no-place
+refused/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.json  bad-file-name no-place
+refused/.json                                                                   bad-file-name no-place
+refused/one-byte-too-many.json.written                                          too-large no-place
+refused/too-large-and-not-utf-8.json.written                                    too-large no-place
+refused/too-large-and-a-byte-order-mark.json.written                            too-large no-place
+refused/not-utf-8.json.written                                                  not-utf-8 no-place
+refused/not-utf-8-and-a-byte-order-mark.json.written                            not-utf-8 no-place
+refused/not-utf-8-and-no-object.json.written                                    not-utf-8 no-place
+refused/byte-order-mark.json.written                                            byte-order-mark no-place
+refused/byte-order-mark-and-no-json.json.written                                byte-order-mark no-place
+refused/empty.json                                                              not-json 1 1
+refused/cut-off.json                                                            not-json 1 12
+refused/trailing-comma.json                                                     not-json 1 11
+refused/not-an-object.json                                                      not-an-object 1 2
+refused/text-after-the-end.json                                                 text-after-the-end 1 4
+refused/number-in-a-field.json                                                  not-a-text-value 6 18
+refused/a-word-as-value.json                                                    not-a-text-value 1 11
+refused/key-twice.json                                                          duplicate-key 1 14
+refused/bad-key.json                                                            bad-key 1 3
+refused/escaped-line-feed.json                                                  bad-escape 1 14
+refused/escaped-by-number.json                                                  bad-escape 1 13
+refused/a-tab-in-a-string.json.written                                          hidden-character 1 13
+refused/a-turn-of-direction.json.written                                        hidden-character 1 13
+refused/nine-levels.json                                                        too-deep 1 41
+refused/sixty-five-members.json                                                 too-many 1 200
+refused/too-long-a-string.json.written                                          too-long 1 1036
+refused/too-long-through-an-escape.json.written                                 too-long 1 1037
+refused/two-thousand-bytes-of-about.json.written                                too-long 1 1067
+refused/no-format.json                                                          bad-format 1 1
+refused/a-format-without-digits.json                                            bad-format 1 12
+refused/a-format-that-is-no-text.json                                           bad-format 1 12
+refused/no-kind.json                                                            unknown-kind 1 1
+refused/a-kind-that-is-no-text.json                                             unknown-kind 1 41
+refused/a-kind-that-is-not-known.json                                           unknown-kind 1 41
+refused/a-bad-record.json                                                       bad-statement-id 1 67
+refused/a-bad-replaces.json                                                     bad-statement-id 1 297
+refused/a-bad-of.json                                                           bad-statement-id 1 243
+refused/a-bad-speaker.json                                                      bad-public-key 1 63
+refused/a-bad-maintainer.json                                                   bad-public-key 1 228
+refused/a-maintainer-that-is-no-text.json                                       bad-public-key 1 160
+refused/a-bad-key-in-a-subject.json                                             bad-public-key 1 278
+refused/a-signature.json                                                        names-what-prikk-knows 1 285
+refused/an-id-in-a-subject.json                                                 names-what-prikk-knows 1 268
+refused/signed-at-in-a-pointer.json                                             names-what-prikk-knows 1 332
+refused/an-id-in-a-subject-of-no-form.json                                      names-what-prikk-knows 1 272
+refused/a-record-and-no-replaces.json                                           neither-root-nor-successor 1 52
+refused/replaces-and-no-record.json                                             neither-root-nor-successor 1 52
+refused/no-speaker.json                                                         missing-key 1 1
+refused/no-name.json                                                            missing-key 1 1
+refused/no-maintainers.json                                                     missing-key 1 1
+refused/no-record.json                                                          missing-key 1 1
+refused/no-subject.json                                                         missing-key 1 1
+refused/no-work.json                                                            missing-key 1 1
+refused/no-of.json                                                              missing-key 2 2
+refused/a-key-that-nothing-defines.json                                         unknown-key 7 3
+refused/replaces-in-a-withdrawal.json                                           unknown-key 7 3
+refused/of-in-a-contribution.json                                               unknown-key 8 3
+refused/a-key-in-a-subject-of-the-speaker.json                                  unknown-key 1 268
+refused/a-patch-id-in-a-link.json                                               unknown-key 1 332
+refused/maintainers-that-are-no-list.json                                       bad-maintainers 1 159
+refused/no-maintainer-in-the-list.json                                          bad-maintainers 1 159
+refused/nine-maintainers.json                                                   bad-maintainers 1 704
+refused/a-maintainer-twice.json                                                 bad-maintainers 1 296
+refused/an-empty-name.json                                                      bad-text 1 139
+refused/a-name-of-129-bytes.json                                                bad-text 1 139
+refused/a-name-that-is-no-text.json                                             bad-text 1 139
+refused/an-about-of-513-bytes.json                                              bad-text 1 294
+refused/an-empty-about.json                                                     bad-text 1 238
+refused/a-link-without-https.json                                               bad-link 1 239
+refused/a-link-with-a-space.json                                                bad-link 1 319
+refused/a-link-that-is-no-text.json                                             bad-link 1 239
+refused/links-that-are-no-list.json                                             bad-links 1 238
+refused/an-empty-list-of-links.json                                             bad-links 1 238
+refused/five-links.json                                                         bad-links 1 291
+refused/a-subject-that-is-no-object.json                                        bad-subject 1 250
+refused/a-subject-without-is.json                                               bad-subject 1 250
+refused/a-subject-of-no-form.json                                               bad-subject 1 257
+refused/an-is-that-is-no-text.json                                              bad-subject 1 257
+refused/a-subject-key-without-its-key.json                                      bad-subject 1 250
+refused/the-speaker-as-a-key.json                                               bad-subject 1 278
+refused/work-in-capitals.json                                                   bad-work 1 277
+refused/work-of-33-bytes.json                                                   bad-work 1 277
+refused/work-that-is-no-text.json                                               bad-work 1 277
+refused/a-thirteenth-month.json                                                 bad-period 1 295
+refused/a-period-that-ends-first.json                                           bad-period 1 295
+refused/a-bad-patch-id.json                                                     bad-patch-id 1 326
+refused/evidence-that-is-no-list.json                                           bad-evidence 1 297
+refused/an-empty-list-of-evidence.json                                          bad-evidence 1 297
+refused/seventeen-pointers.json                                                 bad-evidence 1 1850
+refused/a-pointer-that-is-no-object.json                                        bad-evidence 1 298
+refused/a-pointer-without-is.json                                               bad-evidence 1 298
+refused/a-pointer-of-no-form.json                                               bad-evidence 1 305
+refused/a-patch-without-its-id.json                                             bad-evidence 1 298
+refused/a-link-pointer-without-its-link.json                                    bad-evidence 1 298
+refused/order-format-before-kind.json                                           bad-format 1 12
+refused/order-kind-before-statement-id.json                                     unknown-kind 1 41
+refused/order-statement-id-before-public-key.json                               bad-statement-id 1 83
+refused/order-public-key-before-what-prikk-knows.json                           bad-public-key 1 182
+refused/order-what-prikk-knows-before-neither.json                              names-what-prikk-knows 1 332
+refused/order-neither-before-missing-key.json                                   neither-root-nor-successor 1 52
+refused/order-missing-key-before-unknown-key.json                               missing-key 1 1
+refused/order-unknown-key-before-maintainers.json                               unknown-key 1 163
+refused/order-maintainers-before-text.json                                      bad-maintainers 1 158
+refused/order-text-before-link.json                                             bad-text 1 155
+refused/order-link-before-links.json                                            bad-link 1 291
+refused/order-subject-before-work.json                                          bad-subject 1 250
+refused/order-the-speaker-as-a-key-before-work.json                             bad-subject 1 291
+refused/order-work-before-period.json                                           bad-work 1 292
+refused/order-period-before-patch-id.json                                       bad-period 1 343
+refused/order-patch-id-before-evidence.json                                     bad-patch-id 1 331
+refused/order-unknown-key-before-period.json                                    unknown-key 1 300
+refused/order-the-narrower-key-in-a-subject.json                                bad-public-key 1 278
+refused/order-the-narrower-link-in-a-pointer.json                               bad-link 1 324
+refused/order-a-bad-speaker-and-a-missing-key.json                              bad-public-key 1 63
+refused/order-a-number-in-a-field.json                                          not-a-text-value 1 65
+refused/order-a-subject-of-no-form-with-a-key.json                              bad-subject 1 257
+refused/two-unknown-keys.json                                                   unknown-key 7 3
+refused/name-and-about.json                                                     bad-text 1 140
+refused/record-and-replaces.json                                                bad-statement-id 1 64
+refused/maintainer-and-speaker.json                                             bad-public-key 1 68
+refused/two-levels-of-what-prikk-knows.json                                     names-what-prikk-knows 1 313
+refused/order-a-number-as-the-65th-member.json                                  not-a-text-value 1 263
+refused/order-a-ninth-level-as-the-65th-member.json                             too-deep 1 293
+refused/order-a-hidden-character-as-the-1025th-byte.json.written                hidden-character 1 1031
+refused/order-a-hidden-character-in-a-key.json.written                          bad-key 1 4
+refused/order-an-escape-in-a-key.json                                           bad-key 1 4
+refused/order-a-hidden-character-after-a-backslash.json.written                 bad-escape 1 8
+refused/order-an-escape-as-the-1025th-byte.json.written                         bad-escape 1 1032
+refused/order-a-number-as-the-whole-text.json                                   not-an-object 1 1
+refused/order-the-first-place-before-the-higher-row.json                        duplicate-key 1 12

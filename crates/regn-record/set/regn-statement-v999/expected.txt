@@ -1,0 +1,11 @@
+# One row for each file of this folder: the file, and what it must be read as.
+# accepted: the kind of statement, or `envelope` and the kind.
+# refused: the refusal id, then line and column, or `no-place`.
+
+accepted/withdrawal.json             envelope withdrawal
+accepted/replacement.json            envelope contribution
+accepted/bare.json                   envelope withdrawal
+accepted/new-kind-and-new-keys.json  envelope endorsement
+refused/bad-speaker.json             bad-public-key 5 14
+refused/bad-of.json                  bad-statement-id 1 63
+refused/no-kind.json                 unknown-kind 1 1

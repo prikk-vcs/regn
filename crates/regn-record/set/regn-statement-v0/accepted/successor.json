@@ -1,0 +1,11 @@
+{
+  "format": "regn-statement-v0",
+  "kind": "project",
+  "speaker": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "name": "Example project",
+  "maintainers": ["b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"],
+  "record": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4/project-0000000000000001",
+  "replaces": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4/project-0000000000000002",
+  "about": "One line.",
+  "links": ["https://example.org/a", "https://example.org/b"]
+}

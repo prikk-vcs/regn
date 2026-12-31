@@ -3,7 +3,7 @@
 [workspace]
 resolver = "3"
 # Each crate is named. No pattern takes in a folder by its place.
-members = ["crates/regn", "crates/regn-json", "crates/regn-model"]
+members = ["crates/regn", "crates/regn-json", "crates/regn-model", "crates/regn-record"]
 
 [workspace.package]
 version = "0.1.0"
@@ -18,6 +18,11 @@ repository = "https://github.com/prikk-vcs/regn"
 homepage = "https://prikk-vcs.github.io/regn/docs/"
 # Nothing is published until the owner decides about the names on the registry.
 publish = false
+
+# Every dependency is declared here, once, and a crate takes it with `workspace = true`.
+[workspace.dependencies]
+regn-json = { path = "crates/regn-json" }
+regn-model = { path = "crates/regn-model" }
 
 # The lints are errors in the gate `lint`, which passes `-D warnings`.
 # Every crate inherits them: `[lints] workspace = true`. The gate `repo` holds that.
