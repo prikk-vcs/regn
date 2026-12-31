@@ -41,10 +41,13 @@ Any page about signatures, seals, standing or a host. A translation. Changing wh
 
 **The guide "A first record".** For a maintainer who has Prikk and regn. In order: a repository for the record; the public keys, and how to print them; the root, with what `regn write` prints; the check of the form; the commit and the seal, with Prikk; the record id, and where a project publishes it; a first contribution statement. It says that regn takes the folder in which it is run as the root, and that this release cannot check that.
 
-- Every command of the guide is run, in its order, with keys made for the run and thrown away, on the newest published Prikk. The outputs in the guide are those of the run, with nothing of the machine in them.
+- Every command of the guide is run, in its order, with keys that are made for the run and used for nothing else, on the newest Prikk that is published when the release is prepared, and on none below 0.73.0. The owner decided so on 2026-12-31 ([ADR 0008](../../../docs/src/adr/0008-prikk-through-its-command.md), point 2). The outputs in the guide are those of the run, with nothing of the machine in them.
 - **The run is the architect's.** The team writes the guide with every command of regn run and its output in place, and marks each place where a command of Prikk and its output belong, with what the step must do. The architect then runs the whole guide in its order, in a home folder made for the run, so that Prikk reads no key and no setting of a person; puts the commands of Prikk and their outputs in; and commits that. Nothing that the team builds or runs for this unit starts Prikk.
-- The command that part 5 of `regn write` prints is run in the guide exactly as it is printed. Where the newest published Prikk does not take it, that is a finding against RFC 002, section 6.2, before the release.
+- **The run is made when the release is prepared** (unit 07), and the review of this unit does not wait for it. At that review the architect tries the steps on the Prikk that is published then, to find early what the guide gets wrong. Nothing of that trial goes into a page.
+- The command that part 5 of `regn write` prints is run in the guide exactly as it is printed. Where the Prikk of the trial or of the run does not take it, that is a finding against RFC 002, section 6.2, before the release.
 - The guide names the Prikk version of the run. It does not promise that a later Prikk prints the same.
+- **The guide joins the two version numbers that a reader meets, in one sentence:** regn 0.2.0 starts no Prikk; the steps here were run on the version named; and the lowest Prikk of the project, 0.74.0, is for the releases in which regn starts Prikk itself. The team writes the sentence, with a mark where the version of the run goes.
+- **The guide says that the keys which it shows are examples,** made for the run, and that a reader puts their own in their place.
 
 ## Boundaries
 
@@ -85,14 +88,14 @@ The pages describe 0.2.0. The site shows them when the release is tagged, not be
 
 ## Known risks
 
-- Prikk changes between its releases. The guide's Prikk commands are those of one version; the release after next may need the run again. The guide says which version it was run on.
+- Prikk changes between its releases. The guide's Prikk commands are those of one version, and the guide says which. Every later release that carries the guide runs it again before its tag, on the newest Prikk that is published then.
 
 ## Acceptance criteria
 
 1. The gates `book`, `repo`, `test` and `rfcs` pass.
 2. Acceptance criteria 7 and 8 of the RFC are met.
 3. Each sentence of the table of warnings stands in the reference, in its place.
-4. The team's review request holds the run of every command of regn in the guide. The architect's commit of the Prikk steps names the run of the whole, with the versions of regn and of Prikk.
+4. The team's review request holds the run of every command of regn in the guide. The architect's commit of the Prikk steps, which belongs to unit 07, names the run of the whole, with the versions of regn and of Prikk.
 5. Concepts and the reference do not contradict each other; where Concepts was changed, the request says where.
 
 ## Evidence to bring back

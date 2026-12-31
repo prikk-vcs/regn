@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Established: the owner authorized the foundation, and a development team builds regn. Proposed: which documents that word covers. |
+| **Status** | Established: the owner authorized the foundation, and a development team builds regn. Which documents that word covers was the architect's reading, and the owner confirmed it on the same day. |
 | **Date** | 2026-12-31 |
-| **Decided by** | The owner, on 2026-12-31. The reading of what the word covers awaits the owner. |
+| **Decided by** | The owner, on 2026-12-31. |
 | **Concerns** | The [charter](../project/charter.md); the [development plan](../project/development-plan.md); the roadmap, sections 8 and 9; [ADR 0019](0019-the-architect-builds-the-base-crates.md). |
 
 ## Context
@@ -21,7 +21,7 @@ The owner's words, on 2026-12-31, about "D-1 and D-2 in the roadmap":
 
 This is established.
 
-**What the architect reads into it** *(proposed)*:
+**What the architect read into it.** The owner had the five points below on the same day, with the offer to widen them, and answered: "Confirmed." They are established.
 
 1. **Three documents are authorized: the charter, the development plan, and the roadmap with its release cycle.** These are the three that the roadmap, section 9, asked the owner to authorize before the build of 0.2.0, and that the plan names as its first assumption. Each says so at its top.
 2. **The word closes no open question.** Where one of the three marks a line as the architect's reading or proposal, as an open question, or as a point that is put to the owner on its own, that line is as it was. The rule that the repository is public is one of these (the charter, section 9).
@@ -42,4 +42,4 @@ This is established.
 
 ## What would change it
 
-The owner's word: that the authorization reaches further than points 1 to 3 read it, or less far.
+The owner's word.

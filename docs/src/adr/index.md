@@ -29,7 +29,7 @@ Every record carries one of these, and this is how the book keeps decided things
 | [0005](0005-only-the-person-attaches-a-name.md) | Only the person attaches a name, and personal data stays out of signed history | Proposed | |
 | [0006](0006-records-live-in-prikk-history.md) | Signed records live in Prikk history | Established for the first records; its validation goes on | the owner, 2026-12-30 |
 | [0007](0007-regn-holds-no-key-and-signs-nothing.md) | regn holds no key and signs nothing | Proposed | |
-| [0008](0008-prikk-through-its-command.md) | Prikk through its command, from 0.74.0 | Proposed; the lowest version is established | the owner, 2026-12-28 and 2026-12-29, for the lowest version |
+| [0008](0008-prikk-through-its-command.md) | Prikk through its command, from 0.74.0 | Proposed; the lowest version is established, with one exception for the guide of 0.2.0 | the owner, 2026-12-28 and 2026-12-29, for the lowest version; 2026-12-31, for the exception |
 | [0009](0009-the-record-first-a-host-second.md) | The record and the tool first, a host second | Proposed | |
 | [0010](0010-one-program-sqlite-first.md) | One program, and SQLite first | Proposed | |
 | [0011](0011-pages-rendered-on-the-server.md) | Pages rendered on the server | Proposed | |
@@ -70,4 +70,4 @@ Every record carries one of these, and this is how the book keeps decided things
 
 A new record takes the next number. A number is never reused.
 | [0019](0019-the-architect-builds-the-base-crates.md) | The architect builds the base crates | Established; what it covers and how it is reviewed are proposed | the owner, 2026-12-30 |
-| [0020](0020-the-foundation-is-authorized.md) | The foundation is authorized | Established; which documents the word covers is proposed | the owner, 2026-12-31 |
+| [0020](0020-the-foundation-is-authorized.md) | The foundation is authorized | Established | the owner, 2026-12-31 |

@@ -4,7 +4,7 @@
 |---|---|
 | **RFC** | [RFC 002](../../accepted/002-statements-and-the-record-format.md), sections 15 and 17. |
 | **Requirements** | OPS-4, SEC-8, SEC-9. |
-| **Depends on** | 002/06; every review of units 01 to 06 answered; and the owner, for the tag. |
+| **Depends on** | 002/06; every review of units 01 to 06 answered; Prikk 0.73.0 or later, published, for the steps of the guide that are Prikk's; and the owner, for the tag. |
 
 ## Purpose
 
@@ -35,6 +35,8 @@ A tag. A publication to any registry. Anything of RFC 003.
 4. **The threat model** says which controls of RFC 002, section 10, are built in 0.2.0, and which are defined here and checked from 0.3.0.
 5. **The RFC** moves to `done/`, with the status `Implemented (0.2.0)`, a row in its history, and every link to it corrected in the same commit: the index, the roadmap, RFC 003, this handoff.
 6. **The roadmap** says where things stand.
+
+   **Before the request, the guide holds its steps with Prikk.** The architect runs the guide "A first record" on the newest Prikk that is published when the release is prepared, and on none below 0.73.0 (unit 06), and commits the commands of Prikk with their outputs. If no Prikk from 0.73.0 on is published, the request waits for one, and nothing else of this unit does. If a newer Prikk is published between the run and the tag, the architect runs the guide again.
 7. **The request to the owner** for the tag is a section of this unit's review request. The architect reviews the unit and puts the request to the owner. It names the commit, the result of every gate on it, the result of CI on Linux, macOS and Windows, and where each acceptance criterion of the RFC is shown.
 
 ## Boundaries
@@ -79,7 +81,8 @@ The changelog, the security review, the threat model, the roadmap and the index 
 1. Every acceptance criterion of the RFC, section 15, is met, and the request says where each is shown.
 2. Every point of section 6 of this handoff's README holds.
 3. The RFC is in `done/`, its status names 0.2.0, and no link leads to its old place.
-4. The owner has the request for the tag.
+4. The guide holds its steps with Prikk, run on Prikk 0.73.0 or later, and names the version of the run.
+5. The owner has the request for the tag.
 
 ## Evidence to bring back
 

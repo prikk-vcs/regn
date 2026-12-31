@@ -21,7 +21,7 @@ regn depends on Prikk and may read Planeter. Neither knows regn.
 
 | | |
 |---|---|
-| **Lowest version** | **0.74.0** *(the owner, 2026-12-29; it was 0.73.0 from 2026-12-28, until Prikk moved `prikk remote`)*. It is to bring `prikk remote`. |
+| **Lowest version** | **0.74.0** *(the owner, 2026-12-29; it was 0.73.0 from 2026-12-28, until Prikk moved `prikk remote`)*. It is to bring `prikk remote`. One exception: regn 0.2.0 starts no Prikk, and the owner allowed its guide to be run on 0.73.0 or later (2026-12-31; [ADR 0008](../adr/0008-prikk-through-its-command.md)). |
 | **Published today** | 0.72.0, on 2026-12-29. 0.73.0 comes next. `prikk remote` is designed in Prikk's RFC 176, proposed and not frozen, and is planned for 0.74.0. |
 | **Not below** | 0.70.0 in any case. Two published advisories affect earlier versions: one covers 0.61.0 to 0.69.0 (a maintainer signature forged under a retired key's id), the other 0.23.0 to 0.43.0. |
 | **Tested range** | None yet. The first is written when regn first drives Prikk, and then widened release by release. |
