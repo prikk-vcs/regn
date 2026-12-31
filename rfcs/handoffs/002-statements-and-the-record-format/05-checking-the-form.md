@@ -51,7 +51,7 @@ The path of an entry, and the name of a format that is not known, are shown thro
 
 **The exit code** is 0 exactly where `result` is `in-order`. It is 1 for `not-in-order`, for `not-read` and for `nothing-checked`.
 
-**The sentence of `regn check` without `--files-only`** takes its version from where the help takes it. It is not typed.
+**The sentence of `regn check` without `--files-only`** takes its version from where the help takes it. It is not typed. It ends with a colon, and the command that it names stands on the next line, after two spaces, with no mark around it (RFC 002, sections 6.2 and 6.3).
 
 **The help** is the text of section 6.5, with the version, the description and the address from the manifests, as RFC 001 has it. `--help` after a command is an argument that regn does not know there.
 
