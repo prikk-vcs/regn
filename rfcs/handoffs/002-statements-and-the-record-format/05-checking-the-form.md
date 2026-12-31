@@ -38,7 +38,7 @@ Anything that reads history. `regn check` without `--files-only` does one thing 
 - each file that is refused: its path, the refusal id, and one sentence for that id;
 - under a line of its own that counts them, each entry that is no statement file and is refused;
 - under the line "regn could not read all of this folder.", each entry that regn could not read: its path and one sentence. Such an entry is counted in no other line. **Where the form of no statement file was checked, that line is the first, and no line counts statement files or says that there is none;**
-- "There is no statement file in this folder." as the first line, alone, only where regn listed every folder that could hold one, could look at every entry there, found none, and lists a refused entry;
+- "There is no statement file in this folder." as the first line, alone, only where the reading function of unit 03 says that it knows every statement file, there is none, and a refused entry is listed;
 - each file in a format that this regn does not know: its path, the format's name, and that only its strict form and its envelope were checked;
 - what was not checked, as the RFC words it, every time, also when everything follows the form;
 - where there is no entry at all: "There is no statement file in this folder. Nothing was checked."
