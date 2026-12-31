@@ -18,6 +18,12 @@ use regn_model::Format;
 use crate::file::{MOST_BYTES, is_permitted_name, read_bytes};
 use crate::{Accepted, Refusal, RefusalId};
 
+/// The name of the folder of a record, in the root of a working copy.
+pub(crate) const REGN: &str = ".regn";
+
+/// The name of the folder of the statement files, under [`REGN`].
+pub(crate) const STATEMENTS: &str = "statements";
+
 /// The most bytes that are read of a file: one more than a statement file may have.
 const READ_AT_MOST: u64 = MOST_BYTES as u64 + 1;
 
@@ -135,26 +141,26 @@ fn look_at_the_root(root: &Path, found: &mut Found) {
         found.add(".".into(), Finding::NotRead);
         return;
     };
-    if !names.iter().any(|name| name == ".regn") {
+    if !names.iter().any(|name| name == REGN) {
         return;
     }
-    let path = root.join(".regn");
+    let path = root.join(REGN);
     match plain_folder(&path) {
         Ok(()) => look_into_regn(&path, found),
-        Err(finding) => found.add(".regn".into(), finding),
+        Err(finding) => found.add(REGN.into(), finding),
     }
 }
 
 /// Looks at everything directly under `.regn/`.
 fn look_into_regn(regn: &Path, found: &mut Found) {
     let Some(names) = names_in(regn) else {
-        found.add(".regn".into(), Finding::NotRead);
+        found.add(REGN.into(), Finding::NotRead);
         return;
     };
     for name in names {
         let path = regn.join(&name);
-        let shown = below(".regn".into(), &name);
-        if name == "statements" {
+        let shown = below(REGN.into(), &name);
+        if name == STATEMENTS {
             match plain_folder(&path) {
                 Ok(()) => look_into_statements(&path, &shown, found),
                 Err(finding) => found.add(shown, finding),
@@ -203,7 +209,7 @@ fn look_into_statements(statements: &Path, shown: &OsStr, found: &mut Found) {
 
 /// Says that the entry at `path` is a plain folder, or else what is found where `.regn` or
 /// `statements` should be one.
-fn plain_folder(path: &Path) -> Result<(), Finding> {
+pub(crate) fn plain_folder(path: &Path) -> Result<(), Finding> {
     match kind_of(path) {
         Some(Kind::Folder) => Ok(()),
         Some(Kind::File) => Err(refused(RefusalId::StrayFile)),
@@ -225,7 +231,7 @@ fn below(mut folder: OsString, name: &OsStr) -> OsString {
 }
 
 /// The names in a folder, or `None` where it cannot be listed in full.
-fn names_in(folder: &Path) -> Option<Vec<OsString>> {
+pub(crate) fn names_in(folder: &Path) -> Option<Vec<OsString>> {
     fs::read_dir(folder)
         .ok()?
         .map(|entry| entry.map(|entry| entry.file_name()))

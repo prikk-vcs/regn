@@ -20,6 +20,10 @@ change anything, and says so here. A release tag is the bare version, with no le
 - **RFC 002, "Statements and the record format", is accepted.** The owner decided on 2026-12-30: signed statements live in Prikk history; any project may keep a record from the start, in a small Prikk repository; the project keeps the core list of kinds of work, with each format; and one key is enough to change the keys of a record in the first format, with the risk of that said openly. Nothing of it is built yet.
 - **The attack that regn's model is built against is measured**, on Prikk 0.72.0: a patch whose signature was replaced, and one with a second signature. The rule for a statement's speaker held in every case. RFC 003, section 3.5, has the results. Three of them are held back at the request of the Prikk team until a Prikk release corrects what they show.
 
+### Added
+
+- **The command `regn write`:** it writes one statement file, a project, a contribution or a withdrawal, into the working copy of the folder in which it is run, and says before anything is committed whose word the statement will be and what will be permanent. It refuses a value that the format refuses, with the id that a check of the file would give, and then writes nothing. It starts no other program. The help of `regn` does not name it yet.
+
 ## 0.1.0 — 2026-12-29
 
 **The ground.** regn can be built, and does nothing yet: the program prints its version and its help.

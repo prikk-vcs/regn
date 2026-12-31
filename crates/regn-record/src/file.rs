@@ -9,6 +9,10 @@ use crate::{Refusal, RefusalId, fields};
 /// The most bytes of a statement file.
 pub(crate) const MOST_BYTES: usize = 16_384;
 
+/// The most members that a list of a statement file may have: the strict form's bound, which
+/// stands above the bound of every field.
+pub const MOST_MEMBERS_OF_A_LIST: usize = 64;
+
 /// What the strict form allows (section 7.3).
 const STRICT: Options = Options {
     whole_text_is_an_object: true,
@@ -17,7 +21,7 @@ const STRICT: Options = Options {
     keys_of_regns_shape: true,
     refused: no_string_may_hold,
     deepest_level: 8,
-    most_members_of_an_array: 64,
+    most_members_of_an_array: MOST_MEMBERS_OF_A_LIST,
     most_bytes_of_a_string: 1024,
 };
 
@@ -43,6 +47,24 @@ pub fn read_file(name: &str, bytes: &[u8]) -> Result<Accepted, Refusal> {
         return Err(Refusal::of_the_entry(RefusalId::BadFileName));
     }
     read_bytes(bytes).1
+}
+
+/// Returns the text of one value that a statement file is to hold, such as the value of an
+/// option of `regn write`.
+///
+/// # Errors
+///
+/// Returns the id that a file would get which held the value, by the rules of section 7.3 for
+/// bytes and for strings: `not-utf-8`, or else the first of `hidden-character` and `too-long`
+/// in the text. The rules of the field that the value is for are not looked at.
+pub fn check_value(value: &[u8]) -> Result<&str, RefusalId> {
+    let text = std::str::from_utf8(value).map_err(|_| RefusalId::NotUtf8)?;
+    // The value as a file holds it: the two characters that have an escape are escaped.
+    let escaped = text.replace('\\', r"\\").replace('"', r#"\""#);
+    match regn_json::read(&format!(r#"{{"value":"{escaped}"}}"#), &STRICT) {
+        Ok(_) => Ok(text),
+        Err(fault) => Err(id_of(fault.kind)),
+    }
 }
 
 /// Says whether a file under `statements/` may have this name (section 7.2).

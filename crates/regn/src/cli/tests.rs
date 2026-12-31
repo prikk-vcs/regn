@@ -12,6 +12,7 @@
 
 use std::ffi::OsString;
 use std::io::{self, Write};
+use std::path::Path;
 
 use super::run;
 
@@ -33,7 +34,7 @@ fn ran(args: &[&str]) -> (u8, String, String) {
     let args: Vec<OsString> = args.iter().map(OsString::from).collect();
     let mut out = Vec::new();
     let mut err = Vec::new();
-    let code = run(&args, &mut out, &mut err);
+    let code = run(&args, Path::new("."), &mut out, &mut err);
     (
         code,
         String::from_utf8(out).unwrap(),
@@ -148,7 +149,7 @@ fn an_answer_that_cannot_be_written_is_not_a_pass() {
     for args in [vec![], vec!["--help"], vec!["--version"]] {
         let args: Vec<OsString> = args.into_iter().map(OsString::from).collect();
         let mut err = Vec::new();
-        assert_eq!(run(&args, &mut Broken, &mut err), 1);
+        assert_eq!(run(&args, Path::new("."), &mut Broken, &mut err), 1);
         assert_eq!(
             String::from_utf8(err).unwrap(),
             "regn: could not write its output.\n"
@@ -160,7 +161,7 @@ fn an_answer_that_cannot_be_written_is_not_a_pass() {
 #[test]
 fn the_exit_code_speaks_when_nothing_can_be_written() {
     let version = [OsString::from("--version")];
-    assert_eq!(run(&version, &mut Broken, &mut Broken), 1);
+    assert_eq!(run(&version, Path::new("."), &mut Broken, &mut Broken), 1);
     let unknown = [OsString::from("--frob")];
-    assert_eq!(run(&unknown, &mut Broken, &mut Broken), 2);
+    assert_eq!(run(&unknown, Path::new("."), &mut Broken, &mut Broken), 2);
 }

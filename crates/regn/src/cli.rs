@@ -1,12 +1,14 @@
 //! What the command understands, and the fixed texts that it writes.
 //!
-//! The texts are those of RFC 001, section 6.1. Tests hold them word for word.
+//! The texts are those of RFC 001, section 6.1. Tests hold them word for word. What follows
+//! `write` is for the module of that name.
 
 use std::ffi::{OsStr, OsString};
 use std::io::Write;
+use std::path::Path;
 
-use crate::exit;
 use crate::text::quoted;
+use crate::{exit, write};
 
 #[cfg(test)]
 mod tests;
@@ -16,6 +18,9 @@ const HELP_OPTION: &str = "--help";
 
 /// The option that asks for the version.
 const VERSION_OPTION: &str = "--version";
+
+/// The command that writes a statement file.
+const WRITE_COMMAND: &str = "write";
 
 /// The answer to `--help`, and to no argument at all.
 ///
@@ -46,7 +51,7 @@ const VERSION: &str = concat!("regn ", env!("CARGO_PKG_VERSION"), "\n");
 const TRY_HELP: &str = "Try: regn --help";
 
 /// What regn says when its answer could not be written.
-const NO_OUTPUT: &str = "regn: could not write its output.";
+pub(crate) const NO_OUTPUT: &str = "regn: could not write its output.";
 
 /// What a list of arguments asks for.
 enum Asked<'a> {
@@ -54,6 +59,8 @@ enum Asked<'a> {
     Help,
     /// The version.
     Version,
+    /// The command `write`, with what follows it.
+    Write(&'a [OsString]),
     /// Something that regn does not know: the first argument.
     Unknown(&'a OsStr),
     /// Something after an option that stands alone.
@@ -67,15 +74,17 @@ enum Asked<'a> {
 
 /// Runs the command: decides what `args` ask for, and writes the answer.
 ///
-/// `args` are the arguments without the name of the program. The answer goes to `out`, and
-/// everything else to `err`. The return value is one of the three codes of [`exit`].
+/// `args` are the arguments without the name of the program, and `root` is the root of the
+/// working copy that `write` writes into. The answer goes to `out`, and everything else to
+/// `err`. The return value is one of the three codes of [`exit`].
 ///
 /// An answer that could not be written is never a pass: the return value is then
 /// [`exit::DOES_NOT_HOLD`].
-pub(crate) fn run(args: &[OsString], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
+pub(crate) fn run(args: &[OsString], root: &Path, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
     match asked(args) {
         Asked::Help => answer(HELP, out, err),
         Asked::Version => answer(VERSION, out, err),
+        Asked::Write(rest) => write::run(rest, root, out, err),
         Asked::Unknown(argument) => {
             let shown = quoted(&argument.to_string_lossy());
             not_understood(&format!("regn: unknown argument: {shown}"), err)
@@ -95,6 +104,9 @@ fn asked(args: &[OsString]) -> Asked<'_> {
     let Some((first, rest)) = args.split_first() else {
         return Asked::Help;
     };
+    if first.as_os_str() == OsStr::new(WRITE_COMMAND) {
+        return Asked::Write(rest);
+    }
     let (option, alone) = if first.as_os_str() == OsStr::new(HELP_OPTION) {
         (HELP_OPTION, Asked::Help)
     } else if first.as_os_str() == OsStr::new(VERSION_OPTION) {
@@ -124,7 +136,7 @@ fn answer(text: &str, out: &mut dyn Write, err: &mut dyn Write) -> u8 {
 }
 
 /// Says on `err` what was not understood, and where the help is.
-fn not_understood(message: &str, err: &mut dyn Write) -> u8 {
+pub(crate) fn not_understood(message: &str, err: &mut dyn Write) -> u8 {
     // If this cannot be written, the exit code alone speaks.
     let _ = writeln!(err, "{message}\n{TRY_HELP}");
     exit::NOT_UNDERSTOOD

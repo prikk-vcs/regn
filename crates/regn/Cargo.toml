@@ -13,3 +13,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+regn-json.workspace = true
+regn-model.workspace = true
+regn-record.workspace = true

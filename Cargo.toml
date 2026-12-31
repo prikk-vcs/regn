@@ -23,6 +23,7 @@ publish = false
 [workspace.dependencies]
 regn-json = { path = "crates/regn-json" }
 regn-model = { path = "crates/regn-model" }
+regn-record = { path = "crates/regn-record" }
 
 # The lints are errors in the gate `lint`, which passes `-D warnings`.
 # Every crate inherits them: `[lints] workspace = true`. The gate `repo` holds that.
