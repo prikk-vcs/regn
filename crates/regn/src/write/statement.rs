@@ -6,6 +6,9 @@
 //! Where several values break a rule, the id that stands first in the order of section 7.11 is
 //! named: the person corrects it, and is told the next.
 
+use std::ffi::OsString;
+use std::fmt;
+
 use regn_model::{
     About, Contribution, Evidence, KindOfStatement, KindOfWork, Link, Links, Maintainers, Name,
     PatchId, Period, Pointer, Project, PublicKey, RecordId, Shape, Statement, StatementId, Subject,
@@ -50,11 +53,44 @@ pub(crate) fn build(given: &Given) -> Result<Statement, Refused> {
     })
 }
 
+/// What a sentence calls one value: the name of its option, and, where the option is given
+/// several times, the place of the value among the options of that name, counted from 1.
+#[derive(Debug, Clone, Copy)]
+struct Called {
+    /// The option.
+    option: Named,
+    /// The place, where the option is given more than once.
+    place: Option<usize>,
+}
+
+impl Called {
+    /// What to call the value of `option` that stands at `index` among `options`.
+    fn new(options: &[(Named, OsString)], index: usize, option: Named) -> Self {
+        let same = |(held, _): &&(Named, OsString)| *held == option;
+        let several = options.iter().filter(same).count() > 1;
+        let before = options.iter().take(index).filter(same).count();
+        Self {
+            option,
+            place: several.then(|| before.saturating_add(1)),
+        }
+    }
+}
+
+impl fmt::Display for Called {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.option.name())?;
+        match self.place {
+            Some(place) => write!(formatter, " number {place}"),
+            None => Ok(()),
+        }
+    }
+}
+
 /// The values that are texts of a statement file, and every fault that was found.
 #[derive(Default)]
 struct Values<'given> {
-    /// Each option with its text, in the order of the arguments.
-    texts: Vec<(Named, &'given str)>,
+    /// Each text with what it is called, in the order of the arguments.
+    texts: Vec<(Called, &'given str)>,
     /// The faults.
     faults: Vec<Refused>,
 }
@@ -70,18 +106,24 @@ impl<'given> Values<'given> {
 
     /// Reads each value as a string of a statement file is read, and bounds each list.
     fn read(&mut self, given: &'given Given) {
-        for (option, value) in &given.options {
-            let mut bytes = value.as_encoded_bytes();
+        for (index, (option, value)) in given.options.iter().enumerate() {
+            let called = Called::new(&given.options, index, *option);
+            let bytes = value.as_encoded_bytes();
             // Of `key:` and a key, a statement holds the key.
-            if *option == Named::Subject {
-                bytes = bytes.strip_prefix(KEY_PREFIX).unwrap_or(bytes);
-            }
-            match check_value(bytes) {
+            let of_a_key = bytes
+                .strip_prefix(KEY_PREFIX)
+                .filter(|_| *option == Named::Subject);
+            match check_value(of_a_key.unwrap_or(bytes)) {
                 // The whole value is kept, and is UTF-8 where its part is.
-                Ok(_) => self
-                    .texts
-                    .extend(value.to_str().map(|text| (*option, text))),
-                Err(id) => self.note(id, sentence_of_a_string(*option, id, bytes)),
+                Ok(_) => self.texts.extend(value.to_str().map(|text| (called, text))),
+                Err(id) => {
+                    let what = match of_a_key {
+                        Some(_) => "The key that --subject gives".to_owned(),
+                        None => called.to_string(),
+                    };
+                    let value = of_a_key.unwrap_or(bytes);
+                    self.note(id, sentence_of_a_string(&what, id, value));
+                }
             }
         }
         self.bound_the_lists(given);
@@ -112,8 +154,8 @@ impl<'given> Values<'given> {
     }
 
     /// The texts of the options among `wanted`, in the order of the arguments.
-    fn all(&self, wanted: &[Named]) -> Vec<(Named, &'given str)> {
-        let held = |(option, _): &&(Named, &str)| wanted.contains(option);
+    fn all(&self, wanted: &[Named]) -> Vec<(Called, &'given str)> {
+        let held = |(called, _): &&(Called, &str)| wanted.contains(&called.option);
         self.texts.iter().filter(held).copied().collect()
     }
 
@@ -140,20 +182,19 @@ impl<'given> Values<'given> {
 }
 
 /// The sentence for a value that cannot stand in a file as a string.
-fn sentence_of_a_string(option: Named, id: RefusalId, value: &[u8]) -> String {
-    let option = option.name();
+fn sentence_of_a_string(what: &str, id: RefusalId, value: &[u8]) -> String {
     let hidden = std::str::from_utf8(value).ok().and_then(|text| {
         text.chars()
             .find(|&character| no_string_may_hold(character))
     });
     match (id, hidden) {
-        (RefusalId::NotUtf8, _) => format!("{option} is not UTF-8."),
+        (RefusalId::NotUtf8, _) => format!("{what} is not UTF-8."),
         (RefusalId::HiddenCharacter, Some(character)) => format!(
-            "{option} holds the character U+{:04X}, which no statement may hold.",
+            "{what} holds the character U+{:04X}, which no statement may hold.",
             u32::from(character)
         ),
-        (RefusalId::TooLong, _) => format!("{option} is longer than 1,024 bytes."),
-        _ => format!("{option} cannot stand in a statement."),
+        (RefusalId::TooLong, _) => format!("{what} is longer than 1,024 bytes."),
+        _ => format!("{what} cannot stand in a statement."),
     }
 }
 
@@ -209,14 +250,14 @@ fn about(values: &mut Values<'_>) -> Option<About> {
 }
 
 /// Reads a link.
-fn link(values: &mut Values<'_>, text: &str) -> Option<Link> {
+fn link(values: &mut Values<'_>, called: Called, text: &str) -> Option<Link> {
     let link = Link::new(text);
     if link.is_none() {
-        values.note(
-            RefusalId::BadLink,
-            "--link is not a link: \"https://\" and more, at most 512 bytes, in printable ASCII \
-             without a space.",
+        let sentence = format!(
+            "{called} is not a link: \"https://\" and more, at most 512 bytes, in printable ASCII \
+             without a space."
         );
+        values.note(RefusalId::BadLink, sentence);
     }
     link
 }
@@ -247,20 +288,20 @@ fn project(values: &mut Values<'_>) -> Option<Statement> {
 /// Reads the keys of `--maintainer`.
 fn maintainers(values: &mut Values<'_>) -> Option<Maintainers> {
     let given = values.all(&[Named::Maintainer]);
-    let mut keys = Vec::new();
-    for &(_, text) in &given {
-        match PublicKey::new(text) {
-            Some(key) if keys.contains(&key) => {
-                values.note(
-                    RefusalId::BadMaintainers,
-                    "--maintainer gives one key twice.",
-                );
-            }
-            Some(key) => keys.push(key),
-            None => values.note(
-                RefusalId::BadPublicKey,
-                "--maintainer is not a public key: 64 lower-case hexadecimal digits.",
+    let mut keys: Vec<(Called, PublicKey)> = Vec::new();
+    for &(called, text) in &given {
+        let Some(key) = PublicKey::new(text) else {
+            let sentence =
+                format!("{called} is not a public key: 64 lower-case hexadecimal digits.");
+            values.note(RefusalId::BadPublicKey, sentence);
+            continue;
+        };
+        match keys.iter().find(|&&(_, held)| held == key) {
+            Some(&(first, _)) => values.note(
+                RefusalId::BadMaintainers,
+                format!("{called} gives the key that {first} gives."),
             ),
+            None => keys.push((called, key)),
         }
     }
     if given.len() > Maintainers::MOST {
@@ -269,7 +310,7 @@ fn maintainers(values: &mut Values<'_>) -> Option<Maintainers> {
             "--maintainer is given more than 8 times.",
         );
     }
-    Maintainers::new(keys)
+    Maintainers::new(keys.into_iter().map(|(_, key)| key).collect())
 }
 
 /// Reads the links of a `project` statement.
@@ -277,7 +318,7 @@ fn links(values: &mut Values<'_>) -> Option<Links> {
     let given = values.all(&[Named::Link]);
     let links = given
         .iter()
-        .filter_map(|&(_, text)| link(values, text))
+        .filter_map(|&(called, text)| link(values, called, text))
         .collect();
     if given.len() > Links::MOST {
         values.note(RefusalId::BadLinks, "--link is given more than 4 times.");
@@ -379,16 +420,14 @@ fn subject(values: &mut Values<'_>, speaker: Option<PublicKey>) -> Option<Subjec
 fn evidence(values: &mut Values<'_>) -> Option<Evidence> {
     let given = values.all(&[Named::Patch, Named::Link]);
     let mut pointers = Vec::new();
-    for &(option, text) in &given {
-        if option == Named::Link {
-            pointers.extend(link(values, text).map(Pointer::Link));
+    for &(called, text) in &given {
+        if called.option == Named::Link {
+            pointers.extend(link(values, called, text).map(Pointer::Link));
         } else if let Some(patch) = PatchId::new(text) {
             pointers.push(Pointer::Patch(patch));
         } else {
-            values.note(
-                RefusalId::BadPatchId,
-                "--patch is not a patch id: 64 lower-case hexadecimal digits.",
-            );
+            let sentence = format!("{called} is not a patch id: 64 lower-case hexadecimal digits.");
+            values.note(RefusalId::BadPatchId, sentence);
         }
     }
     if given.len() > Evidence::MOST {

@@ -115,8 +115,8 @@ pub(crate) struct Given {
 /// Why `regn write` is not understood.
 #[derive(Debug)]
 pub(crate) enum NotUnderstood<'a> {
-    /// Nothing follows `write`.
-    NoKind,
+    /// Nothing follows `write`, or what follows it is no kind of statement.
+    NoKind(Option<&'a OsStr>),
     /// An argument that regn does not know at its place.
     Unknown(&'a OsStr),
     /// An option of regn that this form does not have.
@@ -133,9 +133,14 @@ impl NotUnderstood<'_> {
     /// Returns the sentence that names what was not understood.
     pub(crate) fn sentence(&self) -> String {
         match self {
-            Self::NoKind => "regn: regn write needs a kind of statement: project, contribution \
-                             or withdrawal"
-                .to_owned(),
+            Self::NoKind(argument) => {
+                let needs = "regn: regn write needs a kind of statement: project, contribution \
+                             or withdrawal";
+                argument.map_or_else(
+                    || needs.to_owned(),
+                    |argument| format!("{needs}, not {}", quoted(&argument.to_string_lossy())),
+                )
+            }
             Self::Unknown(argument) => {
                 let shown = quoted(&argument.to_string_lossy());
                 format!("regn: unknown argument: {shown}")
@@ -169,12 +174,12 @@ fn is_a_name(argument: &OsStr) -> bool {
 /// and a missing option where there is no other.
 pub(crate) fn understand(args: &[OsString]) -> Result<Given, NotUnderstood<'_>> {
     let Some((first, rest)) = args.split_first() else {
-        return Err(NotUnderstood::NoKind);
+        return Err(NotUnderstood::NoKind(None));
     };
     let kind = first
         .to_str()
         .and_then(KindOfStatement::new)
-        .ok_or(NotUnderstood::Unknown(first))?;
+        .ok_or(NotUnderstood::NoKind(Some(first)))?;
     let (defined, required) = form(kind);
     let mut options: Vec<(Named, OsString)> = Vec::new();
     let mut rest = rest.iter();

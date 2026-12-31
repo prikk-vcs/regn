@@ -25,9 +25,9 @@ const RECORD_NOT_CHECKED: &str =
     "regn has not checked that this repository holds the record that you named.";
 
 /// The sentence of a root.
-const ROOT: &str = "After you commit and seal, the id of this statement is the id of the record. \
-                    Publish it where people look for your project: it is how they tell your \
-                    record from another with the same name.";
+const ROOT: &str = "This begins a new record. After you commit and seal, the id of this statement \
+                    is the id of the record. Publish it where people look for your project: it \
+                    is how they tell your record from another with the same name.";
 
 /// The sentence of a `project` statement that replaces another.
 const SUCCESSOR: &str = "This changes the keys of the record. From the block after the one that \
@@ -80,7 +80,8 @@ fn first(statement: &Statement, path: &str, text: &str) -> String {
 fn whose_word(statement: &Statement) -> String {
     let mut part = format!(
         "This statement names the key {} as its speaker. It will count only if that is the key \
-         that your Prikk signs with. Compare it with `prikk key public --role author`.",
+         that your Prikk signs with. Compare it with the key that this prints:\n\
+         \x20 prikk key public --role author",
         statement.speaker()
     );
     if statement.record().is_some() {
@@ -92,12 +93,14 @@ fn whose_word(statement: &Statement) -> String {
 
 /// Part 4: what will be permanent.
 fn permanent(statement: &Statement) -> String {
-    // A name of a project, an `about` and a link are words that the person typed.
+    // A name of a project, an `about`, a link and a kind of work outside the core list are
+    // words that the person typed.
     let typed = match statement {
         Statement::Project(_) => true,
         Statement::Contribution(contribution) => {
             let pointers = contribution.evidence.pointers();
-            contribution.about.is_some()
+            !contribution.work.is_core()
+                || contribution.about.is_some()
                 || pointers
                     .iter()
                     .any(|pointer| matches!(pointer, Pointer::Link(_)))

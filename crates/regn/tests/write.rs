@@ -341,7 +341,7 @@ const PERMANENT: &str = "When you commit this file and it is sealed, and anyone 
 const TYPED: &str = " The words that you typed are part of it. If they hold a person's name, that name stays for good.";
 const NOT_CHECKED: &str =
     "\nregn has not checked that this repository holds the record that you named.";
-const ROOT: &str = "After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name.";
+const ROOT: &str = "This begins a new record. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name.";
 const SUCCESSOR: &str = "This changes the keys of the record. From the block after the one that holds it, only the keys above speak for the project. It counts only if a key that the record names today seals it.";
 const WITHDRAWAL: &str =
     "In a project's record, readers see a withdrawal when a maintainer has sealed it.";
@@ -367,7 +367,7 @@ fn says(root: &Path, args: &[&str], said: &Said) {
     let expected = format!(
         "regn wrote {path}:\n\n\
          {text}\n\
-         This statement names the key {speaker} as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with `prikk key public --role author`.{not_checked}\n\n\
+         This statement names the key {speaker} as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with the key that this prints:\n  prikk key public --role author{not_checked}\n\n\
          {NOT_PUBLISHED}\n\n\
          {PERMANENT}{typed}\n\n\
          {further}\
@@ -446,7 +446,20 @@ fn what_is_permanent_is_said_in_five_parts_in_their_order() {
         typed_words: true,
         ..plain
     };
+    // The kind of work `code` is of the core list, and so no word that a person typed.
     says(&root, &contribution, &plain);
+    // A kind of work outside the list is one, also where it is the only one.
+    let own_work: Vec<&str> = contribution
+        .iter()
+        .map(|&argument| {
+            if argument == "code" {
+                "alice"
+            } else {
+                argument
+            }
+        })
+        .collect();
+    says(&root, &own_work, &typed);
     // A period and a patch are no words that a person typed; an `about` and a link are.
     let patch: Vec<&str> = with(&["--period", "2027"])
         .into_iter()

@@ -96,7 +96,8 @@ pub enum PutCause {
     /// An entry of the name is there already, or one that the file system takes for it. It is
     /// as it was.
     Taken(String),
-    /// The folder or the file at this path could not be made, or not be written in full.
+    /// The folder or the file at this path could not be made, or not be written and stored in
+    /// full.
     NotMade(String),
 }
 
@@ -181,7 +182,8 @@ fn has_folder(
     }
 }
 
-/// Makes the file, only where no entry of its name is there, and writes all of its bytes.
+/// Makes the file, only where no entry of its name is there, writes all of its bytes, and has
+/// the system store them.
 fn make_file(path: &Path, shown: &str, text: &str, made: &mut Made) -> Result<(), PutCause> {
     let mut file = fs::OpenOptions::new()
         .write(true)
@@ -193,7 +195,10 @@ fn make_file(path: &Path, shown: &str, text: &str, made: &mut Made) -> Result<()
         shown: shown.to_owned(),
         is_a_folder: false,
     });
-    let filled = file.write_all(text.as_bytes());
+    // Some systems report only when asked to store them that they could not keep the bytes.
+    let filled = file
+        .write_all(text.as_bytes())
+        .and_then(|()| file.sync_all());
     // Closed before anything is taken away: some systems remove no open file.
     drop(file);
     filled.map_err(|_| PutCause::NotMade(shown.to_owned()))

@@ -171,8 +171,18 @@ fn each_way_of_not_being_understood_writes_nothing() {
             &["write"][..],
             "regn: regn write needs a kind of statement: project, contribution or withdrawal",
         ),
-        (&["write", "frob"], "regn: unknown argument: \"frob\""),
-        (&["write", "--help"], "regn: unknown argument: \"--help\""),
+        (
+            &["write", "projekt"],
+            "regn: regn write needs a kind of statement: project, contribution or withdrawal, not \"projekt\"",
+        ),
+        (
+            &["write", "--help"],
+            "regn: regn write needs a kind of statement: project, contribution or withdrawal, not \"--help\"",
+        ),
+        (
+            &["write", "\u{1b}[31m"],
+            "regn: regn write needs a kind of statement: project, contribution or withdrawal, not \"\\u{1b}[31m\"",
+        ),
         (
             &["write", "project", "--help"],
             "regn: regn write project has no option --help",
@@ -328,9 +338,64 @@ fn refused_values() -> Vec<Case> {
         many(
             "project",
             "--maintainer",
-            vec![key("b2"), key("b2")],
+            vec![key("c3"), key("b2"), key("b2")],
             "bad-maintainers",
-            "--maintainer gives one key twice.",
+            "--maintainer number 3 gives the key that --maintainer number 2 gives.",
+        ),
+        many(
+            "project",
+            "--maintainer",
+            vec![key("b2"), key("c3"), "x".to_owned()],
+            "bad-public-key",
+            &format!("--maintainer number 3 is not a public key: {no_key}"),
+        ),
+        many(
+            "project",
+            "--maintainer",
+            vec![key("b2"), "a\nb".to_owned()],
+            "hidden-character",
+            "--maintainer number 2 holds the character U+000A, which no statement may hold.",
+        ),
+        many(
+            "project",
+            "--link",
+            vec!["https://example.org".to_owned(), "a".repeat(1_025)],
+            "too-long",
+            "--link number 2 is longer than 1,024 bytes.",
+        ),
+        many(
+            "project",
+            "--link",
+            vec!["https://example.org".to_owned(), "x".to_owned()],
+            "bad-link",
+            &link_form.replacen("--link", "--link number 2", 1),
+        ),
+        // The place is among the options of one name, whatever stands between them.
+        case(
+            "contribution",
+            &[
+                ("--patch", &key("c3")),
+                ("--link", "https://example.org"),
+                ("--patch", "x"),
+            ],
+            "bad-patch-id",
+            "--patch number 2 is not a patch id: 64 lower-case hexadecimal digits.",
+        ),
+        case(
+            "contribution",
+            &[
+                ("--link", "https://example.org"),
+                ("--patch", &key("c3")),
+                ("--link", "x"),
+            ],
+            "bad-link",
+            &link_form.replacen("--link", "--link number 2", 1),
+        ),
+        case(
+            "contribution",
+            &[("--subject", &format!("key:{}", "a".repeat(1_025)))],
+            "too-long",
+            "The key that --subject gives is longer than 1,024 bytes.",
         ),
         many(
             "project",
@@ -680,6 +745,13 @@ fn a_value_that_is_no_text_is_not_utf_8() {
         let refusal = read_file("a.json", &text).unwrap_err();
         assert_eq!(refusal.id().as_str(), "not-utf-8");
     }
+    // Of an option that is given twice, the sentence says which value it is.
+    let kind = "contribution";
+    let mut args = command(kind, &changed(kind, &[("--patch", Some(key("c3")))]));
+    args.push("--patch".into());
+    args.push(OsString::from_vec(b"a\xff".to_vec()));
+    let said = "regn: not-utf-8: --patch number 2 is not UTF-8.\nNothing was written.\n";
+    assert_eq!(refused(&root, &args), (1, said.to_owned()));
 }
 
 // holds: SEC-4, UX-5
