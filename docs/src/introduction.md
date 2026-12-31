@@ -12,7 +12,7 @@ It is a companion to [Prikk](https://github.com/prikk-vcs/prikk), a version cont
 
 **These pages belong to regn 0.1.0, "the ground".** The published site is built from a release, and stands still until the next one. The pages in the repository run ahead of it, and `ROADMAP.md` and `CHANGELOG.md` there say where the work stands.
 
-This book holds the foundation that the architect proposed on 2026-12-28: what regn is for, what it must do, how it is to be built, and in which order. Almost all of it is a **proposal that awaits the owner's authorization**. Every document of the project and of the design says at its top what its status is, and each [decision record](adr/index.md) says whether it is established or proposed.
+This book holds the foundation that the architect proposed on 2026-12-28: what regn is for, what it must do, how it is to be built, and in which order. **The owner authorized the charter, the development plan and the roadmap on 2026-12-31** ([ADR 0020](adr/0020-the-foundation-is-authorized.md)). The requirements and the pages of the design are proposals still, and each is decided with the RFC that builds on it. Every document of the project and of the design says at its top what its status is, and each [decision record](adr/index.md) says whether it is established or proposed.
 
 Before it was published, the foundation was read by two independent reviews and measured twice against the published Prikk. They changed it: the first design took more from Prikk's signatures than they say. The history at the end of the [charter](project/charter.md) tells what happened.
 

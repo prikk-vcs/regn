@@ -5,7 +5,7 @@
 | **RFC** | [RFC 002, Statements and the record format](../../accepted/002-statements-and-the-record-format.md) |
 | **Release** | 0.2.0, "a statement on paper" |
 | **Written** | 2026-12-30, by the architect. |
-| **Built by** | Units 01 and 02: the architect, by the owner's decision of 2026-12-30 ([ADR 0019](../../../docs/src/adr/0019-the-architect-builds-the-base-crates.md)). Units 03 to 07: the development team. **Those do not start before the owner has authorized the foundation and the team can start** ([the roadmap](../../../ROADMAP.md), D-1 and D-2). |
+| **Built by** | Units 01 and 02: the architect, by the owner's decision of 2026-12-30 ([ADR 0019](../../../docs/src/adr/0019-the-architect-builds-the-base-crates.md)). Units 03 to 07: the development team. **The owner authorized the foundation on 2026-12-31, and the team builds since that day** ([ADR 0020](../../../docs/src/adr/0020-the-foundation-is-authorized.md)). |
 
 A handoff says how to build what the RFC decided. It never changes what the RFC decided: where the two disagree, the RFC is changed first.
 

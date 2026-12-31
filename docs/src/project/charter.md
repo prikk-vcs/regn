@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | The charter of regn: why it exists, what it is and is not, who decides. |
-| **Status** | **Proposed** by the architect on 2026-12-28. It becomes the charter when the owner authorizes it. A sentence in quotation marks that is marked *(owner)* is in the owner's own words, and is established already. Section 9 retells what the owner and the shared rules gave, and says where a line adds to it. Everything else is the architect's proposal. |
+| **Status** | **Authorized** by the owner on 2026-12-31 ([ADR 0020](../adr/0020-the-foundation-is-authorized.md)). The architect proposed it on 2026-12-28. A sentence in quotation marks that is marked *(owner)* is in the owner's own words. Section 9 retells what the owner and the shared rules gave, and says where a line adds to it. A line that is marked as the architect's reading or proposal, as an open question, or as put to the owner on its own is as it was: the authorization closes no open question. |
 | **Basis** | The owner's assignment of 2026-12-28. The preliminary studies of December 2026: a project proposal, a concept study, an architecture study, a design review and a hosting study. Prikk at its 0.71.0 release, with its accepted and proposed RFCs. Planeter 0.15.0. |
 | **Not** | A design. The model is in [Concepts](../design/concepts.md), the system in [Architecture](../design/architecture.md), and each decision in the [decision records](../adr/index.md). |
 
@@ -159,6 +159,7 @@ A decision that belongs to the owner is named as such where it arises, and left 
 | 2026-12-29 | The owner changed the Prikk to develop against to 0.74.0 or higher, after Prikk moved `prikk remote` to that release. |
 | 2026-12-28 | The architect checked the studies against Prikk 0.71.0 and Planeter 0.15.0, measured the central mapping on the published Prikk 0.71.0, and drafted this foundation. |
 | 2026-12-28 | Two independent reviews read the draft before anything was published. One showed that the first design took more from Prikk's signatures than they say: whoever passes a copy on could have changed whose word a statement is. The architect measured again and corrected the model: a statement names its speaker's key and its record, and a record names its own keys ([ADR 0003](../adr/0003-a-speaker-and-bases-for-every-statement.md), [ADR 0016](../adr/0016-a-record-names-its-own-keys.md)). The foundation was then proposed. |
+| 2026-12-31 | The owner authorized the foundation: this charter, the development plan and the roadmap ([ADR 0020](../adr/0020-the-foundation-is-authorized.md)). A development team builds regn since that day. |
 
 ## 13. Where to read next
 

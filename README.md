@@ -6,8 +6,8 @@
 *A prikk is a dot. Many prikker fall as regn (rain).*
 
 > **Status: foundation.** The program can be built and does nothing yet: it prints its version and its
-> help. The charter, the requirements, the architecture and the
-> roadmap were proposed on 2026-12-28 and await the owner's authorization. Plan: [`ROADMAP.md`](ROADMAP.md).
+> help. The owner authorized the charter, the development plan and the roadmap on 2026-12-31, and the
+> next release, 0.2.0, is being built. Plan: [`ROADMAP.md`](ROADMAP.md).
 
 ## Overview
 

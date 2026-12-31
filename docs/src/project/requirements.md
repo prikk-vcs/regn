@@ -15,7 +15,7 @@
 
 These are the needs of the people regn is for. Everything below traces to one of them.
 
-**Each purpose is the architect's wording of the owner's direction of 2026-12-28.** The direction is established. The wording is proposed, and the owner confirms or changes it with the charter. The last column quotes the words of the owner that a purpose rests on, and says where a purpose goes beyond them.
+**Each purpose is the architect's wording of the owner's direction of 2026-12-28.** The direction is established. The wording is proposed. The owner authorized the charter on 2026-12-31 with no word on this page ([ADR 0020](../adr/0020-the-foundation-is-authorized.md)), so the wording stays proposed until the owner confirms or changes it. The last column quotes the words of the owner that a purpose rests on, and says where a purpose goes beyond them.
 
 | ID | Purpose | For whom | The owner's words that it rests on |
 |---|---|---|---|

@@ -43,6 +43,7 @@
   - [0017: The architect builds the ground](adr/0017-the-architect-builds-the-ground.md)
   - [0018: The schedule holds no calendar](adr/0018-the-schedule-holds-no-calendar.md)
   - [0019: The architect builds the base crates](adr/0019-the-architect-builds-the-base-crates.md)
+  - [0020: The foundation is authorized](adr/0020-the-foundation-is-authorized.md)
 
 # For maintainers and contributors
 

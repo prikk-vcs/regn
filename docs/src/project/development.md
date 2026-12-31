@@ -14,7 +14,7 @@
 | Where | What |
 |---|---|
 | `README.md` | What regn is, in one page. |
-| `ROADMAP.md` | The schedule: the order of the releases, and the conditions of each. It holds no calendar. It is proposed, and awaits the owner. |
+| `ROADMAP.md` | The schedule: the order of the releases, and the conditions of each. It holds no calendar. The owner authorized it on 2026-12-31. |
 | `CHANGELOG.md` | What changed, release by release. |
 | `CONTRIBUTING.md` | How to take part. |
 | `SECURITY.md` | How to report a vulnerability. |

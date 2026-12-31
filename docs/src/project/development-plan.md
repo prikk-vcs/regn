@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | The strategy of the work: what is built in which order, what each step is meant to show, and where the owner decides how to go on. |
-| **Status** | **Proposed** by the architect on 2026-12-28, and revised on the same day after two reviews and a second measurement. On 2026-12-29 the calendar was taken out of it, by the owner's decision ([ADR 0018](../adr/0018-the-schedule-holds-no-calendar.md)). Nothing else here is authorized until the owner says so. The schedule, with the versions and the conditions of each release, is in `ROADMAP.md` at the root of the repository. |
+| **Status** | **Authorized** by the owner on 2026-12-31 ([ADR 0020](../adr/0020-the-foundation-is-authorized.md)). The architect proposed it on 2026-12-28, and revised it on the same day after two reviews and a second measurement. On 2026-12-29 the calendar was taken out of it, by the owner's decision ([ADR 0018](../adr/0018-the-schedule-holds-no-calendar.md)). The schedule, with the versions and the conditions of each release, is in `ROADMAP.md` at the root of the repository. |
 | **Basis** | The [charter](charter.md), the [requirements](requirements.md) and the [architecture](../design/architecture.md). |
 | **Not** | A calendar. The plan and the roadmap say what comes after what, and on which conditions. They name no day for anything that is still to come. |
 
@@ -22,8 +22,8 @@ Between the phases stand **decision points**. At each, the architect brings evid
 
 | Assumption | If it does not hold |
 |---|---|
-| The owner authorizes the charter, this plan and the roadmap, or changes them. | Nothing is built before that, with one exception that the owner made on 2026-12-28: the ground ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). |
-| A development team is there when the build of 0.2.0 is to start. The owner organizes it. | That build waits for the team. The ground did not wait: the architect built it. |
+| The owner authorizes the charter, this plan and the roadmap, or changes them. **Authorized on 2026-12-31.** | Nothing is built before that, with one exception that the owner made on 2026-12-28: the ground ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). |
+| A development team is there when the build of 0.2.0 is to start. The owner organizes it. **A team builds since 2026-12-31.** | That build waits for the team. The ground did not wait: the architect built it. |
 | Prikk 0.74.0, which is to bring `prikk remote`, is published before regn first needs it. | Work that does not need `remote` goes on. A release that names 0.74.0 as its lowest Prikk waits for it, or the owner allows a lower version for that release. |
 | Prikk's design of `remote` may still change. It is not frozen. | Everything built on it is confirmed against the release. Nothing that needs `remote` is built before the release. |
 | The work goes in cycles of one release each, without a fixed length, and the design of a release is accepted before its build starts. | A build whose design is not accepted does not start. |
@@ -73,7 +73,7 @@ What this order costs: the first phase reaches only people who use Prikk, and wh
 
 **Contains.** The charter, the requirements, the model, the architecture, the threat model, the decision records, this plan, the roadmap and the first RFCs.
 
-**Ends when** the owner has authorized them, or changed them.
+**Ends when** the owner has authorized them, or changed them. **It ended on 2026-12-31:** the owner authorized the foundation. [ADR 0020](../adr/0020-the-foundation-is-authorized.md) says how far that word is read.
 
 ### Phase 1: the record and the tool
 

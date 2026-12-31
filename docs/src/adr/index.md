@@ -16,6 +16,8 @@ Every record carries one of these, and this is how the book keeps decided things
 | **Superseded** | Replaced by the record it names. |
 | **Withdrawn** | No longer proposed. The record says why. |
 
+**The charter is authorized, and most records are still proposed.** The owner authorized the charter, the development plan and the roadmap on 2026-12-31 ([ADR 0020](0020-the-foundation-is-authorized.md)). A principle or a non-goal of the charter is established by the charter. A record that draws a design from one stays *proposed* for what it adds, until an accepted RFC builds on it.
+
 ## Index
 
 | No. | Decision | Status | Decided by |
@@ -68,3 +70,4 @@ Every record carries one of these, and this is how the book keeps decided things
 
 A new record takes the next number. A number is never reused.
 | [0019](0019-the-architect-builds-the-base-crates.md) | The architect builds the base crates | Established; what it covers and how it is reviewed are proposed | the owner, 2026-12-30 |
+| [0020](0020-the-foundation-is-authorized.md) | The foundation is authorized | Established; which documents the word covers is proposed | the owner, 2026-12-31 |
