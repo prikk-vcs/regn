@@ -11,7 +11,8 @@ use super::{Judged, Outcome, sentence};
 /// The version of the report. Within it, changes only add.
 const SCHEMA_VERSION: &str = "regn-check-files-v0";
 
-/// The one thing that this command checks.
+/// The one thing that this command checks. The report holds it in a list, as it holds what is
+/// not checked.
 const CHECKED: &str = "form";
 
 /// What it does not check.
@@ -23,7 +24,7 @@ pub(crate) fn text(entries: &[Entry], outcome: Outcome) -> Option<String> {
     let report = Value::Object(vec![
         Member::of("schema_version", string(SCHEMA_VERSION)),
         Member::of("result", string(outcome.word())),
-        Member::of("checked", string(CHECKED)),
+        Member::of("checked", Value::Array(vec![Node::of(string(CHECKED))])),
         Member::of("not_checked", Value::Array(not_checked.collect())),
         Member::of(
             "files",

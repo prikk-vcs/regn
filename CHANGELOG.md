@@ -28,7 +28,7 @@ change anything, and says so here. A release tag is the bare version, with no le
 ### Added
 
 - **The command `regn write`:** it writes one statement file, a project, a contribution or a withdrawal, into the working copy of the folder in which it is run, and says before anything is committed whose word the statement will be and what will be permanent. It refuses a value that the format refuses, with the id that a check of the file would give, and then writes nothing. It starts no other program.
-- **The command `regn check --files-only`:** it checks the form of the statement files in the folder in which it is run, and says in every output what it did not check: who signed, who sealed, which keys the record names, and whether a file was changed. With `--format json` it gives the report `regn-check-files-v0` for programs. It passes, with exit code 0, only where there is a statement file and everything it found follows the form. `regn check` without `--files-only` says that this version cannot do more, with exit code 1.
+- **The command `regn check --files-only`:** it checks the form of the statement files in the folder in which it is run, and says what it did not check: who signed, who sealed, which keys the record names, and whether a file was changed, or that it checked no statement file. With `--format json` it gives the report `regn-check-files-v0` for programs. It passes, with exit code 0, only where there is a statement file and everything it found follows the form. `regn check` without `--files-only` says that this version cannot do more, with exit code 1.
 
 ## 0.1.0 — 2026-12-29
 

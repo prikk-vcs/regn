@@ -17,11 +17,16 @@ const NO_STATEMENT_FILE: &str = "There is no statement file in this folder.";
 /// The line under which stands what regn could not read.
 const NOT_ALL_READ: &str = "regn could not read all of this folder.";
 
-/// What was not checked, as the RFC words it. It is said every time something was listed.
+/// What was not checked, as the RFC words it. It ends the output where the form of at least one
+/// statement file was checked.
 const NOT_CHECKED: &str =
     "Not checked: who signed them, who sealed them, which keys the record names,
   and whether any was changed after it was written.
   That needs the repository's history. It comes with regn 0.3.0.";
+
+/// What ends the output where the form of no statement file was checked: the lines above speak
+/// of files, and there is none that they could mean.
+const NONE_CHECKED: &str = "No statement file was checked.";
 
 /// Returns what is printed for what was read.
 pub(crate) fn text(reading: &Reading) -> String {
@@ -51,12 +56,13 @@ fn of_the_entries(entries: &Entries) -> Vec<String> {
         }
         push_unread(&mut lines, &unread);
         push_others(&mut lines, &others);
+        lines.push(NONE_CHECKED.to_owned());
     } else {
         push_files(&mut lines, &files);
         push_others(&mut lines, &others);
         push_unread(&mut lines, &unread);
+        lines.push(NOT_CHECKED.to_owned());
     }
-    lines.push(NOT_CHECKED.to_owned());
     lines
 }
 
@@ -107,7 +113,8 @@ fn push_unread(lines: &mut Vec<String>, unread: &[&Entry]) {
     }
 }
 
-/// An entry that does not follow the form: its path, whole, and under it what was found.
+/// An entry that does not follow the form: its path, whole, and under it what was found, with
+/// the place of a refusal that has one.
 fn push_entry(lines: &mut Vec<String>, entry: &Entry) {
     let judged = Judged::of(entry);
     let Some(said) = sentence::of(judged) else {
@@ -115,7 +122,13 @@ fn push_entry(lines: &mut Vec<String>, entry: &Entry) {
     };
     lines.push(format!("  {}", quoted_whole(entry.path())));
     match judged {
-        Judged::Refused(refusal) => lines.push(format!("    {}: {said}", refusal.id())),
+        Judged::Refused(refusal) => {
+            // A refusal of the entry or of its bytes as a whole has no place.
+            let place = refusal.place().map_or_else(String::new, |place| {
+                format!(", line {}, column {}", place.line, place.column)
+            });
+            lines.push(format!("    {}{place}: {said}", refusal.id()));
+        }
         _ => lines.push(format!("    {said}")),
     }
 }

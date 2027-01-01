@@ -193,7 +193,11 @@ fn held(root: &Path, code: i32, raw: &str) -> Report {
         panic!("six members");
     };
     assert_eq!(text(schema), Some("regn-check-files-v0"));
-    assert_eq!(text(checked), Some("form"));
+    let Value::Array(checked) = checked else {
+        panic!("a list");
+    };
+    let checked: Vec<_> = checked.iter().map(|node| text(&node.value)).collect();
+    assert_eq!(checked, [Some("form")]);
     let Value::Array(not_checked) = not_checked else {
         panic!("a list");
     };
@@ -314,13 +318,16 @@ fn later() -> String {
     withdrawal_of("regn-statement-v999", &key("a1"))
 }
 
-// The texts of RFC 002, section 6.3, and the sentences of three ids, word for word.
+// The texts of RFC 002, section 6.3, and the sentences of four ids, word for word.
 const NOT_CHECKED: &str = "Not checked: who signed them, who sealed them, which keys the record names,\n  and whether any was changed after it was written.\n  That needs the repository's history. It comes with regn 0.3.0.\n";
+const NONE_CHECKED: &str = "No statement file was checked.\n";
 const NOTHING: &str = "There is no statement file in this folder. Nothing was checked.\n";
 const NO_STATEMENT_FILE: &str = "There is no statement file in this folder.\n";
 const NOT_ALL_READ: &str = "regn could not read all of this folder.\n";
-const BAD_KEY: &str = "bad-public-key: A public key is not 64 lower-case hexadecimal digits.";
-const STRAY: &str = "stray-file: A plain file or folder may not stand at this place.";
+const BAD_KEY: &str =
+    "bad-public-key, line 5, column 14: A public key is not 64 lower-case hexadecimal digits.";
+const BAD_NAME: &str = "bad-file-name: A statement file's name is 1 to 64 lower-case letters, digits and \"-\", then \".json\".";
+const STRAY: &str = "stray-file: \".regn\" is a folder that holds nothing but the folder \"statements\", which holds nothing but plain files.";
 const NO_PLAIN: &str = "not-a-plain-file: It is neither a plain file nor a plain folder; it may be a link. It was not opened.";
 
 // holds: CAP-4, EV-4
@@ -389,7 +396,9 @@ fn the_report_has_its_fields_in_the_order_of_the_table() {
     let expected = r#"{
   "schema_version": "regn-check-files-v0",
   "result": "not-in-order",
-  "checked": "form",
+  "checked": [
+    "form"
+  ],
   "not_checked": [
     "signatures",
     "seals",
@@ -517,7 +526,7 @@ fn a_refused_entry_and_no_statement_file_is_not_nothing() {
     let notes = record("notes-beside", &[]);
     fs::write(notes.join(".regn/notes"), "x").unwrap();
     let expected = format!(
-        "{NO_STATEMENT_FILE}1 entry that is no statement file is refused:\n  \".regn/notes\"\n    {STRAY}\n{NOT_CHECKED}"
+        "{NO_STATEMENT_FILE}1 entry that is no statement file is refused:\n  \".regn/notes\"\n    {STRAY}\n{NONE_CHECKED}"
     );
     assert_eq!(check(&notes), (1, expected));
     let (report_of_it, _) = report(&notes);
@@ -542,7 +551,7 @@ fn a_refused_entry_and_no_statement_file_is_not_nothing() {
         return;
     }
     let expected = format!(
-        "{NO_STATEMENT_FILE}1 entry that is no statement file is refused:\n  \".regn\"\n    {NO_PLAIN}\n{NOT_CHECKED}"
+        "{NO_STATEMENT_FILE}1 entry that is no statement file is refused:\n  \".regn\"\n    {NO_PLAIN}\n{NONE_CHECKED}"
     );
     assert_eq!(check(&linked), (1, expected));
     assert_eq!(report(&linked).0.result, "not-in-order");
@@ -553,7 +562,7 @@ fn a_refused_entry_and_no_statement_file_is_not_nothing() {
 fn a_file_with_a_name_that_is_not_permitted_is_among_the_files() {
     let root = record("bad-name", &[("Upper.json", &good())]);
     let expected = format!(
-        "Checked: the form of 1 statement file in this folder.\n  0 follow the form.\n  \".regn/statements/Upper.json\"\n    bad-file-name: The format does not permit this name for a statement file.\n{NOT_CHECKED}"
+        "Checked: the form of 1 statement file in this folder.\n  0 follow the form.\n  \".regn/statements/Upper.json\"\n    {BAD_NAME}\n{NOT_CHECKED}"
     );
     assert_eq!(check(&root), (1, expected));
 }
@@ -568,6 +577,38 @@ fn a_path_is_never_cut() {
     let (_, out) = check(&root);
     assert!(out.contains(&format!("\n  \"{path}\"\n")), "{out}");
     assert_eq!(report(&root).0.files[0].path, path);
+}
+
+// holds: UX-5
+#[test]
+fn a_refusal_with_a_place_gives_it_to_people() {
+    let root = record("place", &[("a.json", &refused()), ("Upper.json", &good())]);
+    let (report_of_it, _) = report(&root);
+    // In the order of their paths, compared as bytes: the capital letter stands first. A file
+    // that is refused for its name has no place.
+    assert_eq!(report_of_it.files[0].place, None);
+    assert_eq!(report_of_it.files[1].place, Some((5, 14)));
+    let expected = format!(
+        "Checked: the form of 2 statement files in this folder.\n  0 follow the form.\n  \".regn/statements/Upper.json\"\n    {BAD_NAME}\n  \".regn/statements/a.json\"\n    {BAD_KEY}\n{NOT_CHECKED}"
+    );
+    assert_eq!(check(&root), (1, expected));
+}
+
+// holds: SEC-4
+#[test]
+fn the_name_of_a_format_is_shown_whole() {
+    let format = format!("regn-statement-v{}", "9".repeat(100));
+    let text = withdrawal_of(&format, &key("a1"));
+    let root = record("long-format", &[("a.json", &text)]);
+    // Both calls hold their output to ASCII.
+    let (_, out) = check(&root);
+    let said = format!("does not know, \"{format}\". Only");
+    assert!(out.contains(&said), "{out}");
+    let (report_of_it, _) = report(&root);
+    let file = &report_of_it.files[0];
+    assert_eq!(file.format.as_deref(), Some(format.as_str()));
+    let sentence = file.sentence.as_deref().unwrap();
+    assert!(sentence.contains(&said), "{sentence}");
 }
 
 // holds: SEC-4, UX-5
@@ -661,7 +702,7 @@ fn where_regn_cannot_tell_it_says_neither_none_nor_a_number() {
         ),
     ];
     for (root, listed) in cases {
-        let expected = format!("{NOT_ALL_READ}{listed}{NOT_CHECKED}");
+        let expected = format!("{NOT_ALL_READ}{listed}{NONE_CHECKED}");
         let (code, out) = check(root);
         let (report_of_it, raw) = report(root);
         open_again(root);
@@ -669,6 +710,7 @@ fn where_regn_cannot_tell_it_says_neither_none_nor_a_number() {
         for output in [&out, &raw] {
             assert!(!output.contains("There is no statement file"), "{output}");
             assert!(!output.contains("Checked:"), "{output}");
+            assert!(!output.contains("who signed them"), "{output}");
         }
         let expected = if report_of_it.counts[1] > 0 {
             "not-in-order"
@@ -871,7 +913,13 @@ fn the_report_says_of_each_prepared_file_what_its_row_says() {
             // The text for people names the same id.
             let (_, out) = check(&root);
             if let Some(id) = &file.refusal {
-                assert!(out.contains(&format!("\n    {id}: ")), "{name}: {out}");
+                let place = file.place.map_or_else(String::new, |(line, column)| {
+                    format!(", line {line}, column {column}")
+                });
+                assert!(
+                    out.contains(&format!("\n    {id}{place}: ")),
+                    "{name}: {out}"
+                );
             }
             cases += 1;
         }

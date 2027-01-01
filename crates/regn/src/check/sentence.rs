@@ -7,17 +7,18 @@
 use regn_record::RefusalId;
 
 use super::Judged;
-use crate::text::quoted;
+use crate::text::quoted_whole;
 
 /// Returns the sentence for what does not follow the form, or `None` for what does.
 pub(crate) fn of(judged: Judged<'_>) -> Option<String> {
     match judged {
         Judged::Follows(_) => None,
-        // The name of a format has its shape and no more: it is shown as text, and cut.
+        // The name of a format has its shape and no more: it is shown as text, and whole. By
+        // that shape it is ASCII, and the mark of a cut is not.
         Judged::UnknownFormat(envelope) => Some(format!(
             "It is written in a format that this regn does not know, {}. Only its strict form \
              and its envelope were checked.",
-            quoted(&envelope.format().to_string())
+            quoted_whole(&envelope.format().to_string())
         )),
         Judged::Refused(refusal) => Some(of_the_id(refusal.id()).to_owned()),
         Judged::NotRead => Some("regn could not read it.".to_owned()),
@@ -30,8 +31,14 @@ pub(crate) fn of_the_id(id: RefusalId) -> &'static str {
         RefusalId::NotAPlainFile => {
             "It is neither a plain file nor a plain folder; it may be a link. It was not opened."
         }
-        RefusalId::StrayFile => "A plain file or folder may not stand at this place.",
-        RefusalId::BadFileName => "The format does not permit this name for a statement file.",
+        RefusalId::StrayFile => {
+            "\".regn\" is a folder that holds nothing but the folder \"statements\", which holds \
+             nothing but plain files."
+        }
+        RefusalId::BadFileName => {
+            "A statement file's name is 1 to 64 lower-case letters, digits and \"-\", then \
+             \".json\"."
+        }
         RefusalId::TooLarge => "The file has more than 16,384 bytes.",
         RefusalId::NotUtf8 => "The file is not UTF-8.",
         RefusalId::ByteOrderMark => "The file begins with a byte order mark.",
