@@ -31,7 +31,7 @@ Any page about signatures, seals, standing or a host. A translation. Changing wh
 | Where | What the page says |
 |---|---|
 | The name of a file | A file's name is as permanent and as public as its text. |
-| `speaker`, and a subject that is a key | The statement puts that public key into a public record beside a kind of work, whether or not the key's holder agrees. A key is not a name. The record is readable by anyone who fetches it. |
+| `speaker`, and a subject that is a key | The statement puts that public key into a public record beside a kind of work, whether or not the key's holder agrees. A key is not a name. The record is readable by anyone who fetches it. **No page says that regn knows such a subject to be another person than the speaker:** regn compares keys and cannot tell whether two keys have one holder (RFC 002, section 7.6). Where a page says what regn found, it says "the holder of another key". |
 | The withdrawal | In a project's record, readers see a withdrawal when a maintainer has sealed it. |
 | The keys of a record | Any one key in force can change the keys. Whoever steals one can name keys of their own, and a reader cannot tell that from an honest change. The way out is a new record, and telling readers. |
 | Where a record is | Why the history of a record is kept apart from that of code, and that a repository which adopts the keys of its record and no others never holds a change of keys that the project did not seal. |
