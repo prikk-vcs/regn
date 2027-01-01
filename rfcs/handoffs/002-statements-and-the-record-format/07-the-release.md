@@ -18,7 +18,7 @@ The commit of the release: the version, the changelog, the security review, the 
 
 ## Change scope
 
-Changed: the version in the workspace's manifest and `Cargo.lock`; `docs/src/introduction.md`, which names the version that the pages belong to; `CHANGELOG.md`; `docs/src/project/security-reviews/`, with a new review, and `docs/src/SUMMARY.md`, which names it; the threat model; the RFC, which moves from `accepted/` to `done/` with its status, and every link that leads to it; `rfcs/README.md`; `ROADMAP.md`, sections 1, 5 and 7; this handoff's table of units.
+Changed: the version in the workspace's manifest and `Cargo.lock`; every block of a page that shows the version, which is made again from the program (the guide's `regn --help` among them; a test holds it); `docs/src/introduction.md`, which names the version that the pages belong to; `README.md`, `CONTRIBUTING.md` and the status row of `docs/src/project/development.md`, where they say which release is out and what it does; `CHANGELOG.md`; `docs/src/project/security-reviews/`, with a new review, and `docs/src/SUMMARY.md`, which names it; the threat model; the RFC, which moves from `accepted/` to `done/` with its status, and every link that leads to it; `rfcs/README.md`; `ROADMAP.md`, sections 1, 5 and 7; this handoff's table of units.
 
 ## Not in scope
 

@@ -1,6 +1,7 @@
 # Contributing
 
-regn is at its foundation: the designs are proposals, and the program can be built and does nothing yet.
+regn is being built. In this repository the program writes statement files and checks their form; the
+release that is out prints its version and its help. Most of the design beyond that is still proposed.
 This page is for people outside the project's team. It says how to take part today, what a contribution
 must meet, and the checks that a change must pass.
 

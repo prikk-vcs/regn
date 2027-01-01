@@ -47,6 +47,8 @@ Any page about signatures, seals, standing or a host. A translation. Changing wh
 - The command that part 5 of `regn write` prints is run in the guide exactly as it is printed. Where the Prikk of the trial or of the run does not take it, that is a finding against RFC 002, section 6.2, before the release.
 - The guide names the Prikk version of the run. It does not promise that a later Prikk prints the same.
 - **The guide joins the two version numbers that a reader meets, in one sentence:** regn 0.2.0 starts no Prikk; the steps here were run on the version named; and the lowest Prikk of the project, 0.74.0, is for the releases in which regn starts Prikk itself. The team writes the sentence, with a mark where the version of the run goes.
+- **The guide says, before its first step, that `regn-statement-v0` is a trial** which a later format replaces, and what is and is not promised of how long it is read (RFC 002, section 9, rule 5). The reference says the same where it describes the format. A maintainer decides with it whether to begin a record now.
+- **After the root is written, the guide has the reader compare each key under `maintainers`** with the public MAINTAINER key of whoever will seal, before the commit, and says why: a root that no key of its own seals never counts, and this release cannot find that out.
 - **The guide says that the keys which it shows are examples,** made for the run, and that a reader puts their own in their place.
 
 ## Boundaries

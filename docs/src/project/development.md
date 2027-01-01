@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Document** | The page for people who work on regn: what exists today, how the work is organized, the rules that hold for every change, and the checks that hold them. |
-| **Status** | Section 1 is true of the repository on 2027-01-01, and the rest on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is implemented, in 0.1.0. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of each in its section 7. The tag of 0.1.0 is the owner's to authorize ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
+| **Status** | Section 1 is true of the repository on 2027-01-01, and the rest on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is implemented, in 0.1.0. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of each in its section 7. The owner authorized the tag of 0.1.0 on 2026-12-29 ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
 
 **A rule that a check holds names its gate**, in brackets: *(gate `repo`)*. A rule without a gate is held by review.
 

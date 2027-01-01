@@ -144,7 +144,7 @@ Three statements get one more sentence, before part 5:
 
 | When | The sentence |
 |---|---|
-| a root | "This begins a new record. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name." |
+| a root | "This begins a new record. It counts only if one of the maintainer keys above seals it: compare each with the public MAINTAINER key of whoever will seal, before you commit. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name." |
 | a *project* statement that replaces another | "This changes the keys of the record. From the block after the one that holds it, only the keys above speak for the project. It counts only if a key that the record names today seals it." |
 | a withdrawal | "In a project's record, readers see a withdrawal when a maintainer has sealed it." |
 
@@ -614,7 +614,7 @@ For a record itself:
 | T-25: a key of a record stolen or lost | The keys change only by a successor that a key in force sealed (K-2). The risk that remains is stated in section 7.5. |
 | T-6: a statement changed after the fact | The rule R-3 is defined here and checked in RFC 003. |
 | T-11, T-14: a person shown without agreeing; regret | `subject` holds no name. Free text is two short lines. The file's name means nothing. `regn write` shows everything and says what will be permanent, before anything is committed. |
-| T-12: harm by text | Text fields are short, one line, and without hidden characters. What remains is answered by acceptance and moderation, in later RFCs. |
+| T-12: harm by text | Text fields are short, one line, and without the characters of the list of section 7.3. A character that shows nothing is accepted, and `regn write` says that it is there. What remains is answered by acceptance and moderation, in later RFCs. |
 | T-16: hostile input | Bounds on size, depth and length; a strict reader that refuses instead of repairing; no number to overflow; an entry that is not a plain file is never opened; every file of the set of wrong files must be refused without a panic. |
 | T-17: a key exposed through regn | `regn write` and `regn check --files-only` start no process. A test holds that. The person gives their public key; regn does not ask Prikk for it. |
 
@@ -737,3 +737,4 @@ Two questions that the first version left open are answered by the measurement o
 | 2027-01-01 | After the second round of unit 04: section 6.2 says that the line `Try: regn --help` of RFC 001 stays as it is, and that a sentence which names a command in running text gives no command line. The builder had asked. |
 | 2027-01-01 | **After the review of unit 05, which is built: the output of the check, in four places** (section 6.3). *`checked` is a list,* as `not_checked` is; the builder had asked, before the report's first release. *What was not checked:* where the form of no statement file was checked, the output ends with "No statement file was checked.", and not with three lines that speak of files; the builder had asked. *The place of a refusal* stands in the output for people too. *The name of a format that is not known is shown whole:* cut as an argument is, it brought a character outside ASCII into an output that is to be ASCII. No rule of the format changes. |
 | 2027-01-01 | **The owner accepted the rule on the speaker's own key** (section 7.6), which was added on 2026-12-31 after the acceptance of this RFC and waited for the owner's word. With it, the section says the reason exactly: the form misleads, and two spellings alone would be no reason. It also says what the rule cannot tell: two keys may have one holder, so a subject that is a key is never called another person. The rule itself is as it was. |
+| 2027-01-02 | **After the review of unit 06, the pages: the sentence for a root says what the root depends on** (section 6.2). A root counts only if a key that it names seals it (K-1). The sentence for a successor said the like, and the one for a root did not: a person who gave a wrong key under `--maintainer` learned nothing of it before 0.3.0, and such a root never counts. *Section 10, T-12:* the row names the list of refused characters, and says that a character which shows nothing is accepted. No rule of the format changes. |
