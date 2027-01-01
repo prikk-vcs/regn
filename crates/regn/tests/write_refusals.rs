@@ -408,6 +408,12 @@ fn refused_values() -> Vec<Case> {
             "too-long",
             "The key that --subject gives is longer than 1,024 bytes.",
         ),
+        case(
+            "contribution",
+            &[("--subject", "key:a\nb")],
+            "hidden-character",
+            "The key that --subject gives holds the character U+000A, which no statement may hold.",
+        ),
         many(
             "project",
             "--maintainer",
