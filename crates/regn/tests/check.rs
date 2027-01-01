@@ -327,7 +327,7 @@ const NOT_ALL_READ: &str = "regn could not read all of this folder.\n";
 const BAD_KEY: &str =
     "bad-public-key, line 5, column 14: A public key is not 64 lower-case hexadecimal digits.";
 const BAD_NAME: &str = "bad-file-name: A statement file's name is 1 to 64 lower-case letters, digits and \"-\", then \".json\".";
-const STRAY: &str = "stray-file: \".regn\" is a folder that holds nothing but the folder \"statements\", which holds nothing but plain files.";
+const STRAY: &str = "stray-file: \".regn\" is a folder that may hold nothing but the folder \"statements\", which may hold nothing but plain files.";
 const NO_PLAIN: &str = "not-a-plain-file: It is neither a plain file nor a plain folder; it may be a link. It was not opened.";
 
 // holds: CAP-4, EV-4

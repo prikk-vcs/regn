@@ -32,8 +32,8 @@ pub(crate) fn of_the_id(id: RefusalId) -> &'static str {
             "It is neither a plain file nor a plain folder; it may be a link. It was not opened."
         }
         RefusalId::StrayFile => {
-            "\".regn\" is a folder that holds nothing but the folder \"statements\", which holds \
-             nothing but plain files."
+            "\".regn\" is a folder that may hold nothing but the folder \"statements\", which may \
+             hold nothing but plain files."
         }
         RefusalId::BadFileName => {
             "A statement file's name is 1 to 64 lower-case letters, digits and \"-\", then \

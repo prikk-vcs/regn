@@ -13,7 +13,7 @@ The terms are defined in the [glossary](../reference/glossary.md). This page use
 
 1. Everything regn stores and shows is a **statement**: one thing that one **speaker** says about a **subject**.
 2. A signed statement lives in a **record**: statements in a Prikk repository that its owner holds. A project keeps a *project record*. A person may keep a *personal record*.
-3. **regn concludes nothing that the signed text does not itself say.** A statement names the key of its speaker and the record that it belongs to. The first statement of a record, its **root**, names the keys that speak for the record.
+3. **regn concludes nothing that the signed text does not itself say.** A statement names the key of its speaker, and every statement but the first of a record names the record that it belongs to. That first statement, the **root**, names the keys that speak for the record.
 4. **Prikk's signatures are checked against those names.** A speaker counts when Prikk reports a signature by exactly the key that the statement names. A seal counts as the project's when the record names the key that sealed.
 5. A project **acknowledges** a contribution by sealing a statement about it into its record. Prikk's two key roles carry the two acts: an AUTHOR key signs what is said, and a MAINTAINER key seals it into the record.
 6. For each statement regn shows its **bases**: the checks that were made. Each basis says what it means and what it does not mean. regn never makes a statement stronger than its bases.
@@ -59,15 +59,15 @@ Later kinds of statement, each with its own RFC: **dispute** ("I, the subject, s
 
 | End | Whose act | How |
 |---|---|---|
-| **withdrawn** | Its speaker's, or its subject's. | A withdrawal that names it, signed by the speaker's key, or by the key that it names as its subject. |
+| **withdrawn** | Its speaker's, or its subject's. | A withdrawal that names it, signed by the speaker's key, or by the key that it names as its subject. In the first format a withdrawal ends a contribution and nothing else: a *project* statement is ended only by a replacement. |
 | **replaced** | Its speaker's. For a *project* statement, the project's. | A statement of the same kind that names it. For a contribution it is signed by the same key. For a *project* statement it is sealed by a key that the record names, whoever its speaker is. |
 | **removed** | The project's. | A patch deletes the statement's file, in a block that a key of the record sealed. The project ends its acknowledgement; it does not put words into anyone's mouth. |
 
 Three rules hold for every signed statement:
 
-- **A statement is written once.** It is one file that one patch creates. What it says is what that patch wrote. A later patch that edits or moves the file does not change the statement: regn reports such a patch as a fault of the record. A later patch that deletes the file is a *removal* when a key of the record sealed its block, and a fault when none did.
+- **A statement is written once.** It is one file that one patch creates. What it says is what that patch wrote. A later patch that edits or moves the file does not change the statement: where a key of the record sealed that patch's block, regn reports a fault of the record. A later patch that deletes the file of a contribution is a *removal* when a key of the record sealed its block, and one that so deletes the file of a *project* statement is a fault. **What no key of the record sealed is a proposal that waits:** it changes nothing, and it is no fault.
 - **A statement is cited by the patch that created it, and by its file's name.** Together they are the **statement id**. Prikk's patch ids are the same in every repository that holds the patch, so a citation holds wherever the record is copied.
-- **A statement belongs to one record.** It names the record's root. It counts in that record, and in no other, wherever its patch is copied.
+- **A statement belongs to one record.** It names the record's root, unless it is that root. It counts in that record, and in no other, wherever its patch is copied.
 
 ## 3. Records, roots and the two acts of Prikk
 
@@ -252,7 +252,7 @@ The purpose of regn is that people and projects find each other. The model gives
 
 Aiko maintains a project. Bjørn reviewed a design. Chen translated the pages and does not use Prikk.
 
-1. **Aiko starts the record.** The `regn` tool writes the root: a *project* statement that names the project and Aiko's MAINTAINER key. Aiko commits and seals it with Prikk. The id of that statement is the record id, and the project publishes it.
+1. **Aiko starts the record.** The `regn` tool writes the root: a *project* statement that names the project, Aiko's AUTHOR key as its speaker, and Aiko's MAINTAINER key. Aiko commits and seals it with Prikk. The id of that statement is the record id, and the project publishes it.
 2. **Bjørn states his review.** In his copy of the project's repository, the tool writes a contribution statement: the kind of work is *review*, and it is about the storage design. It names the record and Bjørn's AUTHOR key. Bjørn commits it with Prikk, which signs it with that key, and proposes it to the project. In Bjørn's own copy the statement reads *said, not sealed by the project*.
 3. **Aiko seals it.** Her MAINTAINER key seals the block. The statement is now *acknowledged by the project*: the key it names signed it, and a key that the record names sealed it.
 4. **Aiko acknowledges Chen.** The tool writes a contribution statement whose kind of work is *translation* and whose subject is *unnamed*: the record does not say who. Aiko signs and seals it. It is *acknowledged by the project*, and its speaker is Aiko's key.

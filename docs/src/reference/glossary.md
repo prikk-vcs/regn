@@ -12,6 +12,11 @@ A word that another project of the ecosystem already uses keeps that project's m
 |---|---|---|
 | **contribution** | Something a person, a group or an automated agent did for a project. Every kind of work counts: code, review, design, documentation, translation, testing, support, care for a community, and more. | A patch. A patch is one form of contribution, not its definition. |
 | **statement** | One thing that one speaker says, kept in a record. It is the unit of everything regn stores and shows. | A fact. A statement is what someone says, and regn shows who. |
+| **statement file** | The file that holds one statement, under `.regn/statements/`. | The statement, which is what the file says, once a patch has made it. |
+| **format** | The set of rules that a statement file is written in, named in its key `format`, such as `regn-statement-v0`. A format is never added to. | The version of regn. |
+| **strict form** | The rules for the text of a statement file that go beyond JSON: one spelling, no numbers, bounds. | A layout. White space carries no meaning. |
+| **envelope** | The six keys that every format has with the same meanings: `format`, `kind`, `record`, `speaker`, `replaces` and `of`. | The whole statement. |
+| **refusal** | What regn says of an entry that it does not accept: one refusal id, such as `bad-work`, and a sentence. | A fault, which is a breach of a record's rules that history shows. |
 | **speaker** | Who says a statement. For a signed statement it is the key that the statement names as its speaker, and it counts only when Prikk reports a signature by exactly that key on the patch that created the statement. For an observation it is the host or the forge that made it. | The subject. Whoever signed: a signature that the statement does not name makes no speaker. |
 | **subject** | Whom or what a statement is about. | The speaker. A maintainer (the speaker) may say that a translator (the subject) contributed. |
 | **basis** | One check that was made before a statement is shown, and who made it. Each basis has a fixed sentence that says what it means and what it does not mean. | Proof of truth. A basis names a check. It is not a verdict. |

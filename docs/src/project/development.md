@@ -3,13 +3,13 @@
 | | |
 |---|---|
 | **Document** | The page for people who work on regn: what exists today, how the work is organized, the rules that hold for every change, and the checks that hold them. |
-| **Status** | True of the repository on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is implemented, in 0.1.0. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of each in its section 7. The tag of 0.1.0 is the owner's to authorize ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
+| **Status** | Section 1 is true of the repository on 2027-01-01, and the rest on 2026-12-29. Sections 5 to 11 describe what RFC 001, "The ground", decided and what was built from it. The RFC is implemented, in 0.1.0. What was built was read three times by reviewers who did not build it, and corrected after each reading: the handoff of RFC 001, `rfcs/handoffs/001-the-ground/README.md`, tells of each in its section 7. The tag of 0.1.0 is the owner's to authorize ([ADR 0017](../adr/0017-the-architect-builds-the-ground.md)). Sections 2 to 4 are **proposed** with the charter, but for the rules marked *(given)*. |
 
 **A rule that a check holds names its gate**, in brackets: *(gate `repo`)*. A rule without a gate is held by review.
 
 ## 1. What exists today
 
-**The documents, the ground, the two base crates, and the reading of statement files.** regn is a Cargo workspace. Its command, `regn`, prints its version and its help and does nothing else yet. Beside it stand `regn-json`, the reader and the writer of JSON that the later crates use, and `regn-model`, the vocabulary of the statements as types and the rules for the keys of a record. They are the first two units of the handoff of RFC 002, built ahead of the rest ([ADR 0019](../adr/0019-the-architect-builds-the-base-crates.md)). On them stands `regn-record`, the third unit: it reads the statement files of a working copy by the strict form. The command uses none of the three yet. Around them stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
+**The documents, the ground, and the commands that write statement files and check their form.** regn is a Cargo workspace. Its command, `regn`, writes a statement file (`regn write`), checks the form of the statement files (`regn check --files-only`), and prints its version and its help. It reads no history, starts no other program and judges no signature. Beside it stand `regn-json`, the reader and the writer of JSON that the later crates use, and `regn-model`, the vocabulary of the statements as types and the rules for the keys of a record. They are the first two units of the handoff of RFC 002, built ahead of the rest ([ADR 0019](../adr/0019-the-architect-builds-the-base-crates.md)). On them stands `regn-record`, the third unit: it reads the statement files of a working copy by the strict form, and writes one. The command uses all three. Around them stand the gates that hold the rules of the house, the guard for heavy runs, and CI.
 
 | Where | What |
 |---|---|
@@ -24,10 +24,10 @@
 | `rust-toolchain.toml` | The one compiler for developers, CI and releases. |
 | `clippy.toml` | The one call that only one function may make. |
 | `deny.toml` | What a dependency must satisfy. |
-| `crates/regn/` | The command. |
+| `crates/regn/` | The command: `write`, `check --files-only`, and the two options of version and help. |
 | `crates/regn-json/` | A reader and a writer for JSON. The reader is told what a caller allows, and names the first fault of a text with its place. It depends on no crate. |
 | `crates/regn-model/` | The words of the format `regn-statement-v0` as types that cannot hold what the format refuses: a public key, the ids, a name, a link, a kind of work, a period, a statement. And the rules K-1 to K-6 for the keys of a record, as one function over what a reader knows of a history. It has no input and no output, and depends on no crate. |
-| `crates/regn-record/` | The statement files of a working copy: what is at and under `.regn`, the strict form, the fields, and the one refusal of each entry. It depends on `regn-json` and `regn-model`. |
+| `crates/regn-record/` | The statement files of a working copy: what is at and under `.regn`, the strict form, the fields, the one refusal of each entry, and the writing of one file. It depends on `regn-json` and `regn-model`. |
 | `crates/regn-record/set/` | **The prepared files:** for each format, files that must be accepted and files that must be refused, each with what it must be read as. With RFC 002 they define the format. `set/README.md` says how a file is added. |
 | `tools/` | The script of the gates, the guard for heavy runs, the versions of the tools that the gates need, the planted faults that prove the gates, and the tests of the scripts. |
 | `.github/workflows/` | `ci.yml` runs the gates on every push and pull request. `docs.yml` publishes the site. |

@@ -5,7 +5,13 @@
 # Start here
 
 - [Concepts](design/concepts.md)
+- [A first record](guide/a-first-record.md)
 - [Glossary](reference/glossary.md)
+
+# Reference
+
+- [The record format](reference/record-format.md)
+- [Kinds of work](reference/kinds-of-work.md)
 
 # The project
 

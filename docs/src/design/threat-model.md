@@ -10,6 +10,20 @@
 
 **How to read it.** A *control* written in the present tense is a rule of the design from today. A control marked with a phase is built in that phase, and the RFC of that phase must show a test that can fail for it.
 
+**What RFC 002 builds, in 0.2.0** (its section 10). 0.2.0 writes statement files and checks their form. It reads no history, so nothing that needs a signature or a seal is checked before 0.3.0.
+
+| Threat | Built in 0.2.0 | Defined, and checked from 0.3.0 or later |
+|---|---|---|
+| T-2 | A statement names its speaker's key, and `regn write` says which, before anything is committed. | That the name counts only with that key's signature (C-2a, C-2b). |
+| T-6 | Nothing. | That a statement is what its creating patch wrote (C-6a to C-6c). |
+| T-11, T-14 | No field for a person's name; free text is short; `regn write` shows the whole statement and says what will be permanent; it never commits or seals (C-11a, C-14). | That a page shows a person only after they accepted (C-11b). |
+| T-12 | Text fields are short, one line, and without the characters that hide or reorder text. | Acceptance and moderation (C-12a, C-12c). |
+| T-16 | Bounds on size, depth and length; a strict reader that refuses instead of repairing; no numbers; an entry that is not a plain file is never opened; every file of the set of wrong files is refused without a panic (C-16b). What the check prints is ASCII (C-16c). A statement is written only as a new plain file inside the record's folder (C-16e). | The limits on calls to Prikk (C-16a), and an entry in history that is not a plain file. |
+| T-17 | `regn write` and `regn check --files-only` start no process, and a test holds it. The person gives their public key; regn does not ask Prikk for it (C-17a). | The list of Prikk commands that regn may start (C-17a). |
+| T-22 | The root names the keys that speak for the project. The rules K-1 to K-6 are written as functions and tested. | Which seal is the project's (C-22a to C-22c). |
+| T-23 | Every statement but a root names its record. | That it counts in no other (C-23a, C-23b). |
+| T-25 | Nothing beyond the format. | That keys change only by a successor that a key in force sealed (C-25a). |
+
 ## 1. Assets
 
 | ID | Asset | Why it matters |

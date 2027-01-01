@@ -8,9 +8,9 @@ It is a companion to [Prikk](https://github.com/prikk-vcs/prikk), a version cont
 
 ## Where the project stands
 
-**regn is at its foundation. Its program can be built and does nothing yet:** it prints its version and its help. The owner decided that the architect builds this ground ([ADR 0017](adr/0017-the-architect-builds-the-ground.md)), and it is the first release.
+**regn is being built toward the first release that a project can use for something, 0.2.0.** In the repository the program writes statement files and checks their form. It checks nothing about who signed or sealed them: that needs Prikk, and is the release after it. [A first record](guide/a-first-record.md) shows the commands, and [The record format](reference/record-format.md) says what the files hold.
 
-**These pages belong to regn 0.1.0, "the ground".** The published site is built from a release, and stands still until the next one. The pages in the repository run ahead of it, and `ROADMAP.md` and `CHANGELOG.md` there say where the work stands.
+**These pages belong to regn 0.1.0, "the ground",** and to the work that is under way for the next release. 0.1.0 prints its version and its help and does nothing else: the owner decided that the architect builds that ground ([ADR 0017](adr/0017-the-architect-builds-the-ground.md)). The published site is built from a release, and stands still until the next one. The pages in the repository run ahead of it, and `ROADMAP.md` and `CHANGELOG.md` there say where the work stands.
 
 This book holds the foundation that the architect proposed on 2026-12-28: what regn is for, what it must do, how it is to be built, and in which order. **The owner authorized the charter, the development plan and the roadmap on 2026-12-31** ([ADR 0020](adr/0020-the-foundation-is-authorized.md)). The requirements and the pages of the design are proposals still, and each is decided with the RFC that builds on it. Every document of the project and of the design says at its top what its status is, and each [decision record](adr/index.md) says whether it is established or proposed.
 
@@ -35,6 +35,8 @@ The `regn` tool writes such statements for a person to sign, checks a record, an
 | If you want | Read |
 |---|---|
 | the idea in plain words | [Concepts](design/concepts.md) |
+| how to start a record | [A first record](guide/a-first-record.md) |
+| what a statement file holds, and why one is refused | [The record format](reference/record-format.md), [Kinds of work](reference/kinds-of-work.md) |
 | why regn exists, and what it will not be | [Charter](project/charter.md) |
 | what is decided and what is only proposed | [Decision records](adr/index.md), [Open questions](project/open-questions.md) |
 | how it is built, and what else was considered | [Architecture](design/architecture.md) |
@@ -43,4 +45,4 @@ The `regn` tool writes such statements for a person to sign, checks a record, an
 | to work on regn | [Working on regn](project/development.md) |
 | the meaning of a word | [Glossary](reference/glossary.md) |
 
-Guides for people who use regn and for people who run a host will be written with the releases that give them something to use.
+Guides for people who run a host will be written with the release that gives them something to use.
