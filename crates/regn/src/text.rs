@@ -1,6 +1,9 @@
-//! Text that came from outside, shown so that a terminal obeys nothing in it.
+//! Text that came from outside, shown so that a terminal obeys nothing in it and nothing in it
+//! can be taken for what it is not.
 //!
-//! The rules are those of RFC 001, section 6.1.
+//! The rules are those of RFC 001, section 6.1, as RFC 002, section 6.4, changes them: **only
+//! printable ASCII stands as it is.** An argument is cut after 80 characters. A path of the
+//! working copy is never cut.
 
 #[cfg(test)]
 mod tests;
@@ -8,50 +11,33 @@ mod tests;
 /// How many characters of a text are shown before it is cut.
 const SHOWN: usize = 80;
 
-/// Returns `text` between double quotes, with nothing in it that a terminal obeys.
+/// Returns `text` between double quotes, as an argument is shown.
 ///
-/// A `"` and a `\` get a `\` before them. A character that [`is_hidden`] is written as an
-/// escape, such as `\u{1b}`. What is longer than 80 characters is cut there, and `…` follows
-/// the closing quote.
+/// A `"` and a `\` get a `\` before them. Every character outside U+0020 to U+007E is written
+/// as an escape, such as `\u{1b}`. What is longer than 80 characters is cut there, and `…`
+/// follows the closing quote.
 pub(crate) fn quoted(text: &str) -> String {
-    let mut shown = String::from('"');
-    for character in text.chars().take(SHOWN) {
-        match character {
-            '"' | '\\' => {
-                shown.push('\\');
-                shown.push(character);
-            }
-            hidden if is_hidden(hidden) => shown.extend(hidden.escape_unicode()),
-            plain => shown.push(plain),
-        }
-    }
-    shown.push('"');
+    let mut shown = quoted_whole(&text.chars().take(SHOWN).collect::<String>());
     if text.chars().nth(SHOWN).is_some() {
         shown.push('…');
     }
     shown
 }
 
-/// Says whether a character is never shown as it is.
-///
-/// These are the control characters, the characters that change the direction in which text
-/// is shown, the separators of lines and of paragraphs, the byte order mark, the annotation
-/// marks and the tag characters. The joiners U+200C and U+200D are not among them: several
-/// languages cannot be written without them.
-fn is_hidden(character: char) -> bool {
-    matches!(
-        character,
-        '\u{0000}'..='\u{001F}'
-            | '\u{007F}'..='\u{009F}'
-            | '\u{061C}'
-            | '\u{200E}'
-            | '\u{200F}'
-            | '\u{202A}'..='\u{202E}'
-            | '\u{2066}'..='\u{2069}'
-            | '\u{2028}'
-            | '\u{2029}'
-            | '\u{FEFF}'
-            | '\u{FFF9}'..='\u{FFFB}'
-            | '\u{E0000}'..='\u{E007F}'
-    )
+/// Returns `text` between double quotes as [`quoted`] does, and never cut: a path is shown
+/// whole, because a file's name is part of a statement id. What it returns is ASCII.
+pub(crate) fn quoted_whole(text: &str) -> String {
+    let mut shown = String::from('"');
+    for character in text.chars() {
+        match character {
+            '"' | '\\' => {
+                shown.push('\\');
+                shown.push(character);
+            }
+            ' '..='~' => shown.push(character),
+            other => shown.extend(other.escape_unicode()),
+        }
+    }
+    shown.push('"');
+    shown
 }

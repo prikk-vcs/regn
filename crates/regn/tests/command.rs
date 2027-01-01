@@ -13,13 +13,25 @@
 use std::ffi::OsStr;
 use std::process::{Command, Output, Stdio};
 
+/// Holds one output of this release against the words that none holds (RFC 002, section 12).
+fn no_word_of_judgement(streams: &[&[u8]]) {
+    for stream in streams {
+        let text = String::from_utf8_lossy(stream).to_lowercase();
+        for word in ["sound", "valid", "verified"] {
+            assert!(!text.contains(word), "{word}: {text}");
+        }
+    }
+}
+
 /// Starts the built program with these arguments, and waits for it.
 fn regn<S: AsRef<OsStr>>(args: &[S]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_regn"))
+    let output = Command::new(env!("CARGO_BIN_EXE_regn"))
         .args(args)
         .stdin(Stdio::null())
         .output()
-        .expect("the built program starts")
+        .expect("the built program starts");
+    no_word_of_judgement(&[&output.stdout, &output.stderr]);
+    output
 }
 
 /// What the program wrote to standard output, as text.
@@ -56,11 +68,21 @@ fn help_and_no_argument_give_the_same_fixed_text() {
             "regn {}\n\
              A contribution network for people and projects, built beside the Prikk version-control system.\n\
              \n\
-             This version has no commands yet.\n\
+             This version writes statement files and checks their form.\n\
+             It cannot check who signed a statement or who sealed it.\n\
              \n\
              Usage:\n\
-             \x20 regn --version    print the version\n\
-             \x20 regn --help       print this text\n\
+             \x20 regn write project      --speaker KEY --name NAME --maintainer KEY [--maintainer KEY]...\n\
+             \x20                         [--about TEXT] [--link URL]...\n\
+             \x20                         [--record RECORD_ID --replaces STATEMENT_ID]\n\
+             \x20 regn write contribution --record RECORD_ID --speaker KEY --work WORK\n\
+             \x20                         --subject speaker|unnamed|key:PUBLIC_KEY\n\
+             \x20                         [--about TEXT] [--period PERIOD] [--patch PATCH_ID]... [--link URL]...\n\
+             \x20                         [--replaces STATEMENT_ID]\n\
+             \x20 regn write withdrawal   --record RECORD_ID --speaker KEY --of STATEMENT_ID\n\
+             \x20 regn check --files-only [--format json]\n\
+             \x20 regn --version          print the version\n\
+             \x20 regn --help             print this text\n\
              \n\
              Documentation: https://prikk-vcs.github.io/regn/docs/\n",
             env!("CARGO_PKG_VERSION")
@@ -105,6 +127,27 @@ fn an_argument_after_an_option_ends_with_two() {
     );
 }
 
+// holds: UX-5
+#[test]
+fn there_is_one_help_text_and_none_after_a_command() {
+    for (args, sentence) in [
+        (
+            &["write", "--help"][..],
+            "regn: regn write needs a kind of statement: project, contribution or withdrawal, \
+             not \"--help\"",
+        ),
+        (
+            &["check", "--help"],
+            "regn: regn check has no option --help",
+        ),
+    ] {
+        let output = regn(args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert_eq!(out(&output), "", "{args:?}");
+        assert_eq!(err(&output), format!("{sentence}\nTry: regn --help\n"));
+    }
+}
+
 // holds: SEC-4
 #[test]
 fn an_escape_character_never_reaches_the_terminal() {
@@ -129,7 +172,7 @@ fn an_argument_that_is_not_text_is_not_understood_and_is_no_defect() {
     assert_eq!(out(&output), "");
     assert_eq!(
         err(&output),
-        "regn: unknown argument: \"--\u{fffd}\"\nTry: regn --help\n"
+        "regn: unknown argument: \"--\\u{fffd}\"\nTry: regn --help\n"
     );
 }
 
@@ -148,6 +191,7 @@ fn an_answer_that_cannot_be_written_ends_with_one() {
             .stdout(full)
             .output()
             .expect("the built program starts");
+        no_word_of_judgement(&[&output.stderr]);
         assert_eq!(output.status.code(), Some(1), "{args:?}");
         assert_eq!(err(&output), "regn: could not write its output.\n");
     }

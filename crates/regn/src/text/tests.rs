@@ -10,7 +10,7 @@
     clippy::disallowed_methods
 )]
 
-use super::quoted;
+use super::{quoted, quoted_whole};
 
 // holds: SEC-4
 #[test]
@@ -18,7 +18,11 @@ fn plain_text_stands_between_quotes() {
     assert_eq!(quoted("--frob"), "\"--frob\"");
     assert_eq!(quoted(""), "\"\"");
     assert_eq!(quoted("two words"), "\"two words\"");
-    assert_eq!(quoted("雨 regn"), "\"雨 regn\"");
+    let printable: String = (' '..='~').filter(|c| !matches!(c, '"' | '\\')).collect();
+    for part in printable.as_bytes().chunks(80) {
+        let part = std::str::from_utf8(part).unwrap();
+        assert_eq!(quoted(part), format!("\"{part}\""));
+    }
 }
 
 // holds: SEC-4
@@ -69,30 +73,28 @@ fn each_hidden_character_is_written_as_an_escape() {
 
 // holds: SEC-4
 #[test]
-fn the_neighbours_of_the_hidden_characters_are_shown() {
-    let shown = [
-        '\u{0020}',
-        '\u{007E}',
-        '\u{00A0}',
-        '\u{061B}',
-        '\u{061D}',
-        '\u{200D}',
-        '\u{2010}',
-        '\u{2027}',
-        '\u{202F}',
-        '\u{2065}',
-        '\u{206A}',
-        '\u{FEFE}',
-        '\u{FF00}',
-        '\u{FFF8}',
-        '\u{FFFC}',
-        '\u{DFFFF}',
-        '\u{E0080}',
+fn every_character_outside_printable_ascii_is_written_as_an_escape() {
+    // A zero width space, a soft hyphen, the joiners, letters of other scripts, and the
+    // neighbours of what RFC 001 hid.
+    let escaped = [
+        ('\u{00A0}', "\\u{a0}"),
+        ('\u{00AD}', "\\u{ad}"),
+        ('\u{00E5}', "\\u{e5}"),
+        ('\u{044F}', "\\u{44f}"),
+        ('\u{061B}', "\\u{61b}"),
+        ('\u{200B}', "\\u{200b}"),
+        ('\u{200C}', "\\u{200c}"),
+        ('\u{200D}', "\\u{200d}"),
+        ('\u{2010}', "\\u{2010}"),
+        ('\u{2065}', "\\u{2065}"),
+        ('\u{96E8}', "\\u{96e8}"),
+        ('\u{FF00}', "\\u{ff00}"),
+        ('\u{E0080}', "\\u{e0080}"),
     ];
-    for character in shown {
+    for (character, escape) in escaped {
         assert_eq!(
-            quoted(&character.to_string()),
-            format!("\"{character}\""),
+            quoted(&format!("a{character}b")),
+            format!("\"a{escape}b\""),
             "U+{:04X}",
             u32::from(character)
         );
@@ -101,8 +103,13 @@ fn the_neighbours_of_the_hidden_characters_are_shown() {
 
 // holds: SEC-4
 #[test]
-fn the_joiners_are_shown_as_they_are() {
-    assert_eq!(quoted("a\u{200C}b\u{200D}c"), "\"a\u{200C}b\u{200D}c\"");
+fn a_path_is_shown_whole() {
+    let long = "x".repeat(200);
+    assert_eq!(quoted_whole(&long), format!("\"{long}\""));
+    assert_eq!(
+        quoted_whole("a\"\u{1b}\u{96e8}"),
+        "\"a\\\"\\u{1b}\\u{96e8}\""
+    );
 }
 
 // holds: SEC-4
@@ -116,7 +123,7 @@ fn a_long_text_is_cut_after_eighty_characters() {
 
     // The count is of characters of the text, before any escape and whatever their size.
     let wide = "雨".repeat(81);
-    assert_eq!(quoted(&wide), format!("\"{}\"…", "雨".repeat(80)));
+    assert_eq!(quoted(&wide), format!("\"{}\"…", "\\u{96e8}".repeat(80)));
     let escapes = "\u{1b}".repeat(81);
     assert_eq!(quoted(&escapes), format!("\"{}\"…", "\\u{1b}".repeat(80)));
 }

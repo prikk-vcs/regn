@@ -88,6 +88,16 @@ fn holds(folder: &Path) -> BTreeMap<String, String> {
     held
 }
 
+/// Holds one output of this release against the words that none holds (RFC 002, section 12).
+fn no_word_of_judgement(streams: &[&[u8]]) {
+    for stream in streams {
+        let text = String::from_utf8_lossy(stream).to_lowercase();
+        for word in ["sound", "valid", "verified"] {
+            assert!(!text.contains(word), "{word}: {text}");
+        }
+    }
+}
+
 /// Runs the built program in `root`. It must write nothing on standard output and leave the
 /// folder as it was. Returns the exit code and what stands on standard error.
 fn refused(root: &Path, args: &[OsString]) -> (i32, String) {
@@ -98,6 +108,7 @@ fn refused(root: &Path, args: &[OsString]) -> (i32, String) {
         .stdin(Stdio::null())
         .output()
         .expect("the built program starts");
+    no_word_of_judgement(&[&output.stdout, &output.stderr]);
     assert_eq!(holds(root), before, "{args:?}");
     assert_eq!(String::from_utf8(output.stdout).unwrap(), "", "{args:?}");
     (
@@ -876,6 +887,7 @@ fn what_cannot_be_read_takes_nothing() {
             .stdin(Stdio::null())
             .output()
             .unwrap();
+        no_word_of_judgement(&[&output.stdout, &output.stderr]);
         open_again(root);
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(String::from_utf8(output.stdout).unwrap(), "");

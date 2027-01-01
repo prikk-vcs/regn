@@ -7,27 +7,8 @@ use std::ffi::{OsStr, OsString};
 
 use regn_model::KindOfStatement;
 
+use crate::cli::is_an_option_name;
 use crate::text::quoted;
-
-/// The names of the options of every command of this release. None of them is ever a value.
-const NAMES: [&str; 16] = [
-    "--speaker",
-    "--name",
-    "--maintainer",
-    "--about",
-    "--link",
-    "--record",
-    "--replaces",
-    "--work",
-    "--subject",
-    "--period",
-    "--patch",
-    "--of",
-    "--files-only",
-    "--format",
-    "--help",
-    "--version",
-];
 
 /// An option of `regn write`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -145,7 +126,7 @@ impl NotUnderstood<'_> {
                 let shown = quoted(&argument.to_string_lossy());
                 format!("regn: unknown argument: {shown}")
             }
-            // The argument is one of `NAMES`, and so it is shown as it is.
+            // The argument is the name of an option of regn, and so it is shown as it is.
             Self::NotOfThisForm(kind, option) => {
                 format!(
                     "regn: regn write {kind} has no option {}",
@@ -159,11 +140,6 @@ impl NotUnderstood<'_> {
             }
         }
     }
-}
-
-/// Says whether an argument is the name of an option of regn.
-fn is_a_name(argument: &OsStr) -> bool {
-    NAMES.iter().any(|&name| argument == OsStr::new(name))
 }
 
 /// Understands what follows `write`.
@@ -185,7 +161,7 @@ pub(crate) fn understand(args: &[OsString]) -> Result<Given, NotUnderstood<'_>> 
     let mut rest = rest.iter();
     while let Some(argument) = rest.next() {
         let Some(&option) = defined.iter().find(|option| argument == option.name()) else {
-            return Err(if is_a_name(argument) {
+            return Err(if is_an_option_name(argument) {
                 NotUnderstood::NotOfThisForm(kind, argument)
             } else {
                 NotUnderstood::Unknown(argument)
@@ -193,7 +169,7 @@ pub(crate) fn understand(args: &[OsString]) -> Result<Given, NotUnderstood<'_>> 
         };
         let value = rest
             .next()
-            .filter(|value| !is_a_name(value))
+            .filter(|value| !is_an_option_name(value))
             .ok_or(NotUnderstood::NoValue(option))?;
         if !option.may_repeat() && options.iter().any(|&(held, _)| held == option) {
             return Err(NotUnderstood::Twice(option));

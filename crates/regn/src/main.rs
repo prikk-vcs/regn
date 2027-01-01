@@ -1,11 +1,12 @@
 //! regn, the command.
 //!
-//! This version understands `write`, `--version` and `--help`. Its design is RFC 001, and for
-//! `write` RFC 002.
+//! This version understands `write`, `check`, `--version` and `--help`. Its design is RFC 001,
+//! and for `write` and `check` RFC 002.
 //!
 //! Everything that the program does runs inside one catch, so that a defect of regn never
 //! looks like an answer: see [`defect`].
 
+mod check;
 mod cli;
 mod defect;
 mod exit;

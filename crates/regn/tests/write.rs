@@ -44,14 +44,26 @@ fn root(name: &str) -> PathBuf {
     path
 }
 
+/// Holds one output of this release against the words that none holds (RFC 002, section 12).
+fn no_word_of_judgement(streams: &[&[u8]]) {
+    for stream in streams {
+        let text = String::from_utf8_lossy(stream).to_lowercase();
+        for word in ["sound", "valid", "verified"] {
+            assert!(!text.contains(word), "{word}: {text}");
+        }
+    }
+}
+
 /// Starts the built program in `root` with these arguments, and waits for it.
 fn regn(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_regn"))
+    let output = Command::new(env!("CARGO_BIN_EXE_regn"))
         .args(args)
         .current_dir(root)
         .stdin(Stdio::null())
         .output()
-        .expect("the built program starts")
+        .expect("the built program starts");
+    no_word_of_judgement(&[&output.stdout, &output.stderr]);
+    output
 }
 
 fn key(pair: &str) -> String {
@@ -333,6 +345,15 @@ fn each_form_writes_its_statement() {
         })
     );
     assert_eq!(files(&root).len(), 6);
+    let check = regn(&root, &["check", "--files-only"]);
+    assert_eq!(check.status.code(), Some(0));
+    let out = String::from_utf8(check.stdout).unwrap();
+    assert!(
+        out.starts_with(
+            "Checked: the form of 6 statement files in this folder.\n  6 follow the form.\n"
+        ),
+        "{out}"
+    );
 }
 
 // The sentences of RFC 002, section 6.2, written out here word for word.
@@ -683,6 +704,7 @@ fn no_form_of_the_command_starts_prikk() {
             .stdin(Stdio::null())
             .output()
             .unwrap();
+        no_word_of_judgement(&[&output.stdout, &output.stderr]);
         assert_eq!(output.status.code(), Some(0), "{args:?}");
     }
     assert!(!mark.exists(), "prikk was started");
@@ -719,6 +741,7 @@ fn where_the_output_cannot_be_written_no_file_stays() {
             .stdout(full)
             .output()
             .unwrap();
+        no_word_of_judgement(&[&output.stderr]);
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(
             String::from_utf8(output.stderr).unwrap(),
@@ -758,6 +781,7 @@ fn where_the_file_cannot_be_written_in_full_nothing_stays() {
             .stdin(Stdio::null())
             .output()
             .unwrap();
+        no_word_of_judgement(&[&output.stdout, &output.stderr]);
         assert_eq!(output.status.code(), Some(1));
         assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
         let err = String::from_utf8(output.stderr).unwrap();

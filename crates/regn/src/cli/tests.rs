@@ -16,6 +16,16 @@ use std::path::Path;
 
 use super::run;
 
+/// Holds one output of this release against the words that none holds (RFC 002, section 12).
+fn no_word_of_judgement(streams: &[&[u8]]) {
+    for stream in streams {
+        let text = String::from_utf8_lossy(stream).to_lowercase();
+        for word in ["sound", "valid", "verified"] {
+            assert!(!text.contains(word), "{word}: {text}");
+        }
+    }
+}
+
 /// A writer that cannot be written to.
 struct Broken;
 
@@ -35,6 +45,7 @@ fn ran(args: &[&str]) -> (u8, String, String) {
     let mut out = Vec::new();
     let mut err = Vec::new();
     let code = run(&args, Path::new("."), &mut out, &mut err);
+    no_word_of_judgement(&[&out, &err]);
     (
         code,
         String::from_utf8(out).unwrap(),
@@ -42,17 +53,27 @@ fn ran(args: &[&str]) -> (u8, String, String) {
     )
 }
 
-/// The help text of RFC 001, section 6.1, word for word. Only the version is not written out.
+/// The help text of RFC 002, section 6.5, word for word. Only the version is not written out.
 fn help_text() -> String {
     format!(
         "regn {}\n\
          A contribution network for people and projects, built beside the Prikk version-control system.\n\
          \n\
-         This version has no commands yet.\n\
+         This version writes statement files and checks their form.\n\
+         It cannot check who signed a statement or who sealed it.\n\
          \n\
          Usage:\n\
-         \x20 regn --version    print the version\n\
-         \x20 regn --help       print this text\n\
+         \x20 regn write project      --speaker KEY --name NAME --maintainer KEY [--maintainer KEY]...\n\
+         \x20                         [--about TEXT] [--link URL]...\n\
+         \x20                         [--record RECORD_ID --replaces STATEMENT_ID]\n\
+         \x20 regn write contribution --record RECORD_ID --speaker KEY --work WORK\n\
+         \x20                         --subject speaker|unnamed|key:PUBLIC_KEY\n\
+         \x20                         [--about TEXT] [--period PERIOD] [--patch PATCH_ID]... [--link URL]...\n\
+         \x20                         [--replaces STATEMENT_ID]\n\
+         \x20 regn write withdrawal   --record RECORD_ID --speaker KEY --of STATEMENT_ID\n\
+         \x20 regn check --files-only [--format json]\n\
+         \x20 regn --version          print the version\n\
+         \x20 regn --help             print this text\n\
          \n\
          Documentation: https://prikk-vcs.github.io/regn/docs/\n",
         env!("CARGO_PKG_VERSION")
@@ -98,9 +119,9 @@ fn an_unknown_argument_is_not_understood() {
 // holds: UX-5
 #[test]
 fn only_the_first_unknown_argument_is_named() {
-    let (code, _, err) = ran(&["check", "--version"]);
+    let (code, _, err) = ran(&["frob", "--version"]);
     assert_eq!(code, 2);
-    assert_eq!(err, "regn: unknown argument: \"check\"\nTry: regn --help\n");
+    assert_eq!(err, "regn: unknown argument: \"frob\"\nTry: regn --help\n");
 }
 
 // holds: UX-5
@@ -146,7 +167,13 @@ fn an_argument_reaches_no_terminal_as_a_command() {
 // holds: UX-5
 #[test]
 fn an_answer_that_cannot_be_written_is_not_a_pass() {
-    for args in [vec![], vec!["--help"], vec!["--version"]] {
+    for args in [
+        vec![],
+        vec!["--help"],
+        vec!["--version"],
+        vec!["check", "--files-only"],
+        vec!["check", "--files-only", "--format", "json"],
+    ] {
         let args: Vec<OsString> = args.into_iter().map(OsString::from).collect();
         let mut err = Vec::new();
         assert_eq!(run(&args, Path::new("."), &mut Broken, &mut err), 1);
