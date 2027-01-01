@@ -18,7 +18,7 @@ A [contribution statement](record-format.md#contribution) names a kind of work i
 | `operations` | Running what the project depends on: builds, releases, hosting, machines. | `infra` |
 | `community` | Caring for the people around the project: welcoming, moderating, organizing. | none |
 | `mentoring` | Helping somebody learn to contribute. | `mentoring` |
-| `research` | Studying a question that the project needs answered, and writing down what was found. | `research` |
+| `research` | Studying a question that the project needs answered, and writing down what was found. | `research`, which it describes as reviews of literature |
 | `accessibility` | Making the project usable by people with disabilities. | `a11y` |
 
 **All Contributors** is a list of contribution types that projects keep in a file of their repository: <https://allcontributors.org/docs/en/emoji-key>. It has more types than these, and `none` above means that it has no type for the same kind of work. A word of it is not a word of regn: write the word of the first column.
