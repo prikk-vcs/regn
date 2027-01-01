@@ -198,10 +198,28 @@ fn make_file(path: &Path, shown: &str, text: &str, made: &mut Made) -> Result<()
     // Some systems report only when asked to store them that they could not keep the bytes.
     let filled = file
         .write_all(text.as_bytes())
-        .and_then(|()| file.sync_all());
+        .and_then(|()| of_the_store_call(file.sync_all()));
     // Closed before anything is taken away: some systems remove no open file.
     drop(file);
     filled.map_err(|_| PutCause::NotMade(shown.to_owned()))
+}
+
+/// What the answer of the store call means. Where the system says that it does not offer the
+/// call, that is no failure: regn knows then what it knew without asking. Some network volumes
+/// say so on Apple systems, where the standard library asks with a call of its own. Every
+/// other error is a failure.
+fn of_the_store_call(answer: io::Result<()>) -> io::Result<()> {
+    match answer {
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::Unsupported | io::ErrorKind::InvalidInput
+            ) =>
+        {
+            Ok(())
+        }
+        other => other,
+    }
 }
 
 /// The cause for an entry that could not be made.
