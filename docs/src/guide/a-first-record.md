@@ -8,7 +8,7 @@ This guide is for a maintainer who has Prikk and regn. At its end your project h
 
 **The keys on this page are examples, made for the run and used for nothing else. Put your own in their place.** The names of the files are examples too: regn makes each from random digits.
 
-**The format is a trial.** The files that you write are in `regn-statement-v0`, the first format, and a later format, `regn-statement-v1`, will replace it. regn reads `v0` for as long as any record that the regn project knows of holds it; how long beyond that is not promised yet. Decide with this whether to begin a record now.
+**The format is a trial.** The files that you write are in `regn-statement-v0`, the first format. A later format, `regn-statement-v1`, is to take its place; when it does is not decided yet. regn reads `v0` for as long as any record that the regn project knows of holds it; how long beyond that is not promised yet. Decide with this whether to begin a record now.
 
 ## Before you start
 
