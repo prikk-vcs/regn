@@ -71,4 +71,4 @@ Every record carries one of these, and this is how the book keeps decided things
 A new record takes the next number. A number is never reused.
 | [0019](0019-the-architect-builds-the-base-crates.md) | The architect builds the base crates | Established; what it covers and how it is reviewed are proposed | the owner, 2026-12-30 |
 | [0020](0020-the-foundation-is-authorized.md) | The foundation is authorized | Established | the owner, 2026-12-31 |
-| [0021](0021-every-release-is-named-and-no-number-decides.md) | Every release up to 1.0 is named, and no number decides a step | Established; the reading of "v0 to v1" and the releases that the roadmap names are proposed | the owner, 2027-01-02 |
+| [0021](0021-every-release-is-named-and-no-number-decides.md) | Every release up to 1.0 is named, and no number decides a step | Established | the owner, 2027-01-02 |

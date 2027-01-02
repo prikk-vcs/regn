@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | Established: the schedule is to be more detailed and to consider 0.10.0 and later; the step from v0 to v1 is not determined mechanically, and needs the owner's clear confirmation and decision. Proposed: how the architect reads the second, and the releases that the roadmap now names beyond decision point 1. |
+| **Status** | Established. The owner asked for the detailed schedule and said that the step from v0 to v1 needs the owner's decision; the architect wrote the schedule and its two rules; and the owner authorized them, all on 2027-01-02. |
 | **Date** | 2027-01-02 |
-| **Decided by** | The owner, on 2027-01-02. The rest awaits the owner. |
+| **Decided by** | The owner, on 2027-01-02. |
 | **Concerns** | `ROADMAP.md`, sections 2, 4 and 6 to 9; the [charter](../project/charter.md), section 8; [ADR 0018](0018-the-schedule-holds-no-calendar.md). |
 
 ## Context
@@ -20,11 +20,11 @@ The owner said, on 2027-01-02:
 - **A more detailed schedule is required,** and the roadmap is to consider 0.10.0 and later as well. The aim is robust structures and sophisticated designs, suitable for long-term development and operation.
 - **The update from v0 to v1 is not determined mechanically.** It requires the owner's clear confirmation and decision.
 
-These are established. What follows is the architect's reading and proposal. It holds until the owner says otherwise.
+These are established. What follows was the architect's reading and proposal. **The owner authorized it on the same day,** as the roadmap held it.
 
 1. **The roadmap names every release up to the decision on 1.0:** its theme, its design, what it needs, and when it is done. The sixth rule of the schedule is changed to say so.
 2. **A release beyond the next decision point is the plan for the case that the owner says *go on* there.** The decision points stay what they were: at each the owner may go on, change course or stop, and a change of the plan is recorded. A detailed plan does not make the decision.
-3. **"From v0 to v1" is read of two steps, and both are the owner's.** The words fit the version of regn, where 1.0 follows a `0.N.0`, and the format of the record, where `regn-statement-v1` follows `regn-statement-v0`. The architect does not know which was meant, has asked, and until the answer holds both to the owner's explicit decision. Neither reading takes anything from the owner.
+3. **"From v0 to v1" is read of two steps, and both are the owner's.** The words fit the version of regn, where 1.0 follows a `0.N.0`, and the format of the record, where `regn-statement-v1` follows `regn-statement-v0`. The architect did not know which was meant, and wrote the rule for both. The owner authorized the rule so. Neither reading takes anything from the owner.
    - **The version.** After 0.9.0 comes 0.10.0. No count and no finished list leads to 1.0: the owner decides it, against the goals of the charter.
    - **The format.** The RFC that defines a format of the record asks the owner, by name and apart from its other points, whether that format takes the place of the one before.
 4. **Three things changed in the order, for the long run.** What a host shows can be built again from the first release that shows anything. No release keeps something about a person that it cannot give back and delete. The project's own host runs from the first release that shows a page, so that the decision on a public host looks at a host that went through upgrades.
@@ -42,8 +42,8 @@ These are established. What follows is the architect's reading and proposal. It 
 - **The roadmap is longer, and more of it can turn out wrong.** A release far ahead is named on what is known today. The roadmap says so, and its history records each change.
 - **A reader can see what 1.0 would need,** and that no release is 1.0 by its number.
 - **The owner is asked for one more decision with every format of the record.** It is asked together with the acceptance of that format's RFC, so it costs no further wait.
-- The proposed parts of the roadmap are marked in its status, and stay proposed until the owner has reviewed them.
+- **Until decision point 2 no host is open to the public, and no release is offered for running one.** The architect added this after the authorization, on the owner's word to check the schedule carefully: the releases before 0.9.0 lack what a public host needs, and a schedule that puts a running host early must say what that host is not.
 
 ## What would change it
 
-The owner's word: on what "v0 to v1" meant, and on the releases that the roadmap now names.
+The owner's word. A decision point changes the releases that lie beyond it, and the roadmap records that.
