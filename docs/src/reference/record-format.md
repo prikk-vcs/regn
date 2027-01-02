@@ -21,7 +21,7 @@ The words on this page are those of the [glossary](glossary.md). The [kinds of w
 
 ## The format `regn-statement-v0`
 
-A statement file names its format in the key `format`. `regn-statement-v0` is the first format, **and it is a trial: a later format, `regn-statement-v1`, will replace it** with what the first records teach. Like every format it is never added to after its release: a new key, a new kind of statement or a changed meaning is a new format. A statement that was signed is never rewritten. regn reads `v0` for as long as any record that the project knows of holds it.
+A statement file names its format in the key `format`. `regn-statement-v0` is the first format, **and it is a trial: a later format, `regn-statement-v1`, will replace it** with what the first records teach. Like every format it is never added to after its release: a new key, a new kind of statement or a changed meaning is a new format. A statement that was signed is never rewritten. regn reads `v0` for as long as any record that the regn project knows of holds it. **How long beyond that is not promised yet.**
 
 ## Where a record is
 

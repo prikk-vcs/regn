@@ -362,7 +362,7 @@ const PERMANENT: &str = "When you commit this file and it is sealed, and anyone 
 const TYPED: &str = " The words that you typed are part of it. If they hold a person's name, that name stays for good.";
 const NOT_CHECKED: &str =
     "\nregn has not checked that this repository holds the record that you named.";
-const ROOT: &str = "This begins a new record. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name.";
+const ROOT: &str = "This begins a new record. It counts only if one of the maintainer keys above seals it: compare each with the public MAINTAINER key of whoever will seal, before you commit. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name.";
 const SUCCESSOR: &str = "This changes the keys of the record. From the block after the one that holds it, only the keys above speak for the project. It counts only if a key that the record names today seals it.";
 const WITHDRAWAL: &str =
     "In a project's record, readers see a withdrawal when a maintainer has sealed it.";

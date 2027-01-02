@@ -25,9 +25,11 @@ const RECORD_NOT_CHECKED: &str =
     "regn has not checked that this repository holds the record that you named.";
 
 /// The sentence of a root.
-const ROOT: &str = "This begins a new record. After you commit and seal, the id of this statement \
-                    is the id of the record. Publish it where people look for your project: it \
-                    is how they tell your record from another with the same name.";
+const ROOT: &str = "This begins a new record. It counts only if one of the maintainer keys above \
+                    seals it: compare each with the public MAINTAINER key of whoever will seal, \
+                    before you commit. After you commit and seal, the id of this statement is the \
+                    id of the record. Publish it where people look for your project: it is how \
+                    they tell your record from another with the same name.";
 
 /// The sentence of a `project` statement that replaces another.
 const SUCCESSOR: &str = "This changes the keys of the record. From the block after the one that \

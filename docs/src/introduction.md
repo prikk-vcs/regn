@@ -8,7 +8,7 @@ It is a companion to [Prikk](https://github.com/prikk-vcs/prikk), a version cont
 
 ## Where the project stands
 
-**regn is being built toward the first release that a project can use for something, 0.2.0.** In the repository the program writes statement files and checks their form. It checks nothing about who signed or sealed them: that needs Prikk, and is the release after it. [A first record](guide/a-first-record.md) shows the commands, and [The record format](reference/record-format.md) says what the files hold.
+**regn is being built toward 0.2.0, the first release that writes a statement file and checks its form.** The program in the repository does both already. It checks nothing about who signed or sealed them: that needs Prikk, and is the release after it. [A first record](guide/a-first-record.md) shows the commands, and [The record format](reference/record-format.md) says what the files hold.
 
 **These pages belong to regn 0.1.0, "the ground",** and to the work that is under way for the next release. 0.1.0 prints its version and its help and does nothing else: the owner decided that the architect builds that ground ([ADR 0017](adr/0017-the-architect-builds-the-ground.md)). The published site is built from a release, and stands still until the next one. The pages in the repository run ahead of it, and `ROADMAP.md` and `CHANGELOG.md` there say where the work stands.
 

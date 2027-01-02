@@ -8,6 +8,8 @@ This guide is for a maintainer who has Prikk and regn. At its end your project h
 
 **The keys on this page are examples, made for the run and used for nothing else. Put your own in their place.** The names of the files are examples too: regn makes each from random digits.
 
+**The format is a trial.** The files that you write are in `regn-statement-v0`, the first format, and a later format, `regn-statement-v1`, will replace it. regn reads `v0` for as long as any record that the regn project knows of holds it; how long beyond that is not promised yet. Decide with this whether to begin a record now.
+
 ## Before you start
 
 ```sh
@@ -45,7 +47,7 @@ Documentation: https://prikk-vcs.github.io/regn/docs/
 
 ## 2. The public keys
 
-A statement names public keys, and regn never asks Prikk for them: you give them. You need two of yours: the **AUTHOR** key, which signs what you say, and the **MAINTAINER** key, which seals it into the record. Each is 64 digits.
+A statement names public keys, and regn never asks Prikk for them: you give them. You need two of yours: the **AUTHOR** key, which signs what you say, and the **MAINTAINER** key, which seals it into the record. Each is 64 lower-case hexadecimal digits.
 
 > **A step with Prikk, not yet run.** Print your public AUTHOR key with `prikk key public --role author`, and your public MAINTAINER key with `prikk key public --role maintainer`. Put them in the place of the example keys below.
 
@@ -57,32 +59,32 @@ The root names the project, the key that says it (`--speaker`, your AUTHOR key) 
 
 ```sh
 regn write project \
-  --speaker 2bf38d3553787c111b29c312bd149423947fd793ea72ae9b0cb6b8d8106bf240 \
+  --speaker b6699d4587a739049ac5433b861e8a6588d74fe4ef2a01b0569d4af89e5933ca \
   --name 'Example project' \
-  --maintainer ad894609d27d363042d1eb007304d4332d2a9ff032173a55a8c1957fa74c724a
+  --maintainer ca9e2e3fc28ac3ea02169385cefe77f5a9c6684ce04315f37dee4e051d83df24
 ```
 
 ```text
-regn wrote .regn/statements/project-9f78aaeba3aef957.json:
+regn wrote .regn/statements/project-6eb5e1e450b54036.json:
 
 {
   "format": "regn-statement-v0",
   "kind": "project",
-  "speaker": "2bf38d3553787c111b29c312bd149423947fd793ea72ae9b0cb6b8d8106bf240",
+  "speaker": "b6699d4587a739049ac5433b861e8a6588d74fe4ef2a01b0569d4af89e5933ca",
   "name": "Example project",
   "maintainers": [
-    "ad894609d27d363042d1eb007304d4332d2a9ff032173a55a8c1957fa74c724a"
+    "ca9e2e3fc28ac3ea02169385cefe77f5a9c6684ce04315f37dee4e051d83df24"
   ]
 }
 
-This statement names the key 2bf38d3553787c111b29c312bd149423947fd793ea72ae9b0cb6b8d8106bf240 as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with the key that this prints:
+This statement names the key b6699d4587a739049ac5433b861e8a6588d74fe4ef2a01b0569d4af89e5933ca as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with the key that this prints:
   prikk key public --role author
 
 Nothing has left this machine. The file is not signed.
 
 When you commit this file and it is sealed, and anyone else has fetched it, everything above is public and cannot be taken back: the text, the file's name, and the message of your commit. The words that you typed are part of it. If they hold a person's name, that name stays for good.
 
-This begins a new record. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name.
+This begins a new record. It counts only if one of the maintainer keys above seals it: compare each with the public MAINTAINER key of whoever will seal, before you commit. After you commit and seal, the id of this statement is the id of the record. Publish it where people look for your project: it is how they tell your record from another with the same name.
 
 Next, with Prikk:
   prikk commit -m "regn: a project statement"
@@ -91,6 +93,8 @@ The guide "A first record" shows the steps after it: https://prikk-vcs.github.io
 ```
 
 **Read what it printed before you go on.** The file is yours to change or to delete until you commit it. Compare the speaker's key with the one that Prikk prints. **A name that you give is permanent once the record is sealed and fetched.**
+
+**Compare each key under `maintainers` with the public MAINTAINER key of whoever will seal,** which `prikk key public --role maintainer` prints, before you commit. A root counts only if one of the keys that it names seals it. A root that no key of its own seals never counts, and this release cannot find that out. An AUTHOR key that was given there by mistake is one way to such a root.
 
 ## 4. Check the form
 
@@ -130,8 +134,8 @@ A contribution statement says who did which kind of work. Here you say it about 
 
 ```sh
 regn write contribution \
-  --record ac296f0b8dc19c3ae57770d61b2ff0a9c978a561ac019daa5a52171561a3976b/project-9f78aaeba3aef957 \
-  --speaker 2bf38d3553787c111b29c312bd149423947fd793ea72ae9b0cb6b8d8106bf240 \
+  --record fcc666ddee5d650ead10658b5aee5a09e2b570548b6d3e7dad4c91bf37a86a84/project-6eb5e1e450b54036 \
+  --speaker b6699d4587a739049ac5433b861e8a6588d74fe4ef2a01b0569d4af89e5933ca \
   --work documentation \
   --subject speaker \
   --about 'The first page of the guide.' \
@@ -139,13 +143,13 @@ regn write contribution \
 ```
 
 ```text
-regn wrote .regn/statements/contribution-0793d148e49531d9.json:
+regn wrote .regn/statements/contribution-d7a212f5e283c02e.json:
 
 {
   "format": "regn-statement-v0",
   "kind": "contribution",
-  "record": "ac296f0b8dc19c3ae57770d61b2ff0a9c978a561ac019daa5a52171561a3976b/project-9f78aaeba3aef957",
-  "speaker": "2bf38d3553787c111b29c312bd149423947fd793ea72ae9b0cb6b8d8106bf240",
+  "record": "fcc666ddee5d650ead10658b5aee5a09e2b570548b6d3e7dad4c91bf37a86a84/project-6eb5e1e450b54036",
+  "speaker": "b6699d4587a739049ac5433b861e8a6588d74fe4ef2a01b0569d4af89e5933ca",
   "subject": {
     "is": "speaker"
   },
@@ -154,7 +158,7 @@ regn wrote .regn/statements/contribution-0793d148e49531d9.json:
   "period": "2027-01"
 }
 
-This statement names the key 2bf38d3553787c111b29c312bd149423947fd793ea72ae9b0cb6b8d8106bf240 as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with the key that this prints:
+This statement names the key b6699d4587a739049ac5433b861e8a6588d74fe4ef2a01b0569d4af89e5933ca as its speaker. It will count only if that is the key that your Prikk signs with. Compare it with the key that this prints:
   prikk key public --role author
 regn has not checked that this repository holds the record that you named.
 
