@@ -50,6 +50,7 @@
   - [0018: The schedule holds no calendar](adr/0018-the-schedule-holds-no-calendar.md)
   - [0019: The architect builds the base crates](adr/0019-the-architect-builds-the-base-crates.md)
   - [0020: The foundation is authorized](adr/0020-the-foundation-is-authorized.md)
+  - [0021: Every release is named, and no number decides](adr/0021-every-release-is-named-and-no-number-decides.md)
 
 # For maintainers and contributors
 
